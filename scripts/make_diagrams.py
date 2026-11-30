@@ -55,7 +55,7 @@ def arrow(draw, start, end, label="", color=LINE, label_pos=None):
 
 
 def architecture():
-    img = Image.new("RGB", (1800, 1250), "#f1f5f9")
+    img = Image.new("RGB", (1800, 1350), "#f1f5f9")
     draw = ImageDraw.Draw(img)
     draw.text((50, 30), "Chubbyfish 架构（v0.14.x）", font=font(40, True), fill=INK)
     draw.text((52, 88), "外置人格 + 记忆锚：模型只负责语言实现，策略、状态与记忆在 sidecar 内计算并审计", font=font(21), fill=MUTED)
@@ -70,7 +70,7 @@ def architecture():
     arrow(draw, (360, 270), (430, 270), "token", color="#2563eb", label_pos=(370, 240))
 
     # sidecar shell
-    draw.rounded_rectangle([420, 130, 1210, 1125], radius=20, fill=SIDECAR, outline="#64748b", width=3)
+    draw.rounded_rectangle([420, 130, 1210, 1240], radius=20, fill=SIDECAR, outline="#64748b", width=3)
     draw.text((444, 145), "sidecar · 127.0.0.1:8765", font=font(28, True), fill=INK)
     box(draw, 450, 195, 730, 95, "HTTP API", [
         "Bearer token / 轮换 · 限流 60/会话/分 · 64KB body · 500 脱敏 · fail-open",
@@ -82,7 +82,7 @@ def architecture():
     arrow(draw, (815, 405), (815, 435), "")
 
     # engine
-    draw.rounded_rectangle([450, 435, 1180, 1085], radius=16, fill=ENGINE, outline="#16a34a", width=3)
+    draw.rounded_rectangle([450, 435, 1180, 1200], radius=16, fill=ENGINE, outline="#16a34a", width=3)
     draw.text((470, 450), "PersonalityEngine.step()", font=font(26, True), fill=INK)
     modules = [
         (470, 495, "ScenarioRouter", "规则路由 + confidence"),
@@ -90,11 +90,13 @@ def architecture():
         (470, 610, "Affect e", "OU 快变量"),
         (815, 610, "Adaptive s", "6 状态 / 4 模式 / 软后验/粒子"),
         (470, 725, "Appraisal + Goals", "OCC + task/relationship/face"),
-        (815, 725, "Policy + EBA", "utility → mask → softmax"),
-        (470, 840, "Salience admission", "硬契约 bypass / sigmoid 概率入库"),
-        (815, 840, "Memory ACT-R", "激活 / 召回 / 扩散 / 巩固"),
-        (470, 955, "Audit + Explain", "utilities / soft_mix / admission"),
-        (815, 955, "Anchor + Directive", "人格锚 / 状态锚 / 记忆锚"),
+        (815, 725, "Uncertainty", "软模式后验 / 熵 / 粒子"),
+        (470, 840, "Policy + EBA", "utility → mask → softmax"),
+        (815, 840, "Soft mix (observe)", "mode_probs 加权 / 仅审计"),
+        (470, 955, "Salience admission", "硬契约 / sigmoid 概率入库"),
+        (815, 955, "Memory ACT-R", "激活 / 召回 / 扩散 / 巩固"),
+        (470, 1070, "Audit + Explain", "utilities / uncertainty / admission"),
+        (815, 1070, "Anchor + Directive", "人格锚 / 状态锚 / 记忆锚"),
     ]
     for x, y, title, body in modules:
         box(draw, x, y, 320, 90, title, [body], fill=WHITE, title_size=21, body_size=17)
@@ -130,7 +132,7 @@ def architecture():
     arrow(draw, (1180, 660), (1290, 660), "audit", color="#b91c1c", label_pos=(1190, 625))
     arrow(draw, (1180, 800), (1290, 800), "memory", color="#7e22ce", label_pos=(1188, 765))
 
-    draw.text((60, 1175), "失败开放：sidecar 不可用时主对话继续；127.0.0.1 绑定；人格与记忆两条回路解耦。", font=font(20), fill=MUTED)
+    draw.text((60, 1285), "失败开放：sidecar 不可用时主对话继续；127.0.0.1 绑定；人格与记忆两条回路解耦。", font=font(20), fill=MUTED)
     OUT.mkdir(parents=True, exist_ok=True)
     img.save(OUT / "architecture.png")
 
@@ -139,7 +141,7 @@ def routing():
     img = Image.new("RGB", (1800, 1400), "#f1f5f9")
     draw = ImageDraw.Draw(img)
     draw.text((50, 25), "Chubbyfish 路由与决策流", font=font(40, True), fill=INK)
-    draw.text((52, 82), "文本 → 场景 → 评价/状态 → utility → EBA → 采样 → 姿态 → salience 入库/ACT-R 召回 → directive → LLM", font=font(21), fill=MUTED)
+    draw.text((52, 82), "文本 → 场景 → 评价/目标/不确定性 → utility → EBA → 采样 → 姿态 → salience 入库/ACT-R 召回 → directive → LLM", font=font(21), fill=MUTED)
 
     box(draw, 650, 125, 500, 95, "输入", [
         "text / scenario · events · feedback(explicit/task/text) · tool_available",
@@ -196,7 +198,7 @@ def routing():
     arrow(draw, (900, 1185), (900, 1210))
     box(draw, 620, 1210, 560, 90, "Salience admission", [
         "硬契约 forced；软证据 sigmoid 抽一次 roll",
-        "→ STORE / SKIP",
+        "STORE / SKIP",
     ], fill=WHITE, title_size=23, body_size=17)
     arrow(draw, (1180, 1255), (1290, 1255), "STORE", color="#7e22ce", label_pos=(1188, 1220))
 
@@ -228,6 +230,12 @@ def routing():
         "失败时回退原文/模板",
     ], fill=LLM, title_size=23, body_size=17)
     arrow(draw, (1180, 1145), (1290, 900), "directive", color="#ca8a04", label_pos=(1190, 980))
+
+    box(draw, 1320, 930, 420, 145, "Uncertainty (observe)", [
+        "soft mode 后验 / 熵 / 粒子 ESS",
+        "temperature_suggested（观测）",
+        "soft_mix：审计；A/B 未开",
+    ], fill=WHITE, title_size=21, body_size=16)
 
     box(draw, 1290, 1210, 450, 100, "personality_memory.jsonl", [
         "admission 元数据 + 加密文本",
