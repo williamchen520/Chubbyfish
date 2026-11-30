@@ -20,3 +20,6 @@ configs/llm.local.json
 Thumbs.db
 .idea/
 .vscode/
+out/persona_logs.csv
+out/llm_persona_labels.csv
+out/annotation_labels.json

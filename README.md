@@ -166,7 +166,7 @@ POST /v1/decide
 | ③ 微型 MLP 的常规方案、输入输出、训练数据、参数量 | `docs/archive/03`，附可训练代码与实测指标 |
 | ④ 评估指标与仿真验证 | `docs/archive/04` + `harness/`；真实模型试点见 `out/llm_ab.md`（DeepSeek，n≈50） |
 | ⑤ 人格的统计模型 | `docs/archive/06`：LST-R / TSO / DSEM / OU 盘点，C-SSM 三层状态空间，仿真恢复见 `research/stat_model/recover.py` |
-| ⑥ 人格模型设计（不写代码） | `docs/archive/07` + `out/persona_logs.csv`（20 人格 × 300 轮）：标定协议、部署形态、审计指标、里程碑 |
+| ⑥ 人格模型设计（不写代码） | `docs/archive/07` + `out/persona_logs_summary.json`（原始 CSV 可用 `generate_personas.py` 重新生成）：标定协议、部署形态、审计指标、里程碑 |
 | ⑦ 接口变更清单 | `docs/archive/08`：配置 `calibration` 段、`/v1/audit/drift`、存储迁移、验收 A1–A9 |
 | ⑧ 标定 SOP | `docs/archive/09`：数据 QC、三阶段拟合、门禁 G1–G5、失败处理、标定卡模板 |
 | ⑨ B2 真实模型交叉验证 | `docs/archive/10`：48 人格 × 60 轮，真实 LLM 的 W=0.507 vs 仿真 0.802，Prompt 无法复现设计映射 |
