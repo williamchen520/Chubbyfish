@@ -22,7 +22,13 @@ CREATE TABLE IF NOT EXISTS sessions (
     state TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 """
+
+CURRENT_SCHEMA_VERSION = 1
 
 
 class SessionStore:
@@ -31,7 +37,20 @@ class SessionStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(self.path, check_same_thread=False)
-        self._conn.execute(SCHEMA)
+        self._conn.executescript(SCHEMA)
+        row = self._conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
+        if row is None:
+            self._conn.execute(
+                "INSERT INTO meta(key, value) VALUES('schema_version', ?)",
+                (str(CURRENT_SCHEMA_VERSION),),
+            )
+        else:
+            version = int(row[0])
+            if version > CURRENT_SCHEMA_VERSION:
+                self._conn.close()
+                raise RuntimeError(
+                    f"session store schema {version} is newer than supported {CURRENT_SCHEMA_VERSION}"
+                )
         self._conn.commit()
 
     def get(self, session_id: str) -> Optional[Dict[str, Any]]:
@@ -63,6 +82,11 @@ class SessionStore:
     def count(self) -> int:
         with self._lock:
             return int(self._conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0])
+
+    def schema_version(self) -> int:
+        with self._lock:
+            row = self._conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
+            return int(row[0]) if row else 0
 
     def close(self) -> None:
         with self._lock:

@@ -24,7 +24,9 @@ import math
 import re
 import sys
 import threading
+import time
 import uuid
+from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -106,6 +108,8 @@ class ChubbyService:
         db_path: str | Path = "out/sessions.db",
         audit_path: Optional[str | Path] = None,
         memory_path: Optional[str | Path] = None,
+        rate_limit_per_minute: int = 60,
+        global_per_minute: int = 600,
     ) -> None:
         self.contracts = Path(contracts) if contracts else contracts_dir()
         self._configs: Dict[str, Config] = {}
@@ -116,6 +120,11 @@ class ChubbyService:
         )
         self._locks: Dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
+        self.rate_limit_per_minute = max(0, int(rate_limit_per_minute))
+        self.global_per_minute = max(0, int(global_per_minute))
+        self._rate: Dict[str, deque] = {}
+        self._rate_global: deque = deque()
+        self._rate_lock = threading.Lock()
 
     # -- config ----------------------------------------------------------
     def config(self, personality_id: str) -> Config:
@@ -158,9 +167,28 @@ class ChubbyService:
         with self._guard:
             return self._locks.setdefault(session_id, threading.Lock())
 
+    def _check_rate(self, session_id: str) -> None:
+        if self.rate_limit_per_minute <= 0 and self.global_per_minute <= 0:
+            return
+        now = time.monotonic()
+        cutoff = now - 60.0
+        with self._rate_lock:
+            while self._rate_global and self._rate_global[0] < cutoff:
+                self._rate_global.popleft()
+            if self.global_per_minute > 0 and len(self._rate_global) >= self.global_per_minute:
+                raise ServiceError("global rate limit exceeded", 429)
+            bucket = self._rate.setdefault(session_id, deque())
+            while bucket and bucket[0] < cutoff:
+                bucket.popleft()
+            if self.rate_limit_per_minute > 0 and len(bucket) >= self.rate_limit_per_minute:
+                raise ServiceError("session rate limit exceeded", 429)
+            bucket.append(now)
+            self._rate_global.append(now)
+
     # -- decide ----------------------------------------------------------
     def decide(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         session_id = str(payload.get("session_id") or uuid.uuid4().hex[:16])
+        self._check_rate(session_id)
         existing = self.store.get(session_id)
         requested = payload.get("personality")
         if existing and requested and requested != existing["personality"]:
@@ -331,7 +359,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             parsed = urlparse(self.path)
             if parsed.path == "/v1/health":
-                self._send(200, {"ok": True, "version": __version__, "sessions": self.service.store.count()})
+                self._send(200, {
+                    "ok": True,
+                    "version": __version__,
+                    "sessions": self.service.store.count(),
+                    "schema_version": self.service.store.schema_version(),
+                })
             elif parsed.path == "/v1/personalities":
                 self._send(200, {"personalities": self.service.personalities()})
             elif parsed.path == "/v1/weights":

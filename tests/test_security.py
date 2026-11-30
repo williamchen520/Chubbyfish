@@ -16,6 +16,7 @@ from service.app import (
     _clamp_intensity,
     make_server,
 )
+from service.store import CURRENT_SCHEMA_VERSION, SessionStore
 
 
 class SecurityTest(unittest.TestCase):
@@ -94,6 +95,37 @@ class SecurityTest(unittest.TestCase):
         })
         rows = self.service.audit(second["session_id"], limit=5)
         self.assertGreater(rows[0]["feedback"]["text"], 0)
+
+    def test_rate_limit_per_session(self):
+        root = Path(self.tmp.name) / "rate"
+        service = ChubbyService(
+            db_path=root / "sessions.db",
+            audit_path=root / "audit.jsonl",
+            memory_path=root / "memory.jsonl",
+            rate_limit_per_minute=2,
+            global_per_minute=100,
+        )
+        try:
+            for _ in range(2):
+                service.decide({"session_id": "rate-1", "personality": "chubby_calm", "scenario": "casual_chat"})
+            with self.assertRaises(ServiceError) as ctx:
+                service.decide({"session_id": "rate-1", "personality": "chubby_calm", "scenario": "casual_chat"})
+            self.assertEqual(ctx.exception.status, 429)
+        finally:
+            service.store.close()
+
+    def test_schema_version_is_recorded_and_forward_compatible(self):
+        path = Path(self.tmp.name) / "schema.db"
+        store = SessionStore(path)
+        self.assertEqual(store.schema_version(), CURRENT_SCHEMA_VERSION)
+        store.close()
+
+        store = SessionStore(path)
+        store._conn.execute("UPDATE meta SET value = ? WHERE key = 'schema_version'", ("99",))
+        store._conn.commit()
+        store.close()
+        with self.assertRaises(RuntimeError):
+            SessionStore(path)
 
     def test_internal_error_is_redacted(self):
         original = self.service.decide
