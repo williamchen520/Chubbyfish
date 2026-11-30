@@ -1,0 +1,39 @@
+{
+  "dataset": "synthetic teacher with trait x state interactions",
+  "samples": 24000,
+  "params": {
+    "linear": 144,
+    "residual": 840
+  },
+  "validation": {
+    "linear": {
+      "nll": 1.4134,
+      "accuracy": 0.458,
+      "ece": 0.0181
+    },
+    "residual": {
+      "nll": 1.4067,
+      "accuracy": 0.4552,
+      "ece": 0.0192
+    }
+  },
+  "test": {
+    "linear": {
+      "nll": 1.457,
+      "accuracy": 0.4482,
+      "ece": 0.012
+    },
+    "residual": {
+      "nll": 1.4497,
+      "accuracy": 0.4505,
+      "ece": 0.0116
+    },
+    "oracle": {
+      "nll": 1.449,
+      "accuracy": 0.4515,
+      "ece": 0.0139
+    }
+  },
+  "residual_abs_mean": 0.5207,
+  "residual_abs_p99": 0.9997
+}

@@ -233,6 +233,15 @@
         }
       }
     },
+    "appraisal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "tendency_gain": {"type": "number", "minimum": 0, "maximum": 2},
+        "sequence_enabled": {"type": "boolean"}
+      }
+    },
     "adaptive": {
       "type": "object",
       "required": ["enabled", "states", "feedback_weights", "modes"],

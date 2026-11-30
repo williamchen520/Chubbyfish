@@ -101,6 +101,8 @@ class StepOutput:
     states: Dict[str, float] = field(default_factory=dict)
     weights_version: Optional[str] = None
     memories: List[Dict[str, Any]] = field(default_factory=list)
+    appraisal: Dict[str, Any] = field(default_factory=dict)
+    sequence: List[str] = field(default_factory=list)
 
     def as_dict(self) -> Dict[str, Any]:
         return {
@@ -123,6 +125,8 @@ class StepOutput:
             "states": dict(self.states),
             "weights_version": self.weights_version,
             "memories": list(self.memories),
+            "appraisal": dict(self.appraisal),
+            "sequence": list(self.sequence),
         }
 
 

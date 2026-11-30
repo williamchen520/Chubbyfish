@@ -64,8 +64,13 @@ def render_directive(
         render_anchor(out, cfg),
         f"【行为姿态】{definition['label']}（{out.behavior}）",
         f"【执行要求】{definition['directive']}",
-        f"【风格系数】{style_line(out.style)}（只影响措辞与篇幅，不改变姿态）",
     ]
+    if len(out.sequence) > 1:
+        follow = cfg.raw["behaviors"]["definitions"].get(out.sequence[1], {})
+        parts.append(
+            f"【两段式】先以「{definition['label']}」开场，再自然过渡到「{follow.get('label', out.sequence[1])}」"
+        )
+    parts.append(f"【风格系数】{style_line(out.style)}（只影响措辞与篇幅，不改变姿态）")
     recalled = list(memories or [])
     if recalled:
         parts.append("【相关记忆】")
@@ -98,6 +103,9 @@ def render_chat_anchor(
         states = " ".join(f"{STATE_LABELS.get(k, k)}{v:.2f}" for k, v in out.states.items())
         lines.append(f"【此刻状态】{states}")
     lines.append(f"【这一轮】{definition['label']}：{posture}")
+    if len(out.sequence) > 1:
+        follow = cfg.raw["behaviors"]["definitions"].get(out.sequence[1], {})
+        lines.append(f"【两段式】先「{definition['label']}」，再自然过渡到「{follow.get('label', out.sequence[1])}」")
     lines.append(f"【说话方式】{style_line(out.style)}（只影响措辞和篇幅）")
     recalled = list(memories or [])
     if recalled:

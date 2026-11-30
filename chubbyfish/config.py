@@ -152,6 +152,10 @@ class Config:
     def adaptive_cfg(self) -> Dict[str, Any]:
         return self.raw.get("adaptive", {"enabled": False})
 
+    @property
+    def appraisal_cfg(self) -> Dict[str, Any]:
+        return self.raw.get("appraisal", {"enabled": False, "tendency_gain": 0.6, "sequence_enabled": True})
+
     # -- lookups ----------------------------------------------------------
     def scenario(self, name: str) -> Dict[str, Any]:
         try:

@@ -14,6 +14,7 @@ from .affect import AffectModel, AffectState
 from .audit import AuditLogger
 from .backends import PolicyBackend
 from .backends.table import TablePolicy
+from .appraisal import appraise, sequence_for
 from .config import Config, load_config
 from .memory import PersonalityMemory, is_memorable
 from .redact import redact_text
@@ -207,6 +208,19 @@ class PersonalityEngine:
         if self.adaptive is not None:
             self.adaptive.observe(inp.feedback)
 
+        appraisal = appraise(
+            inp.events,
+            inp.feedback,
+            self.adaptive.states if self.adaptive is not None else None,
+            traits,
+            inp.scenario,
+        )
+        appraisal_cfg = cfg.appraisal_cfg
+        appraisal_bias = None
+        if appraisal_cfg.get("enabled"):
+            gain = float(appraisal_cfg.get("tendency_gain", 0.6))
+            appraisal_bias = {name: gain * value for name, value in appraisal.tendency.items()}
+
         affect_names = tuple(cfg.modulation.get("affect_features", []))
         affect_vec = tuple(self.affect_model.features(self.affect_state, affect_names))
 
@@ -226,10 +240,19 @@ class PersonalityEngine:
 
         order = cfg.behaviors
         sampling = cfg.sampling
-        bias = self.adaptive.logit_delta() if self.adaptive is not None else None
+        bias = dict(self.adaptive.logit_delta()) if self.adaptive is not None else {}
+        if appraisal_bias:
+            for name, value in appraisal_bias.items():
+                bias[name] = bias.get(name, 0.0) + value
+        bias = bias or None
         logits, probs, allowed = score_features(cfg, self.backend, feats, inp.tool_available, bias)
         idx = sampler.sample(probs, self.rng)
         behavior = order[idx]
+        sequence = (
+            sequence_for(behavior, appraisal, self.adaptive.states if self.adaptive is not None else None, traits)
+            if appraisal_cfg.get("enabled") and appraisal_cfg.get("sequence_enabled", True)
+            else [behavior]
+        )
 
         style = self.affect_model.style_modifiers(self.affect_state)
 
@@ -270,6 +293,8 @@ class PersonalityEngine:
             "style": style,
             "affect_label": self.affect_model.describe(self.affect_state),
             "adaptive": self.adaptive.describe() if self.adaptive is not None else None,
+            "appraisal": appraisal.as_dict(),
+            "sequence": sequence,
             "memory_recalled": len(recalled),
             "alerts": alerts,
         }
@@ -303,6 +328,8 @@ class PersonalityEngine:
             states=dict(self.adaptive.states) if self.adaptive is not None else {},
             weights_version=self.adaptive.weights_version if self.adaptive is not None else None,
             memories=recalled,
+            appraisal=appraisal.as_dict(),
+            sequence=sequence,
         )
 
     @staticmethod

@@ -874,5 +874,10 @@
       }
     },
     "active_weights": "policy"
+  },
+  "appraisal": {
+    "enabled": false,
+    "tendency_gain": 0.6,
+    "sequence_enabled": true
   }
 }
