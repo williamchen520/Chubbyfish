@@ -161,6 +161,10 @@ class Config:
     def appraisal_cfg(self) -> Dict[str, Any]:
         return self.raw.get("appraisal", {"enabled": False, "tendency_gain": 0.6, "sequence_enabled": True})
 
+    @property
+    def prospect_cfg(self) -> Dict[str, Any]:
+        return self.raw.get("prospect", {"enabled": False, "loss_aversion": 1.5})
+
     # -- lookups ----------------------------------------------------------
     def scenario(self, name: str) -> Dict[str, Any]:
         try:

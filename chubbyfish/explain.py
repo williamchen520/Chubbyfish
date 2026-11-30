@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import Dict, List
 
+from . import prospect
 from .affect import AffectModel, AffectState
 from .config import Config
 from .types import TRAITS
@@ -67,6 +68,13 @@ def explain_table(
             if abs(value) > 1e-9:
                 terms.append({"name": "context:first_turn", "value": round(value, 6)})
             total += value
+
+        if cfg.prospect_cfg.get("enabled"):
+            reference = prospect.reference_utilities(cfg, scenario).get(behavior, 0.0)
+            penalty = -float(cfg.prospect_cfg.get("loss_aversion", 1.5)) * max(0.0, reference - total)
+            if abs(penalty) > 1e-9:
+                terms.append({"name": "prospect:loss", "value": round(penalty, 6)})
+            total += penalty
 
         terms.sort(key=lambda item: -abs(float(item["value"])))
         branches[behavior] = {

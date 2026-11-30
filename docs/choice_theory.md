@@ -79,18 +79,18 @@ P(a) = softmax(V_a / τ)
 - `/v1/explain` 的 `last_decision` 会带回这两项；
 - 现在只有 `tool` 一个 aspect；后续可加 `safety`、`scenario`，并允许分步淘汰。
 
-### 3.3 参照点：只借前景理论的一小块
+### 3.3 参照点：只借前景理论的一小块（已实现）
 
-不要做完整 CPT。可以加一个可选的 **reference utility**：
+`prospect` 块默认关闭，打开后：
 
 ```
-V'_a = V_a - λ * max(0, r - V_a)
+V'_b = V_b - λ * max(0, r_b - V_b)
 ```
 
-- `r` 是“预期/中性姿态”的效用；
-- `λ` 是损失厌恶系数；
-- 只在负反馈场景启用；
-- 这样能表达“低于预期比高于预期更敏感”，但不需要概率权重。
+- `r_b` 默认取该场景的 `base_logits`（“没有 trait/state 信号时会选的姿态”），也可用 `reference` 覆盖；
+- `λ` 是 `loss_aversion`，默认 1.5；
+- 只惩罚低于参照点的 utility，不做概率权重、不做累积前景理论；
+- 审计记录 `prospect.reference`，`/v1/explain` 增加 `prospect:loss` 项。
 
 ### 3.4 探索：温度是显式参数
 

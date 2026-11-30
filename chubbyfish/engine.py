@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 from . import sampler
+from . import prospect
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
 from .audit import AuditLogger
@@ -74,6 +75,12 @@ def score_features(
     if logit_bias:
         logits = [float(z) + float(logit_bias.get(name, 0.0))
                   for z, name in zip(logits, cfg.behaviors)]
+    if cfg.prospect_cfg.get("enabled"):
+        reference = prospect.reference_utilities(cfg, feats.scenario)
+        logits = prospect.adjust(
+            logits, reference, cfg.behaviors,
+            float(cfg.prospect_cfg.get("loss_aversion", 1.5)),
+        )
     sampling = cfg.sampling
     probs = sampler.finalize(
         logits,
@@ -283,6 +290,14 @@ class PersonalityEngine:
 
         audit_id = f"{self.run_id}-{self.turn:05d}-{uuid.uuid4().hex[:6]}"
         eliminated_by, elimination_steps = elimination(cfg, inp.tool_available)
+        prospect_info = None
+        if cfg.prospect_cfg.get("enabled"):
+            reference = prospect.reference_utilities(cfg, inp.scenario)
+            prospect_info = {
+                "enabled": True,
+                "loss_aversion": float(cfg.prospect_cfg.get("loss_aversion", 1.5)),
+                "reference": {b: round(float(reference[b]), 6) for b in order},
+            }
         record = {
             "audit_id": audit_id,
             "timestamp": _now(),
@@ -305,6 +320,7 @@ class PersonalityEngine:
             "masked": [b for b, ok in zip(order, allowed) if not ok],
             "eliminated_by": eliminated_by,
             "elimination_steps": elimination_steps,
+            "prospect": prospect_info,
             "sampled": behavior,
             "sampled_index": idx,
             "prev_behavior": self.last_behavior,

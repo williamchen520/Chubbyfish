@@ -888,6 +888,26 @@
           }
         }
       }
+    },
+    "prospect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "loss_aversion": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "reference": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      }
     }
   }
 }
