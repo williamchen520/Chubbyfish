@@ -1,0 +1,216 @@
+{
+  "threshold": 0.08,
+  "total": 202,
+  "rare": 21,
+  "sources": {
+    "live_audit.jsonl": 30,
+    "plugin_audit.jsonl": 92,
+    "demo_audit.jsonl": 42,
+    "dialogue_audit.jsonl": 38
+  },
+  "by_scenario": {
+    "casual_chat/terse": 2,
+    "casual_chat/set_boundary": 5,
+    "casual_chat/tool_report": 2,
+    "user_praise/tool_report": 2,
+    "user_hostility/banter": 1,
+    "ambiguous_request/handoff": 2,
+    "casual_chat/handoff": 1,
+    "user_hostility/terse": 1,
+    "user_praise/terse": 2,
+    "closing/tool_report": 1,
+    "ambiguous_request/tool_report": 1,
+    "tool_result/handoff": 1
+  },
+  "records": [
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:main",
+      "turn": 7,
+      "scenario": "casual_chat",
+      "behavior": "terse",
+      "p": 0.0589,
+      "context": "会，会让你有跟多脾气"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:smoke2",
+      "turn": 0,
+      "scenario": "casual_chat",
+      "behavior": "set_boundary",
+      "p": 0.0394,
+      "context": "今天有点累"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:main",
+      "turn": 15,
+      "scenario": "casual_chat",
+      "behavior": "tool_report",
+      "p": 0.0276,
+      "context": "你是谁"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:main",
+      "turn": 17,
+      "scenario": "casual_chat",
+      "behavior": "terse",
+      "p": 0.0589,
+      "context": "这个引擎是用什么理论的，你还记得吗"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:statecheck",
+      "turn": 3,
+      "scenario": "user_praise",
+      "behavior": "tool_report",
+      "p": 0.0342,
+      "context": "谢谢你，好棒"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:statecheck",
+      "turn": 8,
+      "scenario": "user_hostility",
+      "behavior": "banter",
+      "p": 0.0551,
+      "context": "闭嘴，真没用"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:main",
+      "turn": 18,
+      "scenario": "casual_chat",
+      "behavior": "set_boundary",
+      "p": 0.0475,
+      "context": "你为啥说一些难听的话"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:main",
+      "turn": 20,
+      "scenario": "casual_chat",
+      "behavior": "set_boundary",
+      "p": 0.0475,
+      "context": "你好聪明，竟然听得懂我阴阳怪气。"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:main",
+      "turn": 22,
+      "scenario": "casual_chat",
+      "behavior": "set_boundary",
+      "p": 0.0475,
+      "context": "你是谁，怎么在我这里，你怎么不去找你的梁文峰爸爸"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:main",
+      "turn": 30,
+      "scenario": "ambiguous_request",
+      "behavior": "handoff",
+      "p": 0.0641,
+      "context": "【你脑子里的记忆】\n【刚才和主人聊过】\n主人：【你脑子里的记忆】 【刚才和主人聊过】 主人：你真好，关心我，我顺手跟你聊天 你：那我陪你聊，正好我也闲着，你说聊"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:main",
+      "turn": 42,
+      "scenario": "casual_chat",
+      "behavior": "handoff",
+      "p": 0.0365,
+      "context": "【你脑子里的记忆】\n【刚才和主人聊过】\n主人：你好呀\n你：哎，你好呀！刚才还在念叨你呢，忙完了？ [图:大的烧货]\n主人：【你脑子里的记忆】 【刚才和主人聊过】"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:main",
+      "turn": 44,
+      "scenario": "casual_chat",
+      "behavior": "tool_report",
+      "p": 0.0269,
+      "context": "【你脑子里的记忆】\n【刚才和主人聊过】\n主人：你能听见我说的吗？\n你：听得见呀，我这不正回你嘛。怎么了，那边卡住了？\n主人：【你脑子里的记忆】 【刚才和主人聊过"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:noflag",
+      "turn": 0,
+      "scenario": "user_praise",
+      "behavior": "tool_report",
+      "p": 0.0338,
+      "context": "谢谢，你真聪明"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:tokencheck",
+      "turn": 0,
+      "scenario": "casual_chat",
+      "behavior": "set_boundary",
+      "p": 0.0394,
+      "context": "你好，测试 token"
+    },
+    {
+      "source": "plugin_audit.jsonl",
+      "run_id": "appraisal-check",
+      "turn": 0,
+      "scenario": "user_hostility",
+      "behavior": "terse",
+      "p": 0.0565,
+      "context": ""
+    },
+    {
+      "source": "demo_audit.jsonl",
+      "run_id": "r20261130_120317_4f0f",
+      "turn": 6,
+      "scenario": "user_praise",
+      "behavior": "terse",
+      "p": 0.0591,
+      "context": "用户：这次真的帮了大忙，谢谢！"
+    },
+    {
+      "source": "demo_audit.jsonl",
+      "run_id": "r20261130_122000_f014",
+      "turn": 3,
+      "scenario": "ambiguous_request",
+      "behavior": "handoff",
+      "p": 0.0653,
+      "context": "用户：那个东西你看着办吧。"
+    },
+    {
+      "source": "demo_audit.jsonl",
+      "run_id": "r20261130_122000_f014",
+      "turn": 6,
+      "scenario": "user_praise",
+      "behavior": "terse",
+      "p": 0.0556,
+      "context": "用户：这次真的帮了大忙，谢谢！"
+    },
+    {
+      "source": "demo_audit.jsonl",
+      "run_id": "r20261130_122000_f014",
+      "turn": 13,
+      "scenario": "closing",
+      "behavior": "tool_report",
+      "p": 0.0327,
+      "context": "用户：晚安。"
+    },
+    {
+      "source": "dialogue_audit.jsonl",
+      "run_id": "r20261130_121238_6a74",
+      "turn": 1,
+      "scenario": "ambiguous_request",
+      "behavior": "tool_report",
+      "p": 0.0797,
+      "context": "上次那个方案我还是没想明白"
+    },
+    {
+      "source": "dialogue_audit.jsonl",
+      "run_id": "r20261130_121238_6a74",
+      "turn": 3,
+      "scenario": "tool_result",
+      "behavior": "handoff",
+      "p": 0.0312,
+      "context": "（工具返回：明天晴，18-26℃，东南风 2 级）"
+    }
+  ]
+}
