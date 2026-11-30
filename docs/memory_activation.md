@@ -90,6 +90,16 @@ A_neighbor' = A_neighbor + boost
 ```powershell
 python scripts/consolidate_memory.py --session main --dry-run
 python scripts/consolidate_memory.py --session main --apply
+
+# 每日扫一遍所有会话，只出报告
+python scripts/consolidation_sweep.py --dry-run
+```
+
+定时示例（Windows，每天 03:00 只跑 dry-run，人工看报告后再 apply）：
+
+```powershell
+schtasks /Create /SC DAILY /ST 03:00 /TN ChubbyfishConsolidation `
+  /TR "python D:\Chubbyfish\scripts\consolidation_sweep.py --dry-run"
 ```
 
 配置：

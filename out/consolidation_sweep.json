@@ -1,0 +1,19 @@
+[
+  {
+    "session": "review-memory-1",
+    "current_turn": 2,
+    "groups": [
+      {
+        "entity": "资料",
+        "turns": [
+          0,
+          1
+        ],
+        "texts": [
+          "我答应过帮你查资料",
+          "那个资料查到了吗"
+        ]
+      }
+    ]
+  }
+]

@@ -323,6 +323,11 @@ class PersonalityMemory:
             rows = self._cache.get(session_id, [])
             return max((int(row.get("turn", 0)) for row in rows), default=0)
 
+    def session_ids(self) -> List[str]:
+        with self._lock:
+            self._ensure_loaded()
+            return sorted(self._cache)
+
     def plan_consolidation(self, session_id: str, current_turn: int,
                            cfg: Optional[Dict] = None) -> List[Dict]:
         """Find co-activated clusters; do not mutate anything."""
