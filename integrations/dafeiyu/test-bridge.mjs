@@ -29,6 +29,8 @@ assert.equal(calls[0].body.personality, 'chubby_warm')
 
 const state = bridge.decorate('s1', { kind: 'state', detail: '分析阶段' })
 assert.match(state.detail, /人格 设边界\/拒绝（set_boundary） 35% · defensive/)
+assert.equal(state.persona.animation.state, null)
+assert.equal(state.persona.animation.apply, 'never')
 
 const untouched = bridge.decorate('s2', { kind: 'state', detail: '分析阶段' })
 assert.equal(untouched.detail, '分析阶段')

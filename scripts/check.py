@@ -68,6 +68,8 @@ def main() -> int:
     node = os.environ.get("NODE_BIN") or shutil.which("node")
     if node:
         run("node anchor tests", [node, "--test", "integrations/chatting-pet/chubby-anchor.test.mjs"])
+        run("node dafeiyu animation tests", [node, "--test", "integrations/dafeiyu/animation-map.test.mjs"])
+        run("node dafeiyu bridge tests", [node, "integrations/dafeiyu/test-bridge.mjs"])
         for path in (
             "dsh-plugin/index.js",
             "dsh-plugin/lib/client.js",

@@ -16,6 +16,8 @@
 
 const DEFAULT_BASE = 'http://127.0.0.1:8765'
 
+import { planAnimation } from './animation-map.mjs'
+
 export function userTextOf(event) {
   const data = event?.data ?? {}
   const content = data.message?.content ?? data.content ?? data.text
@@ -91,7 +93,7 @@ export function createPersonaBridge({
     if (!line) return message
     return {
       ...message,
-      persona,
+      persona: { ...persona, animation: planAnimation(persona, message.state) },
       detail: message.detail ? `${message.detail} · ${line}` : line,
     }
   }

@@ -7,13 +7,36 @@
 | 文件 | 作用 |
 |---|---|
 | `persona-bridge.mjs` | 调 sidecar `/v1/decide`，把结果追加到 `state`/`pulse` 的 `detail`；sidecar 不可用时静默跳过 |
+| `animation-map.mjs` | 影子映射：behavior → dafeiyu `state/activity`，附 `apply` 守卫；不改实际动画 |
+| `preview-animation.mjs` | 干跑映射表，打印不同 host 状态下的计划 |
 | `patch-plugin.mjs` | 给已安装的 pet 包打 6 个锚点补丁；锚点必须唯一匹配，写 `.bak` |
 | `test-bridge.mjs` | 纯 Node 断言，不需要 DSH |
+| `animation-map.test.mjs` | 映射与 host 冲突守卫的 Node 测试 |
+
+## 动画原型：影子模式
+
+当前只把计划挂在 `message.persona.animation`，helper 会忽略未知字段，所以**动画不会变**。
+
+| behavior | state | activity | apply |
+|---|---|---|---|
+| `deliberate` / `probe` | `THINKING` | — | host 空闲才可应用 |
+| `tool_report` | `WORKING` | `using-tool` | host 空闲才可应用 |
+| `terse` | `IDLE` | — | host 空闲才可应用 |
+| `handoff` | `WAITING` | — | host 空闲才可应用 |
+| `soothe` / `banter` / `set_boundary` | — | — | 只走气泡 |
+
+没有 `soothe`、`banter` 专用 clip；`set_boundary` 也不映射到 `ERROR`（那是任务失败）。`head_pat` / `poke` 是本地点击动作，不在协议里，不能由 persona 触发。
+
+```powershell
+node preview-animation.mjs
+node preview-animation.mjs --json
+```
 
 ## 用法
 
 ```powershell
 node test-bridge.mjs
+node --test animation-map.test.mjs
 node patch-plugin.mjs --package "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-dafeiyu" --dry-run
 node patch-plugin.mjs --package "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-dafeiyu" --apply
 ```
