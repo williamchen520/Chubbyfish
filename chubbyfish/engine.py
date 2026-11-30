@@ -15,7 +15,7 @@ from .audit import AuditLogger
 from .backends import PolicyBackend
 from .backends.table import TablePolicy
 from .config import Config, load_config
-from .memory import PersonalityMemory
+from .memory import PersonalityMemory, is_memorable
 from .router import ScenarioRouter
 from .traits import TraitModel
 from .types import BEHAVIORS, TRAITS, EmotionEvent, PolicyFeatures, StepInput, StepOutput
@@ -274,7 +274,7 @@ class PersonalityEngine:
         }
         self.audit.write(record)
 
-        if self.memory is not None and inp.context_summary:
+        if self.memory is not None and inp.context_summary and is_memorable(inp.context_summary):
             self.memory.add(self.run_id, inp.turn, inp.context_summary, behavior)
 
         self.last_behavior = behavior

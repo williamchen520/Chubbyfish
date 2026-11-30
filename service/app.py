@@ -34,7 +34,7 @@ from chubbyfish.config import Config, ConfigError, contracts_dir, load_config
 from chubbyfish.engine import PersonalityEngine
 from chubbyfish.explain import ExplainUnavailable, explain_table
 from chubbyfish.memory import PersonalityMemory
-from chubbyfish.prompting import render_directive
+from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, StepInput
 
@@ -51,6 +51,24 @@ def _unit_feedback(value: Any) -> Optional[float]:
     if not math.isfinite(number):
         return None
     return max(-1.0, min(1.0, number))
+
+
+_POSITIVE_WORDS = (
+    "聪明", "谢谢", "喜欢", "厉害", "棒", "可爱", "辛苦", "乖", "爱你",
+    "么么", "好棒", "开心", "人才", "不错", "真好", "温柔", "好听", "谢啦",
+)
+_NEGATIVE_WORDS = (
+    "笨", "蠢", "滚", "烦", "讨厌", "闭嘴", "没用", "生气", "凶", "坏",
+    "垃圾", "难听",
+)
+
+
+def _text_feedback(text: str) -> float:
+    positive = sum(1 for word in _POSITIVE_WORDS if word in text)
+    negative = sum(1 for word in _NEGATIVE_WORDS if word in text)
+    if positive == 0 and negative == 0:
+        return 0.0
+    return max(-1.0, min(1.0, (positive - negative) / 2))
 
 
 class ServiceError(Exception):
@@ -144,6 +162,10 @@ class ChubbyService:
             unit = _unit_feedback(value)
             if unit is not None:
                 feedback[str(key)] = unit
+        if not feedback and text and str(session_id).startswith("pet:"):
+            inferred = _text_feedback(str(text))
+            if inferred:
+                feedback["text"] = inferred
         backend = payload.get("backend", "table")
         if backend not in ("table", "mlp"):
             raise ServiceError(f"unknown backend {backend!r}")
@@ -196,6 +218,9 @@ class ChubbyService:
         })
         result["behavior_label"] = cfg.raw["behaviors"]["definitions"][out.behavior].get("label", out.behavior)
         result["directive"] = render_directive(
+            out, cfg, str(payload.get("context_summary", "")), out.memories
+        )
+        result["chat_directive"] = render_chat_anchor(
             out, cfg, str(payload.get("context_summary", "")), out.memories
         )
         return result

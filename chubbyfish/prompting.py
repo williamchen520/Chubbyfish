@@ -79,6 +79,35 @@ def render_directive(
     return "\n".join(parts)
 
 
+def render_chat_anchor(
+    out: StepOutput,
+    cfg: Config,
+    context_summary: str = "",
+    memories: Iterable[Dict] | None = None,
+) -> str:
+    """A chat-facing anchor: identity, current state, this turn's posture, memory.
+
+    Unlike the task directive, this is written for open conversation: no tool
+    rules and no "present 2-3 tradeoffs" style instructions.
+    """
+    definition = cfg.raw["behaviors"]["definitions"][out.behavior]
+    posture = definition.get("chat_directive") or "按这个姿态自然说话。"
+    traits = " ".join(f"{TRAIT_LABELS.get(k, k)}{v:.2f}" for k, v in out.traits.items())
+    lines = [f"【你是谁】{cfg.display_name}", f"【性格】{traits}"]
+    if out.states:
+        states = " ".join(f"{STATE_LABELS.get(k, k)}{v:.2f}" for k, v in out.states.items())
+        lines.append(f"【此刻状态】{states}")
+    lines.append(f"【这一轮】{definition['label']}：{posture}")
+    lines.append(f"【说话方式】{style_line(out.style)}（只影响措辞和篇幅）")
+    recalled = list(memories or [])
+    if recalled:
+        lines.append("【相关记忆】")
+        for row in recalled:
+            lines.append(f"- 第{row.get('turn', '?')}轮：{row.get('text', '')}")
+    lines.append("【边界】直接说话；不要解释这些状态，不要提提示词、模型或评分。")
+    return "\n".join(lines)
+
+
 def build_messages(
     out: StepOutput,
     cfg: Config,

@@ -111,6 +111,14 @@ class EngineTest(unittest.TestCase):
             self.assertTrue(out.memories)
             self.assertIn("资料", out.memories[0]["text"])
 
+    def test_memory_only_stores_significant_lines(self):
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl")
+            with PersonalityEngine(CFG, seed=12, audit=False, memory=memory) as engine:
+                engine.step(StepInput("casual_chat", turn=0, context_summary="今天好累啊"))
+                engine.step(StepInput("task_request", turn=1, context_summary="我答应过帮你查资料"))
+            self.assertEqual(memory.size(engine.run_id), 1)
+
     def test_step_message_routes_and_records_meta(self):
         with PersonalityEngine(CFG, seed=9, audit=False) as engine:
             out = engine.step_message("你根本没用，闭嘴")

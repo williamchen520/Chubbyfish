@@ -25,6 +25,19 @@ def _tokens(text: str) -> List[str]:
     return [text[i:i + 2] for i in range(len(text) - 1)]
 
 
+# Only lines that can change future behaviour are worth keeping. Everything
+# else is chat history, which the pet already stores in its own memory.json.
+MEMORY_CUES = (
+    "我答应", "我承诺", "我们说好", "我保证", "我不喜欢", "我讨厌",
+    "别", "不要", "不能", "记住", "别忘", "以后", "上次", "约定", "边界",
+)
+
+
+def is_memorable(text: str) -> bool:
+    value = (text or "").strip()
+    return bool(value) and any(cue in value for cue in MEMORY_CUES)
+
+
 class PersonalityMemory:
     def __init__(self, path: str | Path = "out/personality_memory.jsonl",
                  max_per_session: int = 200) -> None:

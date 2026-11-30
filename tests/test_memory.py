@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from chubbyfish.memory import PersonalityMemory
+from chubbyfish.memory import PersonalityMemory, is_memorable
 
 
 class MemoryTest(unittest.TestCase):
@@ -52,6 +52,13 @@ class MemoryTest(unittest.TestCase):
             memory.add("s1", i + 1, f"第{i}条", "probe")
         self.assertEqual(memory.size("s1"), 2)
         self.assertEqual(memory.size("s2"), 1)
+
+    def test_memorable_filter(self):
+        self.assertTrue(is_memorable("我答应过帮你查资料"))
+        self.assertTrue(is_memorable("我不喜欢被催"))
+        self.assertFalse(is_memorable("你会喜欢这个人格模型"))
+        self.assertFalse(is_memorable("今天好累啊"))
+        self.assertFalse(is_memorable(""))
 
     def test_cache_sees_external_append(self):
         memory = PersonalityMemory(Path(self.tmp.name) / "memory.jsonl")

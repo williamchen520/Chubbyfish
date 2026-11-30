@@ -84,6 +84,10 @@ class Config:
         return self.raw["personality"].get("label", self.personality_id)
 
     @property
+    def display_name(self) -> str:
+        return self.raw["personality"].get("display_name", self.personality_label)
+
+    @property
     def codemap_version(self) -> str:
         return self.raw.get("codemap_version", "0")
 

@@ -18,11 +18,26 @@
     "empathy": 0.66
   },
   "bounds": {
-    "prudence": [0.62, 0.95],
-    "tact": [0.55, 0.9],
-    "inquiry": [0.4, 0.75],
-    "liveliness": [0.18, 0.55],
-    "empathy": [0.45, 0.82]
+    "prudence": [
+      0.62,
+      0.95
+    ],
+    "tact": [
+      0.55,
+      0.9
+    ],
+    "inquiry": [
+      0.4,
+      0.75
+    ],
+    "liveliness": [
+      0.18,
+      0.55
+    ],
+    "empathy": [
+      0.45,
+      0.82
+    ]
   },
   "drift": {
     "enabled": false,
@@ -35,5 +50,6 @@
       "liveliness": 0.34,
       "empathy": 0.68
     }
-  }
+  },
+  "display_name": "小肥鱼"
 }

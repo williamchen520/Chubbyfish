@@ -67,12 +67,12 @@
             "rapport": {
               "explicit": 0.9,
               "task": 0.15,
-              "text": 0.45
+              "text": 1.2
             },
             "patience": {
               "explicit": 0.3,
               "task": 0.3,
-              "text": 0.9
+              "text": 1.1
             },
             "fatigue": {
               "explicit": -0.15,
@@ -87,11 +87,12 @@
             "engagement": {
               "explicit": 0.3,
               "task": 0.45,
-              "text": 0.75
+              "text": 0.9
             }
           }
         }
       }
     }
-  }
+  },
+  "display_name": "小肥鱼"
 }

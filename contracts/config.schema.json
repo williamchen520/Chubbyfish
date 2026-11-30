@@ -41,6 +41,7 @@
             "properties": {
               "label": {"type": "string"},
               "directive": {"type": "string"},
+              "chat_directive": {"type": "string"},
               "cost": {"type": "string", "enum": ["low", "tokens", "turn", "tool"]},
               "notes": {"type": "string"}
             }
@@ -335,6 +336,7 @@
       "properties": {
         "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{2,31}$"},
         "label": {"type": "string", "minLength": 1},
+        "display_name": {"type": "string"},
         "description": {"type": "string"},
         "version": {"type": "string"},
         "ocean": {
