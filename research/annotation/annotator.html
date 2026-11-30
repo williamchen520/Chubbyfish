@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小肥鱼 · 标注</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1f2328; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; --warn:#b45309; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  header { position:sticky; top:0; z-index:2; background:#fff; border-bottom:1px solid var(--line); padding:12px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; }
+  .progress { color:var(--muted); font-size:13px; }
+  .bar { width:180px; height:6px; background:#eef0f3; border-radius:99px; overflow:hidden; }
+  .bar > i { display:block; height:100%; width:0; background:var(--accent); }
+  main { max-width:860px; margin:20px auto 80px; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; box-shadow:0 1px 2px rgba(0,0,0,.03); }
+  .meta { color:var(--muted); font-size:12px; margin-bottom:8px; }
+  .block { margin:14px 0; }
+  .block h3 { font-size:13px; color:var(--muted); font-weight:600; margin:0 0 6px; }
+  .context, .text { white-space:pre-wrap; background:#fafafa; border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:14px; }
+  .user { border-left:3px solid var(--accent); }
+  .agent { border-left:3px solid #10b981; }
+  .states { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px 20px; margin-top:8px; }
+  .state { display:flex; align-items:center; gap:10px; }
+  .state label { width:64px; font-size:13px; color:var(--muted); }
+  .state input[type=range] { flex:1; accent-color:var(--accent); }
+  .state output { width:20px; text-align:center; font-variant-numeric:tabular-nums; font-weight:600; }
+  .choices { display:flex; flex-wrap:wrap; gap:8px; }
+  .choice { border:1px solid var(--line); border-radius:8px; padding:6px 10px; cursor:pointer; user-select:none; background:#fff; font-size:13px; }
+  .choice input { margin-right:6px; accent-color:var(--accent); }
+  .choice:has(input:checked) { border-color:var(--accent); background:#eff6ff; }
+  select, input[type=text] { padding:6px 8px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  footer { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--line); padding:10px 20px; display:flex; gap:10px; align-items:center; justify-content:space-between; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .hint { color:var(--muted); font-size:12px; }
+  .warn { color:var(--warn); font-size:12px; }
+  @media (max-width:640px) { .states { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>小肥鱼 · 标注</h1>
+  <div class="progress" id="progress">未加载批次</div>
+  <div class="bar"><i id="bar"></i></div>
+  <span class="hint">先选择 CSV 批次；答案自动保存在本机浏览器</span>
+</header>
+<main>
+  <section class="card" id="loader">
+    <h2 style="font-size:16px;margin:0 0 8px">选择批次文件</h2>
+    <p class="hint">通常是 <code>out/pet_annotation_batch.csv</code>。文件只在本机读取，不会上传。</p>
+    <input type="file" id="file" accept=".csv,text/csv">
+  </section>
+  <section class="card" id="view" hidden>
+    <div class="meta" id="meta"></div>
+    <div class="block"><h3>上下文</h3><div class="context" id="context"></div></div>
+    <div class="block"><h3>用户说</h3><div class="text user" id="userText"></div></div>
+    <div class="block"><h3>小肥鱼回复</h3><div class="text agent" id="agentText"></div></div>
+
+    <div class="block">
+      <h3>此刻状态（1 = 很低，5 = 很高）</h3>
+      <div class="states" id="states"></div>
+    </div>
+
+    <div class="block">
+      <h3>这一轮最像哪种姿态（单选）</h3>
+      <div class="choices" id="behavior"></div>
+    </div>
+
+    <div class="block">
+      <h3>之后还该接一个动作吗（可选）</h3>
+      <select id="secondAct">
+        <option value="">不接</option>
+      </select>
+    </div>
+
+    <div class="block">
+      <h3>这句话包含应长期记住的边界 / 承诺 / 偏好吗</h3>
+      <div class="choices" id="memory"></div>
+    </div>
+  </section>
+  <section class="card" id="done" hidden>
+    <h2 style="font-size:16px;margin:0 0 8px">全部完成</h2>
+    <p class="hint" id="doneText"></p>
+    <button class="primary" id="export">导出 CSV</button>
+  </section>
+</main>
+<footer>
+  <div>
+    <button id="prev">上一条</button>
+    <button id="next">下一条</button>
+  </div>
+  <div class="hint" id="missing"></div>
+  <button class="primary" id="export2">导出 CSV</button>
+</footer>
+
+<script>
+const STATES = [
+  ["trust","信任"],["rapport","好感"],["patience","耐心"],
+  ["fatigue","疲劳"],["safety","安全"],["engagement","投入"]
+];
+const BEHAVIORS = [
+  ["deliberate","斟酌权衡"],["terse","简洁直述"],["probe","主动追问"],["soothe","简短安抚"],
+  ["banter","轻松闲聊"],["tool_report","汇报结果"],["set_boundary","设边界/拒绝"],["handoff","转交/承认做不到"]
+];
+const STORE_KEY = "chubbyfish-annotation-v1";
+let rows = [], index = 0, answers = {};
+
+const $ = (id) => document.getElementById(id);
+const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function parseCSV(text) {
+  const rows = []; let row = []; let cell = ""; let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i+1] === '"') { cell += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(cell); cell = ""; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ""; }
+    else if (c !== '\r') cell += c;
+  }
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  const header = rows.shift();
+  return rows.filter(r => r.length && r.some(x => x.trim())).map(r => {
+    const o = {}; header.forEach((h, i) => o[h] = r[i] ?? ""); return o;
+  });
+}
+function toCSV(list) {
+  const header = Object.keys(list[0] || {});
+  const esc = (v) => {
+    const s = String(v ?? "");
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  return [header.join(",")].concat(list.map(r => header.map(h => esc(r[h])).join(","))).join("\n");
+}
+function current() { return rows[index]; }
+function answerFor(id) { return answers[id] || (answers[id] = {}); }
+function isComplete(a) {
+  return STATES.every(([k]) => a[k]) && a.behavior && a.memory_relevant;
+}
+function completedCount() { return rows.filter(r => isComplete(answerFor(r.item_id))).length; }
+
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(answers)); }
+function load() { try { answers = JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); } catch { answers = {}; } }
+
+function render() {
+  const row = current();
+  if (!row) { $("view").hidden = true; $("done").hidden = false; $("doneText").textContent = `共 ${rows.length} 条，已全部浏览。`; return; }
+  $("view").hidden = false; $("done").hidden = true;
+  const a = answerFor(row.item_id);
+  $("meta").textContent = `第 ${index + 1} / ${rows.length} 条 · ${row.item_id}`;
+  $("context").textContent = row.context || "（无）";
+  $("userText").textContent = row.user_text || "（空）";
+  $("agentText").textContent = row.agent_reply || "（空）";
+  $("prev").disabled = index === 0;
+  $("next").disabled = index === rows.length - 1;
+
+  $("states").innerHTML = STATES.map(([key, label]) => `
+    <div class="state">
+      <label>${label}</label>
+      <input type="range" min="1" max="5" step="1" value="${a[key] || 3}" data-state="${key}">
+      <output>${a[key] || 3}</output>
+    </div>`).join("");
+  $("states").querySelectorAll("input[data-state]").forEach(el => {
+    el.addEventListener("input", () => {
+      a[el.dataset.state] = Number(el.value);
+      el.nextElementSibling.textContent = el.value;
+      save(); updateProgress();
+    });
+  });
+
+  $("behavior").innerHTML = BEHAVIORS.map(([key, label]) => `
+    <label class="choice"><input type="radio" name="behavior" value="${key}" ${a.behavior === key ? "checked" : ""}>${label}</label>`).join("");
+  $("behavior").querySelectorAll("input").forEach(el => el.addEventListener("change", () => {
+    a.behavior = el.value; save(); updateProgress();
+  }));
+
+  $("secondAct").innerHTML = '<option value="">不接</option>' +
+    BEHAVIORS.map(([key, label]) => `<option value="${key}" ${a.second_act === key ? "selected" : ""}>${label}</option>`).join("");
+  $("secondAct").onchange = (e) => { a.second_act = e.target.value; save(); };
+
+  $("memory").innerHTML = [["是","是"],["否","否"]].map(([key, label]) => `
+    <label class="choice"><input type="radio" name="memory" value="${key}" ${a.memory_relevant === key ? "checked" : ""}>${label}</label>`).join("");
+  $("memory").querySelectorAll("input").forEach(el => el.addEventListener("change", () => {
+    a.memory_relevant = el.value; save(); updateProgress();
+  }));
+
+  updateProgress();
+}
+function updateProgress() {
+  const done = completedCount();
+  $("progress").textContent = `${done} / ${rows.length} 条已完成`;
+  $("bar").style.width = rows.length ? `${(done / rows.length) * 100}%` : "0";
+  $("missing").textContent = done === rows.length ? "可以导出" : "还有未完成项";
+  $("missing").className = done === rows.length ? "hint" : "warn";
+}
+function exportCSV() {
+  const list = rows.map(row => {
+    const a = answerFor(row.item_id);
+    const out = { ...row };
+    STATES.forEach(([key]) => out[`label_${key}`] = a[key] || "");
+    out.label_behavior = a.behavior || "";
+    out.label_second_act = a.second_act || "";
+    out.label_memory_relevant = a.memory_relevant || "";
+    return out;
+  });
+  const blob = new Blob([toCSV(list)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "annotation.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+$("file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  rows = parseCSV(text);
+  index = 0;
+  $("loader").hidden = true;
+  render();
+});
+$("prev").onclick = () => { if (index > 0) { index--; render(); } };
+$("next").onclick = () => { if (index < rows.length - 1) { index++; render(); } };
+$("export").onclick = exportCSV;
+$("export2").onclick = exportCSV;
+load();
+</script>
+</body>
+</html>

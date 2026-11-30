@@ -22,10 +22,23 @@
 
 ```powershell
 python research/annotation/make_batch.py --input out/live_audit.jsonl --out out/annotation_batch.csv
-# A/B 两个人各自复制一份填写，不改 item_id
+# 或从真实 pet 对话生成
+python research/annotation/build_pet_batch.py --out out/pet_annotation_batch.csv
 
+# A/B 两个人各自复制一份填写，不改 item_id
 python research/annotation/score.py --a out/a.csv --b out/b.csv --out out/annotation_score.md
 ```
+
+## 怎么填（不用手改 CSV）
+
+直接双击打开 `research/annotation/annotator.html`：
+
+1. 选择批次 CSV（如 `out/pet_annotation_batch.csv`）；
+2. 每条：拖 6 个 1–5 滑块、点一个姿态、选“是否接第二段”、选“记忆是否相关”；
+3. 答案自动存在浏览器本地，`上一条/下一条` 可回看；
+4. 全部完成后点“导出 CSV”，得到 `annotation.csv`。
+
+两个人分别在自己的浏览器/电脑上填，导出后重命名为 `a.csv`、`b.csv`，再跑 `score.py`。34 条约 10–15 分钟；不需要打字，只有“第二段动作”是可选项。
 
 ## 验收门槛
 
