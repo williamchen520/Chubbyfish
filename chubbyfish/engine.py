@@ -244,6 +244,7 @@ class PersonalityEngine:
             sampling_temperature,
             self.adaptive.states if self.adaptive is not None else {},
             cfg,
+            entropy=float(uncertainty_info.get("entropy", 0.0)),
         )
         bias = dict(self.adaptive.logit_delta()) if self.adaptive is not None else {}
         if appraisal_bias:

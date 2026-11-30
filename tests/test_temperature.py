@@ -26,6 +26,12 @@ class TemperatureScheduleTest(unittest.TestCase):
         value = suggest_temperature(0.8, {"fatigue": 1.0, "safety": 0.0, "engagement": 0.0}, cfg)
         self.assertEqual(value, 0.8)
 
+    def test_uncertainty_lowers_suggested_but_not_actual(self):
+        states = {"fatigue": 0.0, "safety": 1.0, "engagement": 0.0}
+        certain = suggest_temperature(1.0, states, CFG, entropy=0.0)
+        uncertain = suggest_temperature(1.0, states, CFG, entropy=1.0)
+        self.assertLess(uncertain, certain)
+
     def test_engine_keeps_actual_temperature(self):
         with PersonalityEngine(CFG, seed=2, audit=False) as engine:
             out = engine.step(StepInput("casual_chat", turn=0))

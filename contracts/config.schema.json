@@ -950,6 +950,11 @@
           "type": "number",
           "minimum": 0.1,
           "maximum": 2
+        },
+        "uncertainty_gain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },
