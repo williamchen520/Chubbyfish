@@ -24,6 +24,7 @@ from chubbyfish.config import Config, ConfigError, contracts_dir, load_config
 from chubbyfish.engine import PersonalityEngine
 from chubbyfish.explain import ExplainUnavailable, explain_table
 from chubbyfish.memory import PersonalityMemory, memory_importance
+from chubbyfish.memory.sync import append as append_memory_event
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, StepInput
@@ -111,6 +112,7 @@ class ChubbyService:
         self._configs: Dict[str, Config] = {}
         self.store = SessionStore(db_path)
         self.audit_path = Path(audit_path) if audit_path else self.contracts.parent / "out" / "audit.jsonl"
+        self.memory_sync_path = self.audit_path.parent / "memory_sync.jsonl"
         self.memory = PersonalityMemory(
             memory_path or self.contracts.parent / "out" / "personality_memory.jsonl",
             max_total_rows=memory_max_rows,
@@ -478,12 +480,35 @@ class ChubbyService:
             memory_id=str(payload.get("memory_id") or "") or None,
             text=str(payload.get("text") or "") or None,
         )
+        if removed is None:
+            return {
+                "decision": "NOT_FOUND",
+                "deleted": False,
+                "memory_id": None,
+                "memory_key": None,
+            }
+        return self._deleted_result(removed)
+
+    def _deleted_result(self, removed: Dict[str, Any]) -> Dict[str, Any]:
+        self._emit_sync("delete", removed)
         return {
-            "decision": "DELETED" if removed else "NOT_FOUND",
-            "deleted": removed is not None,
-            "memory_id": removed.get("memory_id") if removed else None,
-            "memory_key": removed.get("memory_key") if removed else None,
+            "decision": "DELETED",
+            "deleted": True,
+            "memory_id": removed.get("memory_id"),
+            "memory_key": removed.get("memory_key"),
         }
+
+    def _emit_sync(self, action: str, row: Dict[str, Any]) -> None:
+        try:
+            append_memory_event(self.memory_sync_path, {
+                "action": action,
+                "session_id": row.get("session_id"),
+                "memory_id": row.get("memory_id"),
+                "memory_key": row.get("memory_key"),
+                "text": row.get("text"),
+            })
+        except OSError:
+            pass
 
     def memory_correct(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         session_id = str(payload.get("session_id") or "")
@@ -509,6 +534,7 @@ class ChubbyService:
         )
         if row is None:
             raise ServiceError(f"memory_key {memory_key!r} not found", 404)
+        self._emit_sync("correct", row)
         return {
             "decision": "CORRECTED",
             "memory_id": row.get("memory_id"),

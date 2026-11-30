@@ -314,4 +314,22 @@ POST /v1/memory/correct
 - 迁移可以传 `force=true` 绕过 `is_memorable`，但仍写 `memory_key` / `source=migration`；
 - 同 key 不同文本返回 `CONFLICT`，不会静默覆盖。
 
+### 13.2 反向同步 outbox
+
+删除/纠正会追加：
+
+```text
+<audit_dir>/memory_sync.jsonl
+```
+
+事件：
+
+```json
+{"event_id":"...","action":"delete|correct","session_id":"...","memory_key":"...","text":"...","ts":"..."}
+```
+
+- 文件权限 600；
+- 宿主侧 `sync_outbox.py` 转发到 Mao；
+- `event_id` 幂等，Mao 侧有 `chubbyfish_memory_sync_events` 去重。
+
 

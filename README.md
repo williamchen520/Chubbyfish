@@ -86,17 +86,17 @@ CI 在 `.github/workflows/ci.yml`，与本地脚本同一组检查，不安装�
 
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
-| 核心运行时（`chubbyfish/` + `service/`） | 44 | 6,063 |
+| 核心运行时（`chubbyfish/` + `service/`） | 45 | 6,124 |
 | 桌宠/LLM 接入（`integrations/`） | 13 | 987 |
 | DSH 插件（`dsh-plugin/`） | 9 | 457 |
-| 测试（`tests/`） | 34 | 2,839 |
+| 测试（`tests/`） | 34 | 2,859 |
 | 研究脚本（`research/`） | 28 | 3,457 |
 | 工具脚本（`scripts/`） | 9 | 837 |
 | 合约（`contracts/`） | 8 | 2,578 |
 | 文档（`docs/`） | 30 | 3,890 |
-| **合计** | **175** | **约 2.11 万行** |
+| **合计** | **176** | **约 2.12 万行** |
 
-仓库 tracked 文件 246 个（含图片、数据摘要等）。测试：211 个 Python + 8 个 Node。
+仓库 tracked 文件 247 个（含图片、数据摘要等）。测试：212 个 Python + 8 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 

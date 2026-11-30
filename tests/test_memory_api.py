@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -162,6 +163,25 @@ class MemoryApiTest(unittest.TestCase):
             "turn": 2,
         })
         self.assertEqual(recalled["count"], 0)
+
+    def test_delete_and_correct_write_sync_outbox(self):
+        self.service.memory_admit({
+            "session_id": "s1",
+            "text": "记住，我喜欢咖啡",
+            "turn": 1,
+            "memory_key": "drink",
+        })
+        self.service.memory_correct({
+            "session_id": "s1",
+            "memory_key": "drink",
+            "text": "记住，我现在喜欢茶",
+            "turn": 2,
+        })
+        self.service.memory_delete({"session_id": "s1", "memory_key": "drink"})
+        lines = [json.loads(line) for line in self.service.memory_sync_path.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([line["action"] for line in lines], ["correct", "delete"])
+        self.assertEqual(lines[0]["memory_key"], "drink")
+        self.assertTrue(lines[1]["event_id"])
 
 
 if __name__ == "__main__":
