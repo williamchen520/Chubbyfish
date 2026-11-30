@@ -20,8 +20,9 @@ test("anchor sends session, personality and feedback, then returns the directive
   const anchor = createChubbyAnchor({
     endpoint: "http://stub:1234/",
     personality: "chubby_warm",
+    token: "secret",
     fetchImpl: async (url, options) => {
-      calls.push({ url, body: JSON.parse(options.body) });
+      calls.push({ url, body: JSON.parse(options.body), headers: options.headers });
       return { ok: true, json: async () => ({ chat_directive: "ANCHOR" }) };
     },
   });
@@ -29,6 +30,7 @@ test("anchor sends session, personality and feedback, then returns the directive
   assert.equal(await anchor("main", "谢谢你，好棒"), "ANCHOR");
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, "http://stub:1234/v1/decide");
+  assert.equal(calls[0].headers.authorization, "Bearer secret");
   assert.equal(calls[0].body.session_id, "pet:main");
   assert.equal(calls[0].body.personality, "chubby_warm");
   assert.equal(calls[0].body.auto_feedback, true);

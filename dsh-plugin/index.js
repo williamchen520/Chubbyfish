@@ -12,6 +12,9 @@
  */
 
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 
 import {
   DEFAULTS,
@@ -21,6 +24,7 @@ import {
   formatAudit,
   formatDecision,
   formatExplain,
+  setToken,
 } from './lib/client.js'
 
 export const name = 'chubbyfish'
@@ -30,11 +34,24 @@ export const inject = ['tools']
 const HINT =
   'Chubbyfish is installed. Before answering each user message, call chubbyfish_decide with that message, then follow the returned directive: the posture and style coefficients are required, you may only realise them in language.'
 
+function loadToken(settings) {
+  if (settings.token) return String(settings.token)
+  if (process.env.CHUBBYFISH_TOKEN) return process.env.CHUBBYFISH_TOKEN
+  const file = process.env.CHUBBYFISH_TOKEN_FILE
+    || join(homedir(), '.dsh', 'chubbyfish', 'sidecar.token')
+  try {
+    return readFileSync(file, 'utf8').trim()
+  } catch {
+    return ''
+  }
+}
+
 export function apply(ctx, config = {}) {
   const settings = { ...DEFAULTS, ...config }
   const base = String(settings.baseUrl).replace(/\/+$/, '')
   const timeout = Number(settings.timeoutMs) || DEFAULTS.timeoutMs
   const failOpen = settings.failOpen !== false
+  setToken(loadToken(settings))
 
   const sessionFor = (args, exec) =>
     args.session_id || exec?.agent?.session?.id || exec?.session?.id || 'dsh-shared'

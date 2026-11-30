@@ -11,13 +11,22 @@ export const DEFAULTS = {
   timeoutMs: 8000,
 }
 
+let authToken = ''
+
+export function setToken(token) {
+  authToken = String(token || '')
+}
+
 async function request(baseUrl, path, { method = 'GET', body, timeoutMs = 8000 } = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const headers = {}
+  if (body) headers['content-type'] = 'application/json'
+  if (authToken) headers.authorization = `Bearer ${authToken}`
   try {
     const response = await fetch(`${baseUrl}${path}`, {
       method,
-      headers: body ? { 'content-type': 'application/json' } : undefined,
+      headers: Object.keys(headers).length ? headers : undefined,
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     })

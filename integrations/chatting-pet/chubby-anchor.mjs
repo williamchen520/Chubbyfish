@@ -5,8 +5,23 @@
  * file replayed plus a two-line import, instead of re-editing the bundle.
  */
 
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
 const DEFAULT_ENDPOINT = "http://127.0.0.1:8765";
 const DEFAULT_PERSONALITY = "chubby_ab";
+
+export function defaultToken() {
+  if (process.env.CHUBBYFISH_TOKEN) return process.env.CHUBBYFISH_TOKEN;
+  const file = process.env.CHUBBYFISH_TOKEN_FILE
+    || join(homedir(), ".dsh", "chubbyfish", "sidecar.token");
+  try {
+    return readFileSync(file, "utf8").trim();
+  } catch {
+    return "";
+  }
+}
 
 export const POSITIVE_WORDS = [
   "谢谢", "喜欢你", "好喜欢", "厉害", "棒", "可爱", "辛苦", "乖", "爱你",
@@ -40,6 +55,7 @@ export function textFeedback(text) {
 export function createChubbyAnchor({
   endpoint = DEFAULT_ENDPOINT,
   personality = DEFAULT_PERSONALITY,
+  token = defaultToken(),
   timeoutMs = 1500,
   fetchImpl = globalThis.fetch,
 } = {}) {
@@ -57,9 +73,11 @@ export function createChubbyAnchor({
       };
       const score = textFeedback(text);
       if (score !== 0) payload.feedback = { text: score };
+      const headers = { "content-type": "application/json" };
+      if (token) headers.authorization = `Bearer ${token}`;
       const response = await fetchImpl(endpoint.replace(/\/+$/, "") + "/v1/decide", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers,
         body: JSON.stringify(payload),
         signal: controller.signal,
       });

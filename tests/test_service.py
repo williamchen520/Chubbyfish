@@ -16,6 +16,7 @@ class ServiceTest(unittest.TestCase):
             db_path=root / "sessions.db",
             audit_path=root / "audit.jsonl",
             memory_path=root / "memory.jsonl",
+            auth_token="",
         )
 
     def tearDown(self):

@@ -27,6 +27,7 @@ class SecurityTest(unittest.TestCase):
             db_path=root / "sessions.db",
             audit_path=root / "audit.jsonl",
             memory_path=root / "memory.jsonl",
+            auth_token="",
         )
 
     def tearDown(self):
@@ -126,6 +127,39 @@ class SecurityTest(unittest.TestCase):
         store.close()
         with self.assertRaises(RuntimeError):
             SessionStore(path)
+
+    def test_auth_required_for_api_but_health_stays_open(self):
+        root = Path(self.tmp.name) / "auth"
+        service = ChubbyService(
+            db_path=root / "sessions.db",
+            audit_path=root / "audit.jsonl",
+            memory_path=root / "memory.jsonl",
+            auth_token="secret",
+        )
+        server = make_server(service, port=0)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request("GET", "/v1/audit?limit=1")
+            self.assertEqual(conn.getresponse().status, 401)
+            conn.close()
+
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request("GET", "/v1/audit?limit=1", headers={"Authorization": "Bearer secret"})
+            self.assertEqual(conn.getresponse().status, 200)
+            conn.close()
+
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request("GET", "/v1/health")
+            self.assertEqual(conn.getresponse().status, 200)
+            conn.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+            service.store.close()
+            thread.join(timeout=5)
 
     def test_internal_error_is_redacted(self):
         original = self.service.decide

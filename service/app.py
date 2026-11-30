@@ -19,9 +19,12 @@ The service is intentionally dependency-free (stdlib http.server).
 from __future__ import annotations
 
 import argparse
+import hmac
 import json
 import math
+import os
 import re
+import secrets
 import sys
 import threading
 import time
@@ -46,7 +49,34 @@ from .store import SessionStore
 
 DEFAULT_PERSONALITY = "chubby_calm"
 MAX_BODY_BYTES = 64 * 1024
+DEFAULT_TOKEN_PATH = Path.home() / ".dsh" / "chubbyfish" / "sidecar.token"
 _PERSONALITY_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def _load_or_create_token(explicit: Optional[str], path: Path) -> str:
+    if explicit is not None:
+        return str(explicit)
+    env = os.environ.get("CHUBBYFISH_TOKEN")
+    if env:
+        return env
+    try:
+        if path.exists():
+            token = path.read_text(encoding="utf-8").strip()
+            if token:
+                return token
+        token = secrets.token_urlsafe(24)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(token, encoding="utf-8")
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+        return token
+    except OSError:
+        sys.stderr.write(
+            "[chubbyfish] could not persist sidecar token; set CHUBBYFISH_TOKEN for clients\n"
+        )
+        return secrets.token_urlsafe(24)
 
 
 def _clamp_number(value: Any, low: float, high: float, default: float) -> float:
@@ -110,6 +140,8 @@ class ChubbyService:
         memory_path: Optional[str | Path] = None,
         rate_limit_per_minute: int = 60,
         global_per_minute: int = 600,
+        auth_token: Optional[str] = None,
+        token_path: Optional[str | Path] = None,
     ) -> None:
         self.contracts = Path(contracts) if contracts else contracts_dir()
         self._configs: Dict[str, Config] = {}
@@ -125,6 +157,8 @@ class ChubbyService:
         self._rate: Dict[str, deque] = {}
         self._rate_global: deque = deque()
         self._rate_lock = threading.Lock()
+        self.token_path = Path(token_path) if token_path else DEFAULT_TOKEN_PATH
+        self.auth_token = _load_or_create_token(auth_token, self.token_path)
 
     # -- config ----------------------------------------------------------
     def config(self, personality_id: str) -> Config:
@@ -355,7 +389,19 @@ class Handler(BaseHTTPRequestHandler):
         except json.JSONDecodeError as exc:
             raise ServiceError(f"invalid JSON body: {exc}") from exc
 
+    def _authorized(self) -> bool:
+        if not self.service.auth_token:
+            return True
+        if self.path.split("?", 1)[0] == "/v1/health":
+            return True
+        header = self.headers.get("Authorization", "")
+        token = header[7:] if header.lower().startswith("bearer ") else self.headers.get("X-Chubbyfish-Token", "")
+        return hmac.compare_digest(token, self.service.auth_token)
+
     def do_GET(self) -> None:  # noqa: N802
+        if not self._authorized():
+            self._send(401, {"error": "unauthorized"})
+            return
         try:
             parsed = urlparse(self.path)
             if parsed.path == "/v1/health":
@@ -385,6 +431,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send(500, {"error": "internal error"})
 
     def do_POST(self) -> None:  # noqa: N802
+        if not self._authorized():
+            self._send(401, {"error": "unauthorized"})
+            return
         try:
             payload = self._read_json()
             if self.path == "/v1/decide":
@@ -425,6 +474,9 @@ def main() -> int:
                     help="max decide calls per session per minute (0 disables)")
     ap.add_argument("--global-rate-limit", type=int, default=600,
                     help="max decide calls per minute across sessions (0 disables)")
+    ap.add_argument("--token", default=None, help="bearer token (default: env or ~/.dsh/chubbyfish/sidecar.token)")
+    ap.add_argument("--token-file", default=None, help="path to the bearer token file")
+    ap.add_argument("--no-auth", action="store_true", help="disable bearer-token auth (local debugging only)")
     args = ap.parse_args()
 
     service = ChubbyService(
@@ -433,6 +485,8 @@ def main() -> int:
         audit_path=args.audit,
         rate_limit_per_minute=args.rate_limit,
         global_per_minute=args.global_rate_limit,
+        auth_token="" if args.no_auth else args.token,
+        token_path=args.token_file,
     )
     server = make_server(service, args.host, args.port)
     print(f"Chubbyfish {__version__} listening on http://{args.host}:{args.port}")
