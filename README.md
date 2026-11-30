@@ -96,7 +96,7 @@ CI 在 `.github/workflows/ci.yml`，与本地脚本同一组检查，不安装�
 | 文档（`docs/`） | 30 | 3,890 |
 | **合计** | **165** | **约 1.99 万行** |
 
-仓库 tracked 文件 235 个（含图片、数据摘要等）。测试：187 个 Python + 4 个 Node。
+仓库 tracked 文件 235 个（含图片、数据摘要等）。测试：188 个 Python + 4 个 Node。
 
 图由 [`scripts/make_diagrams.py`](scripts/make_diagrams.py) 生成（Pillow）。
 
