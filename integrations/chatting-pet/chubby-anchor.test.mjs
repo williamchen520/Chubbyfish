@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createChubbyAnchor, textFeedback } from "./chubby-anchor.mjs";
+
+test("sentiment: praise is positive, insult is negative, 不喜欢 is negative", () => {
+  assert.ok(textFeedback("你真聪明，好棒") > 0);
+  assert.ok(textFeedback("你太蠢了") < 0);
+  assert.ok(textFeedback("我不喜欢被催") < 0);
+});
+
+test("sentiment: ordinary chat, long prompts and synthetic blocks are neutral", () => {
+  assert.equal(textFeedback("今天天气不错"), 0);
+  assert.equal(textFeedback("【你脑子里的记忆】你真聪明"), 0);
+  assert.equal(textFeedback("很长" + "啊".repeat(200)), 0);
+  assert.equal(textFeedback(""), 0);
+});
+
+test("anchor sends session, personality and feedback, then returns the directive", async () => {
+  const calls = [];
+  const anchor = createChubbyAnchor({
+    endpoint: "http://stub:1234/",
+    personality: "chubby_warm",
+    fetchImpl: async (url, options) => {
+      calls.push({ url, body: JSON.parse(options.body) });
+      return { ok: true, json: async () => ({ chat_directive: "ANCHOR" }) };
+    },
+  });
+
+  assert.equal(await anchor("main", "谢谢你，好棒"), "ANCHOR");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "http://stub:1234/v1/decide");
+  assert.equal(calls[0].body.session_id, "pet:main");
+  assert.equal(calls[0].body.personality, "chubby_warm");
+  assert.ok(calls[0].body.feedback.text > 0);
+});
+
+test("anchor falls back to directive and is fail-open", async () => {
+  const fallback = createChubbyAnchor({
+    fetchImpl: async () => ({ ok: true, json: async () => ({ directive: "OLD" }) }),
+  });
+  assert.equal(await fallback("main", "你好"), "OLD");
+
+  const broken = createChubbyAnchor({
+    fetchImpl: async () => {
+      throw new Error("ECONNREFUSED");
+    },
+  });
+  assert.equal(await broken("main", "你好"), "");
+
+  const http500 = createChubbyAnchor({
+    fetchImpl: async () => ({ ok: false, json: async () => ({}) }),
+  });
+  assert.equal(await http500("main", "你好"), "");
+});
