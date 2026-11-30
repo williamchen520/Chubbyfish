@@ -9,6 +9,11 @@ CFG = load_config(contracts_dir() / "personalities" / "chubby_ab.json")
 
 
 class UncertaintyTest(unittest.TestCase):
+    def test_default_states_prefer_normal(self):
+        info = uncertainty.analyze({"safety": 0.7, "trust": 0.5, "rapport": 0.0,
+                                    "fatigue": 0.2, "engagement": 0.6}, "normal")
+        self.assertEqual(info["top_mode"], "normal")
+
     def test_defensive_when_safety_and_trust_low(self):
         info = uncertainty.analyze({"safety": 0.1, "trust": 0.2, "rapport": 0.0,
                                     "fatigue": 0.2, "engagement": 0.5}, "normal")

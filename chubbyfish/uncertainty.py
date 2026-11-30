@@ -43,9 +43,9 @@ def analyze(states: Dict[str, float], hard_mode: str, cfg: Dict | None = None) -
     fatigue = float(states.get("fatigue", 0.2))
     engagement = float(states.get("engagement", 0.6))
     scores = {
-        "normal": 0.4,
+        "normal": 1.2,
         "defensive": 2.5 * (1.0 - safety) + 1.0 * (1.0 - trust),
-        "withdrawn": 2.0 * fatigue + 1.2 * (1.0 - engagement) + 0.8 * (1.0 - rapport),
+        "withdrawn": 2.0 * fatigue + 1.2 * (1.0 - engagement),
         "warm": 1.5 * rapport + 0.8 * trust + 0.6 * engagement,
     }
     probs = _softmax(scores, temperature)
