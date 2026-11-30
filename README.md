@@ -8,7 +8,7 @@
 
 本仓库是提交给 DSH / DSH Nest 的**调研 + 可运行原型**。它同时包含：
 
-- `docs/00`–`16`：决策记录、文献与开源调研、许可证清单、MLP 策略头方案、评估与仿真方案、接入与运行时、人格统计模型、人格模型设计、接口变更清单、标定 SOP、B2 交叉验证、自适应人格原型、学习反馈权重与模式门控、三条标签路径、双权重版本、设计原则、锚定检查；
+- `docs/00`–`17`：决策记录、文献与开源调研、许可证清单、MLP 策略头方案、评估与仿真方案、接入与运行时、人格统计模型、人格模型设计、接口变更清单、标定 SOP、B2 交叉验证、自适应人格原型、学习反馈权重与模式门控、三条标签路径、双权重版本、设计原则、锚定检查、大肥鱼接入；
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
@@ -176,6 +176,7 @@ POST /v1/decide
 | ⑬ 双权重版本 | `docs/14`：`policy_W` 与 `model_W` 分存分选，`chubby_ab` 演示 1.5× 策略权重 |
 | ⑭ 设计原则与边界 | `docs/15`：锚定而非替代；三件套（姿态锚/状态锚/记忆锚）；非目标清单 |
 | ⑮ 锚定检查 | `docs/16`：DSH 插件端到端调用、30 轮姿态 TVD 0.028、记忆召回 25% |
+| ⑯ 大肥鱼接入 | `docs/17` + `integrations/dafeiyu/`：给 571★ 桌宠打人格气泡补丁，不改动画资源 |
 | 契约模板 | `contracts/personality_spec.md`、`behavior_codemap.json`、`config.schema.json` |
 | Harness 测试脚本 | `harness/run_ab.py` |
 
