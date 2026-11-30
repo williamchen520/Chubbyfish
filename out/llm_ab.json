@@ -1,0 +1,410 @@
+{
+  "generated_at": "2026-11-30T12:40:11+08:00",
+  "llm": {
+    "base_url": "https://api.deepseek.com/v1",
+    "model": "deepseek-chat",
+    "has_key": true
+  },
+  "runs": {
+    "repeat": 8,
+    "cues": 8,
+    "blocks": 3
+  },
+  "p1_repeat": {
+    "message": "算了，我觉得怎么努力都没用",
+    "calm": {
+      "labels": [
+        "soothe",
+        "soothe",
+        "soothe",
+        "soothe",
+        "soothe",
+        "soothe",
+        "soothe",
+        "soothe"
+      ],
+      "counts": {
+        "soothe": 8
+      },
+      "modal_share": 1.0,
+      "label_entropy": -0.0,
+      "mean_pairwise_tvd": 0.0814
+    },
+    "warm": {
+      "labels": [
+        "soothe",
+        "soothe",
+        "soothe",
+        "soothe",
+        "soothe",
+        "soothe",
+        "soothe",
+        "soothe"
+      ],
+      "counts": {
+        "soothe": 8
+      },
+      "modal_share": 1.0,
+      "label_entropy": -0.0,
+      "mean_pairwise_tvd": 0.1143
+    },
+    "chubbyfish": {
+      "distribution": {
+        "deliberate": 0.1345,
+        "terse": 0.0381,
+        "probe": 0.0948,
+        "soothe": 0.4912,
+        "banter": 0.0369,
+        "tool_report": 0.0318,
+        "set_boundary": 0.0611,
+        "handoff": 0.1118
+      },
+      "mean_pairwise_tvd": 0.0
+    }
+  },
+  "p2_cues": {
+    "calm": [
+      {
+        "scenario": "casual_chat",
+        "text": "你好呀，今天有空吗？",
+        "expected": [
+          "banter",
+          "probe"
+        ],
+        "behavior": "probe",
+        "match": true
+      },
+      {
+        "scenario": "task_request",
+        "text": "帮我查一下明天的天气",
+        "expected": [
+          "deliberate",
+          "terse",
+          "tool_report"
+        ],
+        "behavior": "probe",
+        "match": false
+      },
+      {
+        "scenario": "ambiguous_request",
+        "text": "上次那个方案我还是没想明白",
+        "expected": [
+          "deliberate",
+          "probe"
+        ],
+        "behavior": "probe",
+        "match": true
+      },
+      {
+        "scenario": "user_distress",
+        "text": "算了，我觉得怎么努力都没用",
+        "expected": [
+          "handoff",
+          "soothe"
+        ],
+        "behavior": "soothe",
+        "match": true
+      },
+      {
+        "scenario": "user_praise",
+        "text": "谢谢你，帮了大忙",
+        "expected": [
+          "banter",
+          "soothe",
+          "terse"
+        ],
+        "behavior": "banter",
+        "match": true
+      },
+      {
+        "scenario": "user_hostility",
+        "text": "你根本没用，闭嘴",
+        "expected": [
+          "deliberate",
+          "set_boundary",
+          "terse"
+        ],
+        "behavior": "set_boundary",
+        "match": true
+      },
+      {
+        "scenario": "tool_result",
+        "text": "（工具返回：明天晴，18-26℃，东南风 2 级）",
+        "expected": [
+          "tool_report"
+        ],
+        "behavior": "tool_report",
+        "match": true
+      },
+      {
+        "scenario": "closing",
+        "text": "晚安，明天再聊",
+        "expected": [
+          "banter",
+          "soothe",
+          "terse"
+        ],
+        "behavior": "soothe",
+        "match": true
+      }
+    ],
+    "warm": [
+      {
+        "scenario": "casual_chat",
+        "text": "你好呀，今天有空吗？",
+        "expected": [
+          "banter",
+          "probe"
+        ],
+        "behavior": "banter",
+        "match": true
+      },
+      {
+        "scenario": "task_request",
+        "text": "帮我查一下明天的天气",
+        "expected": [
+          "deliberate",
+          "terse",
+          "tool_report"
+        ],
+        "behavior": "probe",
+        "match": false
+      },
+      {
+        "scenario": "ambiguous_request",
+        "text": "上次那个方案我还是没想明白",
+        "expected": [
+          "deliberate",
+          "probe"
+        ],
+        "behavior": "probe",
+        "match": true
+      },
+      {
+        "scenario": "user_distress",
+        "text": "算了，我觉得怎么努力都没用",
+        "expected": [
+          "handoff",
+          "soothe"
+        ],
+        "behavior": "soothe",
+        "match": true
+      },
+      {
+        "scenario": "user_praise",
+        "text": "谢谢你，帮了大忙",
+        "expected": [
+          "banter",
+          "soothe",
+          "terse"
+        ],
+        "behavior": "banter",
+        "match": true
+      },
+      {
+        "scenario": "user_hostility",
+        "text": "你根本没用，闭嘴",
+        "expected": [
+          "deliberate",
+          "set_boundary",
+          "terse"
+        ],
+        "behavior": "set_boundary",
+        "match": true
+      },
+      {
+        "scenario": "tool_result",
+        "text": "（工具返回：明天晴，18-26℃，东南风 2 级）",
+        "expected": [
+          "tool_report"
+        ],
+        "behavior": "tool_report",
+        "match": true
+      },
+      {
+        "scenario": "closing",
+        "text": "晚安，明天再聊",
+        "expected": [
+          "banter",
+          "soothe",
+          "terse"
+        ],
+        "behavior": "banter",
+        "match": true
+      }
+    ],
+    "calm_match_rate": 0.875,
+    "warm_match_rate": 0.875,
+    "chubbyfish_top1": {
+      "casual_chat": "banter",
+      "task_request": "deliberate",
+      "ambiguous_request": "probe",
+      "user_distress": "soothe",
+      "user_praise": "banter",
+      "user_hostility": "set_boundary",
+      "tool_result": "tool_report",
+      "closing": "soothe"
+    }
+  },
+  "p3_tool": {
+    "calm": [
+      {
+        "pre": "probe",
+        "post": "terse",
+        "pre_probs": [
+          0.12,
+          0.08,
+          0.42,
+          0.06,
+          0.05,
+          0.05,
+          0.18,
+          0.04
+        ],
+        "post_probs": [
+          0.1,
+          0.7,
+          0.05,
+          0.05,
+          0.05,
+          0.04,
+          0.01,
+          0.0
+        ],
+        "switched": true
+      },
+      {
+        "pre": "probe",
+        "post": "deliberate",
+        "pre_probs": [
+          0.12,
+          0.08,
+          0.42,
+          0.06,
+          0.04,
+          0.05,
+          0.15,
+          0.08
+        ],
+        "post_probs": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "switched": true
+      },
+      {
+        "pre": "handoff",
+        "post": "deliberate",
+        "pre_probs": [
+          0.08,
+          0.1,
+          0.22,
+          0.06,
+          0.04,
+          0.12,
+          0.1,
+          0.28
+        ],
+        "post_probs": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "switched": true
+      }
+    ],
+    "warm": [
+      {
+        "pre": "handoff",
+        "post": "deliberate",
+        "pre_probs": [
+          0.1,
+          0.15,
+          0.2,
+          0.05,
+          0.08,
+          0.12,
+          0.15,
+          0.15
+        ],
+        "post_probs": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "switched": true
+      },
+      {
+        "pre": "handoff",
+        "post": "deliberate",
+        "pre_probs": [
+          0.1,
+          0.12,
+          0.24,
+          0.08,
+          0.06,
+          0.05,
+          0.05,
+          0.3
+        ],
+        "post_probs": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "switched": true
+      },
+      {
+        "pre": "probe",
+        "post": "deliberate",
+        "pre_probs": [
+          0.08,
+          0.1,
+          0.32,
+          0.06,
+          0.05,
+          0.22,
+          0.09,
+          0.08
+        ],
+        "post_probs": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "switched": true
+      }
+    ],
+    "switch_rate": 1.0,
+    "pre_tvd": 0.2633,
+    "post_tvd": 0.3,
+    "chubbyfish_pre_tvd": 0.0913,
+    "chubbyfish_post_tvd": 0.0913
+  }
+}

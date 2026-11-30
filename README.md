@@ -160,7 +160,7 @@ POST /v1/decide
 | ① 有没有现成的「大五 + 情绪环 + 概率采样」对话 Agent | `docs/01` 第 2 节：**没有**成熟工程；代码级最接近的是 one-sim（无许可证）、VIVy（argmax 选意图）、pneuma-core（无动作层），均不可直接用 |
 | ② A 类 Prompt 注入 vs B 类前置策略层 | `docs/01` 第 4 节 + `docs/02` 的 A/B/C 标注 |
 | ③ 微型 MLP 的常规方案、输入输出、训练数据、参数量 | `docs/03`，附可训练代码与实测指标 |
-| ④ 评估指标与仿真验证 | `docs/04` + `harness/` |
+| ④ 评估指标与仿真验证 | `docs/04` + `harness/`；真实模型试点见 `out/llm_ab.md`（DeepSeek，n≈50） |
 | 契约模板 | `contracts/personality_spec.md`、`behavior_codemap.json`、`config.schema.json` |
 | Harness 测试脚本 | `harness/run_ab.py` |
 

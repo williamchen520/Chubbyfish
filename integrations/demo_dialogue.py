@@ -43,6 +43,7 @@ def main() -> int:
     ap.add_argument("--turns", type=int, default=len(TURNS))
     ap.add_argument("--seed", type=int, default=100)
     ap.add_argument("--audit", default="out/dialogue_audit.jsonl")
+    ap.add_argument("--log", default=None, help="write a Markdown transcript here")
     args = ap.parse_args()
 
     cfg = load_config(contracts_dir() / "personalities" / f"{args.personality}.json")
@@ -61,6 +62,7 @@ def main() -> int:
 
     print(f"# Chubbyfish dialogue · {cfg.personality_label} ({cfg.personality_id}) · llm={client.name}")
     print(f"# config={cfg.digest}")
+    transcript = [f"# Chubbyfish × {client.name}", "", f"config `{cfg.digest}`", ""]
     for i, turn in enumerate(TURNS[: args.turns]):
         result = respond(
             engine,
@@ -78,6 +80,18 @@ def main() -> int:
         print(f"     posture={out.behavior}  p={out.probs[out.behavior]:.2f}  [{top}]")
         print(f"     style={out.style}")
         print(f"     bot> {result['reply']}")
+        transcript += [
+            f"**[{i:02d}] user** {turn['text']}",
+            "",
+            f"> route `{out.scenario}` · posture `{out.behavior}` p={out.probs[out.behavior]:.2f} "
+            f"· affect V{out.affect['valence']:+.2f}/A{out.affect['arousal']:.2f}",
+            "",
+            result["reply"],
+            "",
+        ]
+    if args.log:
+        Path(args.log).write_text("\n".join(transcript), encoding="utf-8")
+        print(f"\ntranscript → {args.log}")
     print(f"\naudit → {engine.audit.path}")
     engine.close()
     return 0
