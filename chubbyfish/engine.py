@@ -369,8 +369,12 @@ class PersonalityEngine:
             if duplicate is not None:
                 self.memory.reinforce(self.run_id, duplicate, inp.turn)
             else:
+                importance = memory_importance(memory_text)
+                if admission is not None:
+                    importance = max(importance, 1.0 + 9.0 * float(admission.get("salience", 0.0)))
                 self.memory.add(
                     self.run_id, inp.turn, memory_text, behavior,
+                    importance=importance,
                     admission=admission,
                 )
 
