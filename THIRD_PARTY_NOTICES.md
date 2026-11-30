@@ -19,5 +19,6 @@
 
 ## 桌宠集成
 
-- `dsh-chatting-pet`（MIT）：**不 vendor 源码**。`integrations/chatting-pet/` 只包含独立适配器与兼容 shim；shim 在用户本机修改已安装包，保留 `.bak`，不重新分发修改后的 `lib/index.js`。详见 [`integrations/chatting-pet/ISOLATION.md`](integrations/chatting-pet/ISOLATION.md)。
+- `dsh-chatting-pet` 0.3.3（MIT，Copyright (c) 2026 PC2005-cloud）：**不 vendor 源码**。`integrations/chatting-pet/` 只包含独立适配器与兼容 shim；shim 在用户本机修改已安装包，保留 `.bak`，不重新分发修改后的 `lib/index.js`，也不删除上游的 `LICENSE` / `package.json` 元数据。详见 [`integrations/chatting-pet/ISOLATION.md`](integrations/chatting-pet/ISOLATION.md)。
 - `dsh-dafeiyu`（MIT）：仅通过 fork 分支 / PR 提供补丁，不在本仓库复制其源码。
+- 本仓库（Chubbyfish）：MIT，Copyright (c) 2026 Chubbyfish contributors。与上游是**独立作品**；适配器只通过 HTTP 调用 sidecar，不包含上游源码。

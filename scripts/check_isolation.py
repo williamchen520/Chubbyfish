@@ -39,6 +39,15 @@ def check() -> list[str]:
     notice = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
     if "dsh-chatting-pet" not in notice or "ISOLATION.md" not in notice:
         problems.append("THIRD_PARTY_NOTICES missing chatting-pet isolation entry")
+    if "PC2005-cloud" not in notice:
+        problems.append("THIRD_PARTY_NOTICES missing upstream copyright holder")
+    if "Chubbyfish contributors" not in notice:
+        problems.append("THIRD_PARTY_NOTICES missing our copyright holder")
+
+    isolation = (ROOT / "integrations" / "chatting-pet" / "ISOLATION.md").read_text(encoding="utf-8")
+    for marker in ("PC2005-cloud", "Chubbyfish contributors", "LICENSE"):
+        if marker not in isolation:
+            problems.append(f"ISOLATION.md missing {marker}")
 
     return problems
 

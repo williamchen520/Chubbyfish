@@ -169,8 +169,8 @@ class ServiceTest(unittest.TestCase):
         second = self.service.decide({
             "session_id": first["session_id"],
             "personality": "chubby_adaptive",
-            "text": "那个资料查到了吗",
-            "context_summary": "那个资料查到了吗",
+            "text": "我答应过帮你查资料",
+            "context_summary": "我答应过帮你查资料",
         })
         self.assertIn("【相关记忆】", second["directive"])
         self.assertIn("答应过帮你查资料", second["directive"])

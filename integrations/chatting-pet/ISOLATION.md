@@ -24,11 +24,18 @@
 
 ## 许可证
 
-- `dsh-chatting-pet`：MIT；
+- `dsh-chatting-pet` 0.3.3：MIT，**Copyright (c) 2026 PC2005-cloud**；
 - `dsh-dafeiyu`：MIT（补丁仅通过 PR / patch 方式提供）；
-- 本仓库：MIT。
+- 本仓库：MIT，**Copyright (c) 2026 Chubbyfish contributors**。
 
 本仓库的适配器是独立实现，只通过 HTTP 调用 sidecar；不包含上游源码，也不把上游源码作为本仓库的衍生作品分发。
+
+## 版权声明是否被保留
+
+- shim **不修改**上游的 `LICENSE`；
+- shim **不修改**上游 `package.json` 的 `license` / `version` 字段；
+- shim 只改 `lib/index.js`，且保留 `index.js.bak`；
+- 本仓库的 `THIRD_PARTY_NOTICES.md` 同时列出上游版权人和本仓库版权人，二者是独立作品。
 
 ## 使用约束
 
