@@ -1,0 +1,46 @@
+# C 阶段标注协议
+
+目标：拿到**真人**对「状态 / 姿态 / 两段式 / 记忆相关性」的独立判断，用于之后训练和评估 MLP 残差。之前所有仿真与 LLM 标注都不能替代这一步。
+
+## 采样
+
+- 30 个会话 × 连续 5 轮 = 150 条；
+- 覆盖：普通闲聊、用户夸奖、用户敌意、用户低落、任务完成，各至少 20 条；
+- 只导出 `user_text` 和可选的 `agent_reply`，**不导出模型的状态/姿态**，避免锚定；
+- 同一会话的 5 轮放在一起，标注者能看到上下文。
+
+## 标注字段
+
+| 字段 | 取值 | 说明 |
+|---|---|---|
+| `label_trust` … `label_engagement` | 1–5 | 对该轮角色状态的独立判断 |
+| `label_behavior` | 8 个姿态之一 | 你認為这一轮最像哪种姿态 |
+| `label_second_act` | 无 / 有 + 文本 | 如果这句话之后还该接一个动作，写出来 |
+| `label_memory_relevant` | 是/否 | 这句话是否包含应长期记住的边界/承诺/偏好 |
+
+## 流程
+
+```powershell
+python research/annotation/make_batch.py --input out/live_audit.jsonl --out out/annotation_batch.csv
+# A/B 两个人各自复制一份填写，不改 item_id
+
+python research/annotation/score.py --a out/a.csv --b out/b.csv --out out/annotation_score.md
+```
+
+## 验收门槛
+
+| 指标 | 门槛 |
+|---|---|
+| 状态 ICC(2,1) | ≥ 0.60 |
+| 姿态 Cohen's kappa | ≥ 0.50 |
+| 两段式一致性 | ≥ 0.60 |
+| 记忆相关性 kappa | ≥ 0.50 |
+
+不达标先改标注手册/锚例，不要直接拿去训练。
+
+## 不做什么
+
+- 不让标注者看模型输出；
+- 不用 LLM 代替第二个人；
+- 不在样本不足 100 条时训练残差；
+- 不把「像不像人」当主观总分，只比较分布与一致性。
