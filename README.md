@@ -76,6 +76,8 @@ CI 在 `.github/workflows/ci.yml`，与本地脚本同一组检查，不安装�
 
 ![Chubbyfish 架构](docs/assets/architecture.png)
 
+> 包含 salience 概率入库、ACT-R 激活召回、多跳扩散与睡眠巩固。
+
 ### 路由与决策流
 
 ![路由与决策流](docs/assets/routing.png)
