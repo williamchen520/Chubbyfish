@@ -371,6 +371,8 @@ class ChubbyService:
                     "scenario": row.get("scenario"),
                     "sampled": row.get("sampled"),
                     "utilities": actual,
+                    "eliminated_by": row.get("eliminated_by") or {},
+                    "elimination_steps": row.get("elimination_steps") or [],
                     "utility_gap": (
                         round(ordered[0][1] - ordered[1][1], 6) if len(ordered) > 1 else 0.0
                     ),

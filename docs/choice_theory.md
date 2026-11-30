@@ -72,16 +72,12 @@ P(a) = softmax(V_a / τ)
   线性分解不含 adaptive/appraisal 偏置，所以 `top` 可能与实际 `sampled` 不同，`last_decision` 是实际值；
 - 公式：`logits = log v`，`P(a)=softmax(logits/τ)`；
 
-### 3.2 选择集：硬掩码 = EBA 的退化版
+### 3.2 选择集：硬掩码 = EBA 的退化版（已实现）
 
-现在的 `allowed/masked` 是确定性淘汰：
-- 工具不可用 → 淘汰 `tool_report`；
-- 安全策略 → 淘汰越界行为。
-
-可以再走一步：
-- 记录“淘汰 aspect”（工具/安全/场景）；
-- 对模糊场景允许**按 aspect 顺序**逐步淘汰，而不是一次全掩；
-- 这能解释“为什么只剩两个选项”，也让审计更像 EBA。
+- 审计记录 `eliminated_by`：每个被淘汰分支对应 `{aspect, reason}`；
+- 审计记录 `elimination_steps`：按 aspect 列出的淘汰步骤，例如 `tool` 移除 `tool_report`；
+- `/v1/explain` 的 `last_decision` 会带回这两项；
+- 现在只有 `tool` 一个 aspect；后续可加 `safety`、`scenario`，并允许分步淘汰。
 
 ### 3.3 参照点：只借前景理论的一小块
 

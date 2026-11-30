@@ -43,6 +43,14 @@ class EngineTest(unittest.TestCase):
             out = engine.step(StepInput("tool_result", turn=0, tool_available=False))
         self.assertIn("tool_report", out.masked)
         self.assertEqual(out.probs["tool_report"], 0.0)
+        self.assertEqual(out.eliminated_by["tool_report"]["aspect"], "tool")
+        self.assertEqual(out.elimination_steps[0]["removed"], ["tool_report"])
+
+    def test_no_elimination_when_all_branches_available(self):
+        with PersonalityEngine(CFG, seed=2, audit=False) as engine:
+            out = engine.step(StepInput("casual_chat", turn=0, tool_available=True))
+        self.assertEqual(out.eliminated_by, {})
+        self.assertEqual(out.elimination_steps, [])
 
     def test_no_emotion_leaves_traits_untouched(self):
         with PersonalityEngine(CFG, seed=3, audit=False) as engine:
@@ -73,7 +81,8 @@ class EngineTest(unittest.TestCase):
             rows = AuditLogger.read(path)
             self.assertEqual(len(rows), 2)
             required = {"audit_id", "timestamp", "scenario", "traits", "affect", "logits",
-                        "probs", "sampled", "style", "alerts", "config_digest", "policy"}
+                        "utilities", "probs", "sampled", "style", "alerts", "config_digest",
+                        "policy", "eliminated_by", "elimination_steps"}
             self.assertTrue(required.issubset(rows[0]), required - set(rows[0]))
             self.assertEqual(rows[0]["context_summary"], "用户表示感谢")
             self.assertEqual(rows[1]["prev_behavior"], rows[0]["sampled"])

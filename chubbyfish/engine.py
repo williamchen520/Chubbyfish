@@ -39,6 +39,20 @@ def allowed_mask(cfg: Config, tool_available: bool) -> List[bool]:
     return allowed
 
 
+def elimination(cfg: Config, tool_available: bool) -> tuple[Dict[str, Dict[str, str]], List[Dict[str, Any]]]:
+    """EBA-style hard elimination: which aspect removed which branch, and why."""
+    removed: Dict[str, Dict[str, str]] = {}
+    steps: List[Dict[str, Any]] = []
+    if not tool_available and "tool_report" in cfg.behaviors:
+        removed["tool_report"] = {"aspect": "tool", "reason": "tool unavailable"}
+        steps.append({
+            "aspect": "tool",
+            "removed": ["tool_report"],
+            "reason": "tool unavailable",
+        })
+    return removed, steps
+
+
 def score_features(
     cfg: Config,
     backend: PolicyBackend,
@@ -268,6 +282,7 @@ class PersonalityEngine:
                 alerts.append(f"behavior_jump(tvd={jump:.3f})")
 
         audit_id = f"{self.run_id}-{self.turn:05d}-{uuid.uuid4().hex[:6]}"
+        eliminated_by, elimination_steps = elimination(cfg, inp.tool_available)
         record = {
             "audit_id": audit_id,
             "timestamp": _now(),
@@ -288,6 +303,8 @@ class PersonalityEngine:
             "probs": {b: round(float(p), 8) for b, p in zip(order, probs)},
             "allowed": [b for b, ok in zip(order, allowed) if ok],
             "masked": [b for b, ok in zip(order, allowed) if not ok],
+            "eliminated_by": eliminated_by,
+            "elimination_steps": elimination_steps,
             "sampled": behavior,
             "sampled_index": idx,
             "prev_behavior": self.last_behavior,
@@ -319,6 +336,8 @@ class PersonalityEngine:
             style=style,
             allowed=record["allowed"],
             masked=record["masked"],
+            eliminated_by=eliminated_by,
+            elimination_steps=elimination_steps,
             scenario=inp.scenario,
             policy=self.backend.name,
             audit_id=audit_id,
