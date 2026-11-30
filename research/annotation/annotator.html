@@ -37,6 +37,10 @@
   button:disabled { opacity:.45; cursor:not-allowed; }
   .hint { color:var(--muted); font-size:12px; }
   .warn { color:var(--warn); font-size:12px; }
+  dialog { border:1px solid var(--line); border-radius:12px; padding:18px; width:min(760px, 92vw); }
+  dialog::backdrop { background:rgba(15,23,42,.35); }
+  dialog textarea { width:100%; height:220px; margin:10px 0; font:12px/1.5 ui-monospace, Consolas, monospace; border:1px solid var(--line); border-radius:8px; padding:8px; }
+  dialog .actions { display:flex; gap:8px; justify-content:flex-end; }
   @media (max-width:640px) { .states { grid-template-columns:1fr; } }
 </style>
 </head>
@@ -95,6 +99,16 @@
   <div class="hint" id="missing"></div>
   <button class="primary" id="export2">导出 CSV</button>
 </footer>
+
+<dialog id="exportDialog">
+  <h2 style="font-size:16px;margin:0 0 6px">导出 CSV</h2>
+  <p class="hint">如果浏览器没有弹出保存框，复制下面的内容，粘贴到记事本，保存为 <code>annotation.csv</code>。</p>
+  <textarea id="csvText" readonly></textarea>
+  <div class="actions">
+    <button id="copyCsv">复制全部</button>
+    <button class="primary" id="closeDialog">关闭</button>
+  </div>
+</dialog>
 
 <script>
 const STATES = [
@@ -199,7 +213,7 @@ function updateProgress() {
   $("missing").textContent = done === rows.length ? "可以导出" : "还有未完成项";
   $("missing").className = done === rows.length ? "hint" : "warn";
 }
-function exportCSV() {
+function buildCSV() {
   const list = rows.map(row => {
     const a = answerFor(row.item_id);
     const out = { ...row };
@@ -209,14 +223,54 @@ function exportCSV() {
     out.label_memory_relevant = a.memory_relevant || "";
     return out;
   });
-  const blob = new Blob([toCSV(list)], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "annotation.csv";
-  link.click();
-  URL.revokeObjectURL(url);
+  return toCSV(list);
 }
+async function exportCSV() {
+  if (!rows.length) { alert("还没有加载批次文件"); return; }
+  const csv = buildCSV();
+  // Preferred: native save dialog, works even when automatic downloads are blocked.
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: "annotation.csv",
+        types: [{ description: "CSV", accept: { "text/csv": [".csv"] } }],
+      });
+      const writable = await handle.createWritable();
+      await writable.write(csv);
+      await writable.close();
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      // fall through to download / copy dialog
+    }
+  }
+  try {
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "annotation.csv";
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(() => { URL.revokeObjectURL(url); link.remove(); }, 1500);
+  } catch (err) {
+    // ignore and show the copy dialog
+  }
+  $("csvText").value = csv;
+  if (typeof $("exportDialog").showModal === "function") $("exportDialog").showModal();
+}
+$("copyCsv").onclick = async () => {
+  const text = $("csvText").value;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    $("csvText").focus(); $("csvText").select(); document.execCommand("copy");
+  }
+  $("copyCsv").textContent = "已复制";
+  setTimeout(() => { $("copyCsv").textContent = "复制全部"; }, 1200);
+};
+$("closeDialog").onclick = () => $("exportDialog").close();
 
 $("file").addEventListener("change", async (e) => {
   const file = e.target.files[0];
