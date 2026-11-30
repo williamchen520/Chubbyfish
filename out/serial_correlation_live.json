@@ -1,0 +1,25 @@
+{
+  "summary": {
+    "switch_rate": 0.8966,
+    "mean_run": 1.1111,
+    "lag1_same": 0.1034,
+    "chance_same": 0.3,
+    "lag1_lift": -0.2808,
+    "sessions": 1,
+    "n": 30
+  },
+  "sessions": [
+    {
+      "n": 30,
+      "switches": 26,
+      "switch_rate": 0.8966,
+      "mean_run": 1.1111,
+      "max_run": 2,
+      "lag1_same": 0.1034,
+      "chance_same": 0.3,
+      "lag1_lift": -0.2808,
+      "run_id": "live-adaptive-demo",
+      "temperature_mean": 1.0
+    }
+  ]
+}

@@ -92,18 +92,18 @@ V'_b = V_b - λ * max(0, r_b - V_b)
 - 只惩罚低于参照点的 utility，不做概率权重、不做累积前景理论；
 - 审计记录 `prospect.reference`，`/v1/explain` 增加 `prospect:loss` 项。
 
-### 3.4 探索：温度是显式参数
+### 3.4 探索：温度是显式参数（已实现）
 
-- 把 `τ` 从采样配置里暴露出来，记录每轮温度；
-- 支持 `τ` 随疲劳/安全状态变化（疲劳↑ → 更随机或更保守，取决于设定）；
-- 对应 Wilson 的 random exploration，但不要声称是同一机制。
+- 审计每步记录 `temperature` 与 `prob_floor`；
+- `StepOutput.as_dict()` 返回 `temperature`；
+- 采样仍用配置值，不改决策；后续可让温度随疲劳/安全变化。
 
-### 3.5 动态：先测序列相关，再谈 DFT
+### 3.5 动态：先测序列相关，再谈 DFT（已实现）
 
-- 我们已有 OU/AR(1) 状态和模式滞回；
-- 先加指标：行为序列的 lag-1 autocorrelation、run length、切换率；
-- 如果人类数据也有类似自相关，再考虑 DFT 式的偏好累积；
-- 不要把 AR(1) 直接叫 DFT。
+- `chubbyfish/metrics.py`：`sequence_stats` / `aggregate`；
+- `research/metrics/serial_correlation.py` 从审计日志算 switch rate、run length、lag-1 same vs chance；
+- 30 轮 live audit：switch_rate **0.897**、mean_run **1.11**、lag1 lift **-0.28**（反持续）；
+- 这只是观测，不改变决策；要和真人数据比过再谈 DFT。
 
 ### 3.6 异质性：BTRT 作为 baseline
 

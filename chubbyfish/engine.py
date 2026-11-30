@@ -262,6 +262,7 @@ class PersonalityEngine:
 
         order = cfg.behaviors
         sampling = cfg.sampling
+        sampling_temperature = float(sampling.get("temperature", 1.0))
         bias = dict(self.adaptive.logit_delta()) if self.adaptive is not None else {}
         if appraisal_bias:
             for name, value in appraisal_bias.items():
@@ -310,6 +311,8 @@ class PersonalityEngine:
             "feedback": dict(inp.feedback or {}),
             "tool_available": inp.tool_available,
             "policy": self.backend.name,
+            "temperature": round(sampling_temperature, 6),
+            "prob_floor": float(sampling.get("prob_floor", 0.0)),
             "traits": traits,
             "affect": self.affect_state.as_dict(),
             "affect_features": dict(zip(affect_names, [round(x, 6) for x in affect_vec])),
@@ -356,6 +359,7 @@ class PersonalityEngine:
             elimination_steps=elimination_steps,
             scenario=inp.scenario,
             policy=self.backend.name,
+            temperature=sampling_temperature,
             audit_id=audit_id,
             timestamp=record["timestamp"],
             turn=inp.turn,

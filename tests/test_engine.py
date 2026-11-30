@@ -35,6 +35,7 @@ class EngineTest(unittest.TestCase):
         self.assertIn(out.behavior, CFG.behaviors)
         self.assertAlmostEqual(sum(out.probs.values()), 1.0, places=6)
         self.assertEqual(out.policy, "table")
+        self.assertEqual(out.temperature, 1.0)
         self.assertEqual(set(out.probs), set(CFG.behaviors))
         self.assertLess(out.affect["valence"], 0.0)
 
@@ -82,7 +83,7 @@ class EngineTest(unittest.TestCase):
             self.assertEqual(len(rows), 2)
             required = {"audit_id", "timestamp", "scenario", "traits", "affect", "logits",
                         "utilities", "probs", "sampled", "style", "alerts", "config_digest",
-                        "policy", "eliminated_by", "elimination_steps"}
+                        "policy", "eliminated_by", "elimination_steps", "temperature"}
             self.assertTrue(required.issubset(rows[0]), required - set(rows[0]))
             self.assertEqual(rows[0]["context_summary"], "用户表示感谢")
             self.assertEqual(rows[1]["prev_behavior"], rows[0]["sampled"])
