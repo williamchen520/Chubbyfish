@@ -24,3 +24,4 @@ out/persona_logs.csv
 out/llm_persona_labels.csv
 out/annotation_labels.json
 out/emobank.csv
+out/ce_personas/
