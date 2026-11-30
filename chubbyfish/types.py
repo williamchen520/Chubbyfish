@@ -1,0 +1,153 @@
+"""Data contracts for the Chubbyfish personality policy component.
+
+Everything that crosses the component boundary lives here.  The public API is
+intentionally tiny: ``StepInput`` in, ``StepOutput`` out, no framework types.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+# Canonical order matters: probability vectors, matrices and the MLP output
+# layer all index behaviours by this tuple.
+BEHAVIORS: Tuple[str, ...] = (
+    "deliberate",   # 斟酌权衡表达
+    "terse",        # 简洁直述
+    "probe",        # 主动追问
+    "soothe",       # 简短安抚
+    "banter",       # 轻松闲聊
+    "tool_report",  # 调用工具检索汇报
+)
+
+TRAITS: Tuple[str, ...] = (
+    "prudence",    # 审慎度
+    "tact",        # 委婉度
+    "inquiry",     # 追问意愿
+    "liveliness",  # 活跃度
+    "empathy",     # 共情倾向
+)
+
+
+@dataclass(frozen=True)
+class EmotionEvent:
+    """A weak, event-level emotion pulse (not clinical affect recognition)."""
+
+    type: str
+    intensity: float = 1.0
+
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.intensity <= 2.0:
+            raise ValueError(f"event intensity out of range [0,2]: {self.intensity}")
+
+
+@dataclass(frozen=True)
+class StepInput:
+    """One decision point.
+
+    Parameters
+    ----------
+    scenario:
+        Scenario tag, e.g. ``user_distress``; must exist in the codemap.
+    turn:
+        Monotonic turn counter inside the session (used for audit + features).
+    events:
+        Emotion pulses observed since the previous step.
+    context_summary:
+        Short natural-language summary from the memory layer.  Never used to
+        rewrite traits; it is recorded in the audit log and may be used by the
+        LLM realisation layer.
+    tool_available:
+        If False the ``tool_report`` branch is fully masked out.
+    user_valence:
+        Rough external estimate in [-1, 1], optional and weakly trusted.
+    dt_turns:
+        Elapsed time since the previous step, in turn-equivalents.
+    """
+
+    scenario: str
+    turn: int = 0
+    events: Sequence[EmotionEvent] = ()
+    context_summary: str = ""
+    tool_available: bool = True
+    user_valence: Optional[float] = None
+    dt_turns: float = 1.0
+
+
+@dataclass(frozen=True)
+class StepOutput:
+    """The complete, auditable decision record for one step."""
+
+    behavior: str
+    probs: Dict[str, float]
+    logits: Dict[str, float]
+    traits: Dict[str, float]
+    affect: Dict[str, float]
+    style: Dict[str, float]
+    allowed: List[str]
+    masked: List[str]
+    scenario: str
+    policy: str
+    audit_id: str
+    timestamp: str
+    turn: int
+    alerts: Tuple[str, ...] = ()
+
+    def as_dict(self) -> Dict[str, Any]:
+        return {
+            "behavior": self.behavior,
+            "probs": self.probs,
+            "logits": self.logits,
+            "traits": self.traits,
+            "affect": self.affect,
+            "style": self.style,
+            "allowed": self.allowed,
+            "masked": self.masked,
+            "scenario": self.scenario,
+            "policy": self.policy,
+            "audit_id": self.audit_id,
+            "timestamp": self.timestamp,
+            "turn": self.turn,
+            "alerts": list(self.alerts),
+        }
+
+
+@dataclass(frozen=True)
+class PolicyFeatures:
+    """Backend-agnostic feature bundle (identical for table and MLP routes)."""
+
+    traits: Tuple[float, ...]
+    scenario: str
+    scenario_index: int
+    valence: float
+    arousal: float
+    turn: int
+    first_turn: bool
+    tool_available: bool
+    last_behavior: Optional[str] = None
+    affect_names: Tuple[str, ...] = ()
+    affect_features: Tuple[float, ...] = ()
+
+    def vector(self, behaviours: Sequence[str], n_scenarios: int) -> List[float]:
+        """Fixed-order numeric encoding used by the MLP.
+
+        Layout (default 8 scenarios / 6 behaviours -> 24 dims):
+        traits(5) | scenario one-hot(K) | valence | arousal | turn/40 |
+        first_turn | tool_available | last_behaviour one-hot(B)
+        """
+        scen = [0.0] * n_scenarios
+        if 0 <= self.scenario_index < n_scenarios:
+            scen[self.scenario_index] = 1.0
+        last = [0.0] * len(behaviours)
+        if self.last_behavior in behaviours:
+            last[behaviours.index(self.last_behavior)] = 1.0
+        return [
+            *self.traits,
+            *scen,
+            float(self.valence),
+            float(self.arousal),
+            min(self.turn, 40) / 40.0,
+            1.0 if self.first_turn else 0.0,
+            1.0 if self.tool_available else 0.0,
+            *last,
+        ]

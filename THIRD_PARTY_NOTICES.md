@@ -1,0 +1,18 @@
+# Third-party notices
+
+本仓库**不包含**任何第三方源代码（no vendored code）。所有实现为自写。
+
+借鉴的公式与架构思想（非代码）：
+
+- GAMYGDALA（MIT）—— 指数/几何衰减形式 `I(t+1)=I(t)·δ^Δt`，见 `chubbyfish/affect.py` 的半衰期参数化。
+- FAtiMA Toolkit（Apache-2.0）—— appraisal → emotion → decision 的分层思路。
+- Russell circumplex / Mehrabian PAD —— 二维情绪空间的维度选择。
+- Mischel & Shoda CAPS —— if-then 条件剖面的形式化。
+- VIVy（MIT）、SOTOPIA（MIT）、Persona-CAPS（NOASSERTION）—— 结构参考（动作先于文本、审计轨迹）。
+
+完整清单、许可证与复用判断见 `docs/02_开源与许可证清单.md`。
+
+依赖：
+
+- Python（PSF License）
+- numpy（BSD-3-Clause），仅路线 B 需要

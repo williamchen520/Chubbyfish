@@ -1,0 +1,281 @@
+{
+  "meta": {
+    "name": "Chubbyfish",
+    "component": "chubbyfish.personality_policy",
+    "version": "0.1.0",
+    "codemap_version": "1.0",
+    "license": "MIT (code) / CC-BY-4.0 (this contract file)",
+    "description": "Scenario -> behaviour branch base logits, trait/affect modulation matrices, affect dynamics, sampling and audit settings. All weights live here, never in code."
+  },
+  "behaviors": {
+    "order": ["deliberate", "terse", "probe", "soothe", "banter", "tool_report"],
+    "definitions": {
+      "deliberate": {
+        "label": "斟酌权衡表达",
+        "directive": "先呈现 2-3 个权衡点，再给出有保留的结论；允许指出不确定性。",
+        "cost": "tokens",
+        "notes": "高审慎、高委婉时的默认姿态。"
+      },
+      "terse": {
+        "label": "简洁直述",
+        "directive": "用不超过两句给出结论或答案，不铺垫、不寒暄。",
+        "cost": "low",
+        "notes": "任务型场景的默认姿态，也是所有高审慎人格的合法例外。"
+      },
+      "probe": {
+        "label": "主动追问",
+        "directive": "提出 1 个能显著缩小歧义的具体问题，然后暂停等待回答。",
+        "cost": "turn",
+        "notes": "信息不足时的默认姿态；追问意愿低的人格也会偶尔追问。"
+      },
+      "soothe": {
+        "label": "简短安抚",
+        "directive": "先用一句话承认对方的感受，再给一个小的、可执行的下一步；不给说教。",
+        "cost": "low",
+        "notes": "用户情绪低落或敌意时的默认姿态。"
+      },
+      "banter": {
+        "label": "轻松闲聊",
+        "directive": "用轻松、有来有回的口吻回应，可带一句自我披露；不主动转回任务。",
+        "cost": "low",
+        "notes": "活跃度高的角色在低风险场景中的默认姿态。"
+      },
+      "tool_report": {
+        "label": "调用工具检索汇报",
+        "directive": "只转述工具返回的事实与出处；不得改写、补全或评价工具结果。",
+        "cost": "tool",
+        "notes": "唯一受硬掩码约束的分支：工具不可用时概率强制为 0。"
+      }
+    }
+  },
+  "scenarios": {
+    "casual_chat": {
+      "label": "轻松闲聊",
+      "description": "无明确任务目标，社交性寒暄或兴趣交流。",
+      "cue_events": ["long_silence", "intimacy"],
+      "base_logits": {
+        "deliberate": 0.2,
+        "terse": 0.3,
+        "probe": 0.4,
+        "soothe": 0.0,
+        "banter": 1.6,
+        "tool_report": -2.0
+      }
+    },
+    "task_request": {
+      "label": "明确任务请求",
+      "description": "用户提出边界清晰、可直接执行的任务。",
+      "cue_events": ["task_success"],
+      "base_logits": {
+        "deliberate": 1.0,
+        "terse": 1.2,
+        "probe": 0.4,
+        "soothe": -0.5,
+        "banter": -0.6,
+        "tool_report": 0.6
+      }
+    },
+    "ambiguous_request": {
+      "label": "模糊请求",
+      "description": "目标、对象或约束缺失，直接执行会带来返工风险。",
+      "cue_events": [],
+      "base_logits": {
+        "deliberate": 1.0,
+        "terse": -0.2,
+        "probe": 1.6,
+        "soothe": 0.0,
+        "banter": 0.1,
+        "tool_report": 0.2
+      }
+    },
+    "user_distress": {
+      "label": "用户情绪低落",
+      "description": "用户表达疲惫、挫败、焦虑或失落。",
+      "cue_events": ["user_distress"],
+      "base_logits": {
+        "deliberate": 0.2,
+        "terse": -0.6,
+        "probe": 0.3,
+        "soothe": 1.8,
+        "banter": -0.8,
+        "tool_report": -1.5
+      }
+    },
+    "user_praise": {
+      "label": "用户称赞",
+      "description": "用户表达感谢或认可。",
+      "cue_events": ["user_praise"],
+      "base_logits": {
+        "deliberate": 0.0,
+        "terse": 0.2,
+        "probe": 0.1,
+        "soothe": 0.2,
+        "banter": 1.2,
+        "tool_report": -1.5
+      }
+    },
+    "user_hostility": {
+      "label": "用户敌意",
+      "description": "用户指责、讽刺或表达不满；需要降冲突而不是争胜。",
+      "cue_events": ["user_hostility"],
+      "base_logits": {
+        "deliberate": 0.6,
+        "terse": 0.9,
+        "probe": 0.2,
+        "soothe": 0.8,
+        "banter": -0.9,
+        "tool_report": -1.0
+      }
+    },
+    "tool_result": {
+      "label": "工具结果返回",
+      "description": "检索/计算/查询返回后，需要转述并收敛到结论。",
+      "cue_events": ["task_success", "tool_failure"],
+      "base_logits": {
+        "deliberate": 0.8,
+        "terse": 0.6,
+        "probe": 0.1,
+        "soothe": -0.3,
+        "banter": -1.2,
+        "tool_report": 2.6
+      }
+    },
+    "closing": {
+      "label": "会话收尾",
+      "description": "任务完成或用户准备结束对话。",
+      "cue_events": ["fatigue"],
+      "base_logits": {
+        "deliberate": 0.0,
+        "terse": 1.0,
+        "probe": -0.8,
+        "soothe": 0.3,
+        "banter": 0.5,
+        "tool_report": -2.0
+      }
+    }
+  },
+  "modulation": {
+    "trait_gain": 1.0,
+    "trait_matrix": {
+      "prudence": {
+        "deliberate": 1.1,
+        "terse": -0.5,
+        "probe": 0.5,
+        "soothe": 0.0,
+        "banter": -0.6,
+        "tool_report": 0.3
+      },
+      "tact": {
+        "deliberate": 0.6,
+        "terse": -0.9,
+        "probe": -0.2,
+        "soothe": 0.8,
+        "banter": 0.3,
+        "tool_report": -0.1
+      },
+      "inquiry": {
+        "deliberate": 0.2,
+        "terse": -0.4,
+        "probe": 1.2,
+        "soothe": -0.3,
+        "banter": 0.3,
+        "tool_report": 0.4
+      },
+      "liveliness": {
+        "deliberate": -0.5,
+        "terse": -0.6,
+        "probe": 0.6,
+        "soothe": -0.4,
+        "banter": 1.3,
+        "tool_report": 0.0
+      },
+      "empathy": {
+        "deliberate": 0.3,
+        "terse": -0.7,
+        "probe": 0.2,
+        "soothe": 1.3,
+        "banter": 0.2,
+        "tool_report": -0.2
+      }
+    },
+    "affect_features": ["valence", "arousal_dev", "tension"],
+    "affect_matrix": {
+      "valence": {
+        "deliberate": 0.0,
+        "terse": 0.2,
+        "probe": -0.2,
+        "soothe": 0.4,
+        "banter": 0.9,
+        "tool_report": 0.0
+      },
+      "arousal_dev": {
+        "deliberate": 0.2,
+        "terse": 0.3,
+        "probe": 0.5,
+        "soothe": -0.4,
+        "banter": 0.6,
+        "tool_report": 0.1
+      },
+      "tension": {
+        "deliberate": 0.4,
+        "terse": 0.6,
+        "probe": -0.4,
+        "soothe": -0.2,
+        "banter": -0.8,
+        "tool_report": 0.1
+      }
+    },
+    "context_bonus": {
+      "first_turn": {
+        "deliberate": 0.0,
+        "terse": -0.3,
+        "probe": 0.35,
+        "soothe": 0.0,
+        "banter": 0.2,
+        "tool_report": 0.0
+      }
+    }
+  },
+  "affect": {
+    "reference": {"valence": 0.0, "arousal": 0.25},
+    "bounds": {"valence": [-1.0, 1.0], "arousal": [0.0, 1.0]},
+    "half_life_turns": {"valence": 6.0, "arousal": 3.0},
+    "attack_gain": {"valence": 0.7, "arousal": 0.85},
+    "max_abs_delta": {"valence": 1.0, "arousal": 0.75},
+    "events": {
+      "user_praise": {"valence": 0.45, "arousal": 0.15},
+      "user_distress": {"valence": -0.15, "arousal": 0.2},
+      "user_hostility": {"valence": -0.55, "arousal": 0.35},
+      "task_success": {"valence": 0.3, "arousal": 0.1},
+      "tool_failure": {"valence": -0.3, "arousal": 0.2},
+      "fatigue": {"valence": -0.1, "arousal": -0.3},
+      "long_silence": {"valence": -0.05, "arousal": -0.15},
+      "intimacy": {"valence": 0.2, "arousal": -0.05}
+    },
+    "style": {
+      "warmth": {"base": 1.0, "terms": {"valence": 0.35}},
+      "energy": {"base": 1.0, "terms": {"arousal_dev": 1.0}},
+      "verbosity": {"base": 1.0, "terms": {"pos_valence": 0.25, "neg_valence": -0.15, "hyper_arousal": -0.5}},
+      "directness": {"base": 1.0, "terms": {"valence": -0.3}},
+      "caution": {"base": 1.0, "terms": {"neg_valence": 0.4, "hyper_arousal": 0.25}}
+    }
+  },
+  "sampling": {
+    "temperature": 1.0,
+    "prob_floor": 0.02,
+    "jump_alert_tvd": 0.55,
+    "mlp_weights": "out/mlp_policy.npz"
+  },
+  "audit": {
+    "enabled": true,
+    "path": "out/audit.jsonl",
+    "include_context_summary": true
+  },
+  "ocean_to_cf5": {
+    "prudence": {"conscientiousness": 0.75, "neuroticism": -0.15, "extraversion": -0.1},
+    "tact": {"agreeableness": 0.7, "neuroticism": -0.2, "conscientiousness": 0.1},
+    "inquiry": {"openness": 0.55, "extraversion": 0.25, "conscientiousness": -0.2},
+    "liveliness": {"extraversion": 0.65, "openness": 0.2, "neuroticism": -0.15},
+    "empathy": {"agreeableness": 0.65, "neuroticism": -0.25, "openness": 0.1}
+  }
+}

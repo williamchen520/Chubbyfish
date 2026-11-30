@@ -1,0 +1,65 @@
+{
+  "best_epoch": 169,
+  "val": {
+    "kl": 3.8e-05,
+    "top1_agreement": 0.9931,
+    "mean_abs_prob_error": 0.0018,
+    "mean_max_prob": 0.4155,
+    "mean_teacher_prob": 0.4151
+  },
+  "train_samples": 25500,
+  "val_samples": 4500,
+  "hidden": [
+    32,
+    32
+  ],
+  "activation": "tanh",
+  "loss": "KL(teacher||student) + l2",
+  "lr": 0.001,
+  "batch": 128,
+  "l2": 1e-05,
+  "train_s": 20.01,
+  "param_count": 2054,
+  "history_tail": [
+    {
+      "epoch": 195,
+      "kl": 3.8e-05,
+      "top1_agreement": 0.9947,
+      "mean_abs_prob_error": 0.0018,
+      "mean_max_prob": 0.4145,
+      "mean_teacher_prob": 0.4151
+    },
+    {
+      "epoch": 196,
+      "kl": 3.8e-05,
+      "top1_agreement": 0.9938,
+      "mean_abs_prob_error": 0.0018,
+      "mean_max_prob": 0.4152,
+      "mean_teacher_prob": 0.4151
+    },
+    {
+      "epoch": 197,
+      "kl": 3.9e-05,
+      "top1_agreement": 0.9947,
+      "mean_abs_prob_error": 0.0018,
+      "mean_max_prob": 0.4151,
+      "mean_teacher_prob": 0.4151
+    },
+    {
+      "epoch": 198,
+      "kl": 3.8e-05,
+      "top1_agreement": 0.9927,
+      "mean_abs_prob_error": 0.0018,
+      "mean_max_prob": 0.4157,
+      "mean_teacher_prob": 0.4151
+    },
+    {
+      "epoch": 199,
+      "kl": 3.9e-05,
+      "top1_agreement": 0.9942,
+      "mean_abs_prob_error": 0.0019,
+      "mean_max_prob": 0.4149,
+      "mean_teacher_prob": 0.4151
+    }
+  ]
+}

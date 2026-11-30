@@ -1,0 +1,141 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from chubbyfish.audit import AuditLogger
+from chubbyfish.config import ConfigError, contracts_dir, load_config
+from chubbyfish.engine import PersonalityEngine
+from chubbyfish.traits import TraitModel
+from chubbyfish.types import TRAITS, EmotionEvent, StepInput
+
+CFG = load_config(contracts_dir() / "personalities" / "chubby_calm.json")
+
+
+class AlternatingBackend:
+    """Produces two very different distributions on alternating steps."""
+
+    name = "dummy"
+
+    def __init__(self) -> None:
+        self.i = 0
+
+    def logits(self, feats, cfg):
+        z = [0.0] * len(cfg.behaviors)
+        z[self.i % 2] = 8.0
+        self.i += 1
+        return z
+
+
+class EngineTest(unittest.TestCase):
+    def test_step_returns_valid_record(self):
+        with PersonalityEngine(CFG, seed=1, audit=False) as engine:
+            out = engine.step(StepInput("user_distress", turn=0, events=[EmotionEvent("user_distress")]))
+        self.assertIn(out.behavior, CFG.behaviors)
+        self.assertAlmostEqual(sum(out.probs.values()), 1.0, places=6)
+        self.assertEqual(out.policy, "table")
+        self.assertEqual(set(out.probs), set(CFG.behaviors))
+        self.assertLess(out.affect["valence"], 0.0)
+
+    def test_tool_branch_is_hard_masked(self):
+        with PersonalityEngine(CFG, seed=2, audit=False) as engine:
+            out = engine.step(StepInput("tool_result", turn=0, tool_available=False))
+        self.assertIn("tool_report", out.masked)
+        self.assertEqual(out.probs["tool_report"], 0.0)
+
+    def test_no_emotion_leaves_traits_untouched(self):
+        with PersonalityEngine(CFG, seed=3, audit=False) as engine:
+            before = engine.trait_model.values
+            for t in range(5):
+                engine.step(StepInput("user_hostility", turn=t, events=[EmotionEvent("user_hostility")]))
+            after = engine.trait_model.values
+        self.assertEqual(before, after)
+
+    def test_seed_reproducibility(self):
+        def run(seed):
+            with PersonalityEngine(CFG, seed=seed, audit=False) as engine:
+                return [
+                    engine.step(StepInput("casual_chat", turn=t, events=[])).behavior
+                    for t in range(12)
+                ]
+
+        self.assertEqual(run(5), run(5))
+        self.assertNotEqual(run(5), run(6))
+
+    def test_audit_log_is_written_and_complete(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "audit.jsonl"
+            with PersonalityEngine(CFG, seed=4, audit_path=path) as engine:
+                engine.step(StepInput("user_praise", turn=0, events=[EmotionEvent("user_praise")],
+                                      context_summary="用户表示感谢"))
+                engine.step(StepInput("closing", turn=1))
+            rows = AuditLogger.read(path)
+            self.assertEqual(len(rows), 2)
+            required = {"audit_id", "timestamp", "scenario", "traits", "affect", "logits",
+                        "probs", "sampled", "style", "alerts", "config_digest", "policy"}
+            self.assertTrue(required.issubset(rows[0]), required - set(rows[0]))
+            self.assertEqual(rows[0]["context_summary"], "用户表示感谢")
+            self.assertEqual(rows[1]["prev_behavior"], rows[0]["sampled"])
+
+    def test_jump_alert_fires_for_same_scenario(self):
+        with PersonalityEngine(CFG, backend=AlternatingBackend(), seed=5, audit=False) as engine:
+            engine.step(StepInput("casual_chat", turn=0))
+            second = engine.step(StepInput("casual_chat", turn=1))
+        self.assertTrue(any("behavior_jump" in a for a in second.alerts), second.alerts)
+
+    def test_unknown_scenario_raises(self):
+        with PersonalityEngine(CFG, seed=6, audit=False) as engine:
+            with self.assertRaises(ConfigError):
+                engine.step(StepInput("does_not_exist"))
+
+    def test_unknown_event_raises(self):
+        with PersonalityEngine(CFG, seed=7, audit=False) as engine:
+            with self.assertRaises(ConfigError):
+                engine.step(StepInput("casual_chat", events=[EmotionEvent("meteor_strike")]))
+
+    def test_summary_reports_contract(self):
+        with PersonalityEngine(CFG, seed=8, audit=False) as engine:
+            summary = engine.summary()
+        self.assertEqual(summary["personality_id"], "chubby_calm")
+        self.assertEqual(len(summary["behaviors"]), 6)
+        self.assertEqual(summary["config_digest"], CFG.digest)
+
+
+class TraitModelTest(unittest.TestCase):
+    def _model(self, **drift):
+        cfg = {
+            "traits": {"prudence": 0.5, "tact": 0.5, "inquiry": 0.5, "liveliness": 0.5, "empathy": 0.5},
+            "bounds": {t: [0.0, 1.0] for t in TRAITS},
+            "drift": {"enabled": True, "rate": 0.5, "max_step": 0.01,
+                      "target": {t: 1.0 for t in TRAITS}, **drift},
+        }
+        return TraitModel(cfg)
+
+    def test_bounds_clamp(self):
+        model = TraitModel({
+            "traits": {"prudence": 0.9, "tact": 0.5, "inquiry": 0.5, "liveliness": 0.5, "empathy": 0.5},
+            "bounds": {"prudence": [0.0, 0.6]},
+        })
+        self.assertLessEqual(model.values["prudence"], 0.6)
+
+    def test_drift_step_is_limited(self):
+        model = self._model()
+        before = model.values
+        after = model.drift()
+        for trait in TRAITS:
+            self.assertLessEqual(abs(after[trait] - before[trait]), 0.01 + 1e-12)
+
+    def test_drift_rejects_visible_step(self):
+        with self.assertRaises(ValueError):
+            self._model(max_step=0.05).drift()
+
+    def test_drift_disabled_keeps_values(self):
+        model = TraitModel({
+            "traits": {"prudence": 0.5, "tact": 0.5, "inquiry": 0.5, "liveliness": 0.5, "empathy": 0.5},
+            "drift": {"enabled": False},
+        })
+        self.assertEqual(model.drift(), model.values)
+
+
+if __name__ == "__main__":
+    unittest.main()

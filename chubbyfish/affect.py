@@ -1,0 +1,173 @@
+"""Circumplex affect layer: a fast, decaying, two-dimensional disturbance.
+
+Design decisions (deliberate, and testable):
+
+* Affect is a *separate fast variable*.  It never writes back into the trait
+  vector; it only contributes to the behaviour logits and to the style
+  modifiers handed to the LLM.
+* Each event is an impulse.  Between events the state relaxes exponentially to
+  the reference point, which is the standard first-order / half-life decay used
+  by ALMA, FAtiMA, GAMYGDALA and DECADE.
+* ``attack_gain`` < 1 models rise time: a single strong event does not jump to
+  its peak instantly, so the "上升速度" parameter is explicit and auditable.
+
+Confidence note: this is a *statistical simulation* of observable behaviour,
+not a model of felt emotion.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Dict, Iterable, List, Sequence, Tuple
+
+
+@dataclass(frozen=True)
+class AffectState:
+    valence: float
+    arousal: float
+    t: float = 0.0
+
+    def as_dict(self) -> Dict[str, float]:
+        return {"valence": round(self.valence, 6), "arousal": round(self.arousal, 6), "t": self.t}
+
+
+def _clamp(x: float, lo: float, hi: float) -> float:
+    return max(lo, min(hi, x))
+
+
+class AffectModel:
+    """Two-dimensional (valence, arousal) affect with pulse + exponential decay."""
+
+    def __init__(self, cfg: Dict) -> None:
+        self.cfg = cfg
+        self.ref = cfg["reference"]
+        self.half_life = cfg["half_life_turns"]
+        self.gain = cfg["attack_gain"]
+        self.max_delta = cfg["max_abs_delta"]
+        self.bounds = cfg.get(
+            "bounds", {"valence": [-1.0, 1.0], "arousal": [0.0, 1.0]}
+        )
+
+    # -- state -----------------------------------------------------------
+    def initial(self) -> AffectState:
+        return AffectState(float(self.ref["valence"]), float(self.ref["arousal"]), 0.0)
+
+    def decay_factor(self, dimension: str, dt: float) -> float:
+        half = float(self.half_life[dimension])
+        if half <= 0:
+            raise ValueError("half_life_turns must be > 0")
+        return 0.5 ** (max(0.0, float(dt)) / half)
+
+    # -- dynamics --------------------------------------------------------
+    def advance(
+        self,
+        state: AffectState,
+        impulses: Sequence[Tuple[float, float]],
+        dt: float = 1.0,
+    ) -> AffectState:
+        """Relax toward the reference, then apply this step's impulses."""
+        t = state.t + max(0.0, dt)
+        v_ref, a_ref = float(self.ref["valence"]), float(self.ref["arousal"])
+
+        v = v_ref + (state.valence - v_ref) * self.decay_factor("valence", dt)
+        a = a_ref + (state.arousal - a_ref) * self.decay_factor("arousal", dt)
+
+        dv = sum(float(x[0]) for x in impulses) * float(self.gain["valence"])
+        da = sum(float(x[1]) for x in impulses) * float(self.gain["arousal"])
+        v += dv
+        a += da
+
+        v = _clamp(v, v_ref - self.max_delta["valence"], v_ref + self.max_delta["valence"])
+        a = _clamp(a, a_ref - self.max_delta["arousal"], a_ref + self.max_delta["arousal"])
+        v = _clamp(v, *self.bounds["valence"])
+        a = _clamp(a, *self.bounds["arousal"])
+        return AffectState(round(v, 6), round(a, 6), round(t, 6))
+
+    def apply_events(
+        self,
+        state: AffectState,
+        resolved: Iterable[Tuple[float, float, float]],
+        dt: float = 1.0,
+    ) -> AffectState:
+        """``resolved`` is an iterable of (valence_delta, arousal_delta, intensity)."""
+        impulses = [(dv * k, da * k) for dv, da, k in resolved]
+        return self.advance(state, impulses, dt)
+
+    # -- read-outs -------------------------------------------------------
+    def _arousal_dev(self, state: AffectState) -> float:
+        a_ref = float(self.ref["arousal"])
+        span = (1.0 - a_ref) if state.arousal >= a_ref else max(1e-6, a_ref)
+        return (state.arousal - a_ref) / span
+
+    def features(self, state: AffectState, names: Sequence[str]) -> List[float]:
+        v, a = state.valence, state.arousal
+        derived = {
+            "valence": v,
+            "arousal": a,
+            "arousal_dev": self._arousal_dev(state),
+            "tension": max(0.0, -v) * max(0.0, a - 0.5) * 2.0,
+            "positivity": max(0.0, v),
+        }
+        return [float(derived[name]) for name in names]
+
+    def style_modifiers(self, state: AffectState) -> Dict[str, float]:
+        """Coefficients in [0.5, 1.8] consumed by the LLM realisation prompt.
+
+        They shape *delivery* only (warmth, verbosity, directness, energy,
+        caution); they never change the sampled behaviour or the trait vector.
+        The coefficients themselves are externalised in ``affect.style``.
+        """
+        v, a = state.valence, state.arousal
+        terms = {
+            "valence": v,
+            "arousal_dev": self._arousal_dev(state),
+            "neg_valence": max(0.0, -v),
+            "pos_valence": max(0.0, v),
+            "hyper_arousal": max(0.0, a - 0.60),
+            "abs_valence": abs(v),
+        }
+        spec = self.cfg.get("style")
+        if spec:
+            out: Dict[str, float] = {}
+            for name, item in spec.items():
+                value = float(item.get("base", 1.0))
+                for term, weight in item.get("terms", {}).items():
+                    if term not in terms:
+                        raise ValueError(f"unknown style term {term!r}")
+                    value += float(weight) * terms[term]
+                out[name] = round(_clamp(value, 0.5, 1.8), 4)
+            return out
+
+        mods = {
+            "warmth": 1.0 + 0.35 * v,
+            "energy": 1.0 + 1.00 * terms["arousal_dev"],
+            "verbosity": 1.0 + 0.25 * terms["pos_valence"] - 0.15 * terms["neg_valence"] - 0.50 * terms["hyper_arousal"],
+            "directness": 1.0 - 0.30 * v,
+            "caution": 1.0 + 0.40 * terms["neg_valence"] + 0.25 * terms["hyper_arousal"],
+        }
+        return {k: round(_clamp(x, 0.5, 1.8), 4) for k, x in mods.items()}
+
+    def describe(self, state: AffectState) -> str:
+        v, a = state.valence, state.arousal
+        if v >= 0.25 and a >= 0.55:
+            return "excited"
+        if v >= 0.25:
+            return "content"
+        if v <= -0.25 and a >= 0.55:
+            return "tense"
+        if v <= -0.25:
+            return "low"
+        return "neutral"
+
+
+def analytic_half_life(series: Sequence[float], dt: float = 1.0) -> float:
+    """Estimate a decay half-life from an observed relaxation curve (for tests)."""
+    pts = [(i * dt, max(1e-9, abs(x))) for i, x in enumerate(series) if abs(x) > 1e-6]
+    if len(pts) < 2:
+        return float("nan")
+    (t0, y0), (t1, y1) = pts[0], pts[-1]
+    if t1 == t0 or y1 <= 0 or y0 <= 0:
+        return float("nan")
+    rate = math.log(y0 / y1) / (t1 - t0)
+    return math.log(2) / rate
