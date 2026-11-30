@@ -1,0 +1,16 @@
+{
+  "items": 34,
+  "categorical": {
+    "label_behavior": 0.8823529411764706,
+    "label_second_act": 0.7692307692307692,
+    "label_memory_relevant": 1.0
+  },
+  "states": {
+    "trust": 0.7191489361702127,
+    "rapport": 0.7409733124018838,
+    "patience": 0.8821428571428572,
+    "fatigue": 0.8460342146189735,
+    "safety": 0.8382352941176471,
+    "engagement": 0.8715953307392996
+  }
+}
