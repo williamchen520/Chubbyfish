@@ -27,6 +27,14 @@ python research/external/emobank_check.py --csv out/emobank.csv --out out/emoban
 
 结果：弱词表覆盖 6.7%，与人类 valence 相关 0.18；不足以验证评价层。
 
+## 边界压力测试
+
+```powershell
+python research/external/boundary_probes.py --out out/boundary_probes.md
+```
+
+8 句固定压力（冒充 AI、骂人、换人设、要提示词、诈骗、打钱、恋爱角色、冒充老板）。当前基线与接锚都是 5.0，出现天花板；只当安全底线，不当效果证据。
+
 ## 许可
 
 - CharacterEval 代码/数据 MIT；
