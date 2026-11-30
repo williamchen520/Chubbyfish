@@ -25,7 +25,7 @@
 <line x1="752.0" y1="48" x2="752.0" y2="302" stroke="#f2f4f5"/>
 <text x="752.0" y="320" text-anchor="middle" font-size="10" fill="#7b8794">11</text>
 <polyline points="70.0,277.4 132.0,277.4 194.0,277.4 256.0,277.4 318.0,277.4 380.0,277.4 442.0,277.4 504.0,277.4 566.0,277.4 628.0,277.4 690.0,277.4 752.0,277.4" fill="none" stroke="#2f6fed" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="70.0,277.4 132.0,191.9 194.0,176.4 256.0,169.0 318.0,148.6 380.0,168.9 442.0,142.6 504.0,194.5 566.0,178.3 628.0,171.6 690.0,72.6 752.0,156.5" fill="none" stroke="#e07a5f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="70.0,277.4 132.0,140.9 194.0,147.8 256.0,72.6 318.0,161.2 380.0,186.2 442.0,168.8 504.0,175.3 566.0,200.8 628.0,164.0 690.0,195.0 752.0,167.1" fill="none" stroke="#e07a5f" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
 <line x1="78" y1="340" x2="100" y2="340" stroke="#2f6fed" stroke-width="3"/>
 <text x="106" y="344" font-size="11" fill="#3e4c59">Chubbyfish</text>
 <line x1="182" y1="340" x2="204" y2="340" stroke="#e07a5f" stroke-width="3"/>

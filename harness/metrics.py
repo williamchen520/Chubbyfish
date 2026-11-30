@@ -46,10 +46,17 @@ def branch_calibration(
                 "expected_in_ci": inside,
             }
         )
+    # Expected TVD from pure multinomial noise: E|p_hat - p| ~ sqrt(2p(1-p)/(pi n)).
+    null_tvd = 0.5 * sum(
+        math.sqrt(2 * p * (1 - p) / (math.pi * n)) for p in expected_probs if 0 < p < 1
+    )
+    observed_tvd = tvd(observed_hist, expected_probs)
     return {
         "n": n,
         "rows": rows,
-        "tvd": round(tvd(observed_hist, expected_probs), 4),
+        "tvd": round(observed_tvd, 4),
+        "null_tvd": round(null_tvd, 4),
+        "tvd_vs_null": round(observed_tvd / null_tvd, 2) if null_tvd else 0.0,
         "max_abs_diff": round(max(r["abs_diff"] for r in rows), 4),
         "chi2": round(chi2 * n, 2),
         "df": len(labels) - 1,

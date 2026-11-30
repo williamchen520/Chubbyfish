@@ -1,0 +1,304 @@
+"""Chubbyfish sidecar: HTTP/JSON service over the personality engine.
+
+    python -m service.app --port 8765
+
+Endpoints (all JSON, bind 127.0.0.1 by default):
+
+    GET  /v1/health
+    GET  /v1/personalities
+    POST /v1/decide      {"session_id"?, "personality"?, "text"|"scenario",
+                          "events"?, "tool_available"?, "tool_result"?}
+    POST /v1/explain     same inputs as /decide; exact decomposition (table only)
+    GET  /v1/audit?run_id=<session>&limit=50
+    POST /v1/reset       {"session_id"}
+
+Per-turn cost: one JSON read/write to SQLite plus a 26-dim forward pass.
+The service is intentionally dependency-free (stdlib http.server).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import threading
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+from urllib.parse import parse_qs, urlparse
+
+from chubbyfish import __version__
+from chubbyfish.audit import AuditLogger
+from chubbyfish.config import Config, ConfigError, contracts_dir, load_config
+from chubbyfish.engine import PersonalityEngine
+from chubbyfish.explain import ExplainUnavailable, explain_table
+from chubbyfish.router import ScenarioRouter
+from chubbyfish.types import EmotionEvent, StepInput
+
+from .store import SessionStore
+
+DEFAULT_PERSONALITY = "chubby_calm"
+
+
+class ServiceError(Exception):
+    def __init__(self, message: str, status: int = 400) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+class ChubbyService:
+    def __init__(
+        self,
+        contracts: Optional[str | Path] = None,
+        db_path: str | Path = "out/sessions.db",
+        audit_path: Optional[str | Path] = None,
+    ) -> None:
+        self.contracts = Path(contracts) if contracts else contracts_dir()
+        self._configs: Dict[str, Config] = {}
+        self.store = SessionStore(db_path)
+        self.audit_path = Path(audit_path) if audit_path else self.contracts.parent / "out" / "audit.jsonl"
+        self._locks: Dict[str, threading.Lock] = {}
+        self._guard = threading.Lock()
+
+    # -- config ----------------------------------------------------------
+    def config(self, personality_id: str) -> Config:
+        if personality_id not in self._configs:
+            path = self.contracts / "personalities" / f"{personality_id}.json"
+            if not path.exists():
+                raise ServiceError(f"unknown personality {personality_id!r}", 404)
+            self._configs[personality_id] = load_config(path, self.contracts / "behavior_codemap.json")
+        return self._configs[personality_id]
+
+    def personalities(self) -> List[Dict[str, Any]]:
+        out = []
+        for path in sorted((self.contracts / "personalities").glob("*.json")):
+            cfg = self.config(path.stem)
+            out.append({
+                "id": cfg.personality_id,
+                "label": cfg.personality_label,
+                "traits": cfg.initial_traits(),
+                "scenarios": list(cfg.scenario_ids),
+                "behaviors": list(cfg.behaviors),
+                "config_digest": cfg.digest,
+            })
+        return out
+
+    def _lock(self, session_id: str) -> threading.Lock:
+        with self._guard:
+            return self._locks.setdefault(session_id, threading.Lock())
+
+    # -- decide ----------------------------------------------------------
+    def decide(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or uuid.uuid4().hex[:16])
+        existing = self.store.get(session_id)
+        requested = payload.get("personality")
+        if existing and requested and requested != existing["personality"]:
+            raise ServiceError(
+                f"session {session_id!r} is bound to {existing['personality']!r}, got {requested!r}", 409
+            )
+        personality = existing["personality"] if existing else (requested or DEFAULT_PERSONALITY)
+        cfg = self.config(personality)
+
+        text = payload.get("text")
+        scenario = payload.get("scenario")
+        if not text and not scenario:
+            raise ServiceError("provide either 'text' or 'scenario'")
+
+        events = [
+            EmotionEvent(str(e["type"]), float(e.get("intensity", 1.0)))
+            for e in payload.get("events", [])
+        ]
+        backend = payload.get("backend", "table")
+        if backend not in ("table", "mlp"):
+            raise ServiceError(f"unknown backend {backend!r}")
+
+        with self._lock(session_id):
+            engine = PersonalityEngine(
+                cfg,
+                backend=backend,
+                seed=payload.get("seed"),
+                audit_path=self.audit_path,
+                run_id=session_id,
+            )
+            try:
+                if existing:
+                    engine.restore_state(existing["state"])
+                if scenario:
+                    out = engine.step(StepInput(
+                        scenario=str(scenario),
+                        turn=engine.turn,
+                        events=events,
+                        context_summary=str(payload.get("context_summary", "")),
+                        tool_available=bool(payload.get("tool_available", True)),
+                        dt_turns=float(payload.get("dt_turns", 1.0)),
+                        scenario_meta={"matched": "explicit", "confidence": 1.0},
+                    ))
+                else:
+                    out = engine.step_message(
+                        str(text),
+                        events=events,
+                        tool_available=bool(payload.get("tool_available", True)),
+                        tool_result=bool(payload.get("tool_result", False)),
+                        context_summary=str(payload.get("context_summary", "")),
+                        dt_turns=float(payload.get("dt_turns", 1.0)),
+                    )
+                state = engine.export_state()
+            finally:
+                engine.close()
+
+        self.store.upsert(session_id, personality, state)
+        result = out.as_dict()
+        result.update({
+            "session_id": session_id,
+            "personality": personality,
+            "route": result.pop("scenario_meta", {}),
+            "config_digest": cfg.digest,
+        })
+        return result
+
+    # -- explain ---------------------------------------------------------
+    def explain(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = payload.get("session_id")
+        existing = self.store.get(str(session_id)) if session_id else None
+        personality = (existing["personality"] if existing else payload.get("personality")) or DEFAULT_PERSONALITY
+        cfg = self.config(personality)
+        if payload.get("backend", "table") != "table":
+            raise ServiceError("explain is only exact for the table backend", 409)
+
+        state = existing["state"] if existing else {}
+        traits = state.get("traits") or cfg.initial_traits()
+        affect = state.get("affect") or {}
+        valence = float(affect.get("valence", cfg.affect_cfg["reference"]["valence"]))
+        arousal = float(affect.get("arousal", cfg.affect_cfg["reference"]["arousal"]))
+
+        scenario = payload.get("scenario")
+        if not scenario:
+            text = payload.get("text")
+            if not text:
+                raise ServiceError("provide 'scenario' or 'text'")
+            route = ScenarioRouter(cfg).route(
+                str(text),
+                tool_result=bool(payload.get("tool_result", False)),
+                prev_scenario=state.get("prev_scenario"),
+            )
+            scenario = route.scenario
+            route_meta = route.as_dict()
+        else:
+            route_meta = {"matched": "explicit", "confidence": 1.0}
+
+        explanation = explain_table(
+            cfg, traits=traits, scenario=str(scenario),
+            valence=valence, arousal=arousal,
+            first_turn=bool(payload.get("first_turn", False)),
+        )
+        explanation["route"] = route_meta
+        explanation["personality"] = personality
+        return explanation
+
+    # -- audit / reset ---------------------------------------------------
+    def audit(self, run_id: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
+        rows = AuditLogger.read(self.audit_path)
+        if run_id:
+            rows = [r for r in rows if r.get("run_id") == run_id]
+        return rows[-max(1, min(limit, 500)):]
+
+    def reset(self, session_id: str) -> Dict[str, Any]:
+        deleted = self.store.delete(session_id)
+        return {"session_id": session_id, "deleted": deleted}
+
+
+# -- HTTP layer ----------------------------------------------------------
+
+class Handler(BaseHTTPRequestHandler):
+    service: ChubbyService
+    server_version = f"Chubbyfish/{__version__}"
+
+    def _send(self, status: int, payload: Any) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _read_json(self) -> Dict[str, Any]:
+        length = int(self.headers.get("Content-Length", 0))
+        if length == 0:
+            return {}
+        try:
+            return json.loads(self.rfile.read(length).decode("utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ServiceError(f"invalid JSON body: {exc}") from exc
+
+    def do_GET(self) -> None:  # noqa: N802
+        try:
+            parsed = urlparse(self.path)
+            if parsed.path == "/v1/health":
+                self._send(200, {"ok": True, "version": __version__, "sessions": self.service.store.count()})
+            elif parsed.path == "/v1/personalities":
+                self._send(200, {"personalities": self.service.personalities()})
+            elif parsed.path == "/v1/audit":
+                query = parse_qs(parsed.query)
+                run_id = (query.get("run_id") or [None])[0]
+                limit = int((query.get("limit") or ["50"])[0])
+                self._send(200, {"records": self.service.audit(run_id, limit)})
+            else:
+                self._send(404, {"error": f"unknown path {parsed.path}"})
+        except ServiceError as exc:
+            self._send(exc.status, {"error": str(exc)})
+        except Exception as exc:  # pragma: no cover - defensive
+            self._send(500, {"error": f"{type(exc).__name__}: {exc}"})
+
+    def do_POST(self) -> None:  # noqa: N802
+        try:
+            payload = self._read_json()
+            if self.path == "/v1/decide":
+                self._send(200, self.service.decide(payload))
+            elif self.path == "/v1/explain":
+                self._send(200, self.service.explain(payload))
+            elif self.path == "/v1/reset":
+                self._send(200, self.service.reset(str(payload.get("session_id", ""))))
+            else:
+                self._send(404, {"error": f"unknown path {self.path}"})
+        except ConfigError as exc:
+            self._send(400, {"error": str(exc)})
+        except ServiceError as exc:
+            self._send(exc.status, {"error": str(exc)})
+        except ValueError as exc:
+            self._send(400, {"error": str(exc)})
+        except Exception as exc:  # pragma: no cover - defensive
+            self._send(500, {"error": f"{type(exc).__name__}: {exc}"})
+
+    def log_message(self, fmt: str, *args: Any) -> None:  # keep stdout clean
+        return
+
+
+def make_server(service: ChubbyService, host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPServer:
+    handler = type("BoundHandler", (Handler,), {"service": service})
+    return ThreadingHTTPServer((host, port), handler)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Chubbyfish sidecar (HTTP/JSON)")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--contracts", default=None)
+    ap.add_argument("--db", default="out/sessions.db")
+    ap.add_argument("--audit", default="out/audit.jsonl")
+    args = ap.parse_args()
+
+    service = ChubbyService(contracts=args.contracts, db_path=args.db, audit_path=args.audit)
+    server = make_server(service, args.host, args.port)
+    print(f"Chubbyfish {__version__} listening on http://{args.host}:{args.port}")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        service.store.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

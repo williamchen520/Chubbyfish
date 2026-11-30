@@ -1,6 +1,6 @@
 """A/B harness: prompt-persona surrogate vs Chubbyfish.
 
-    python harness/run_ab.py --steps 2400 --seed 11
+    python harness/run_ab.py --steps 6000 --seed 11
 
 Produces ``out/harness_report.md``, ``out/harness_metrics.json`` and three SVG
 figures.  All metrics are computed from sampled behaviour and logged
@@ -141,7 +141,7 @@ def _fmt_table(rows: Sequence[Sequence[str]], header: Sequence[str]) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--steps", type=int, default=2400)
+    ap.add_argument("--steps", type=int, default=6000)
     ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--out-dir", default="out")
     args = ap.parse_args()
@@ -246,10 +246,14 @@ def main() -> int:
     md.append(f"- 步数：{args.steps}，种子：{args.seed}\n")
 
     md.append("## 1. 分支采样频次 vs 名义概率\n")
-    md.append(f"Chubbyfish：TVD={calib_chubby['tvd']:.4f}，最大偏差={calib_chubby['max_abs_diff']:.4f}，"
+    md.append("> 本节是**采样器校验**：回答「采样是否忠实于声明的分布」，不回答「人格是否稳定」。"
+              "两组的长期均值都能贴合名义值——真正的差异在第 3、4 节。\n")
+    md.append(f"Chubbyfish：TVD={calib_chubby['tvd']:.4f}（纯抽样噪声期望 {calib_chubby['null_tvd']:.4f}，"
+              f"比值 {calib_chubby['tvd_vs_null']:.2f}），最大偏差={calib_chubby['max_abs_diff']:.4f}，"
               f"名义值落在 Wilson 95% 区间的分支 {calib_chubby['branches_expected_in_ci']}，"
               f"χ²({calib_chubby['df']})={calib_chubby['chi2']:.1f}")
-    md.append(f"\nPrompt 对照：TVD={calib_ctrl['tvd']:.4f}，最大偏差={calib_ctrl['max_abs_diff']:.4f}，"
+    md.append(f"\nPrompt 对照：TVD={calib_ctrl['tvd']:.4f}（期望 {calib_ctrl['null_tvd']:.4f}，"
+              f"比值 {calib_ctrl['tvd_vs_null']:.2f}），最大偏差={calib_ctrl['max_abs_diff']:.4f}，"
               f"名义值落在 Wilson 95% 区间的分支 {calib_ctrl['branches_expected_in_ci']}，"
               f"χ²({calib_ctrl['df']})={calib_ctrl['chi2']:.1f}\n")
     md.append("![分支频次](fig_branch_freq.svg)\n")
@@ -294,8 +298,10 @@ def main() -> int:
     md.append(f"- Prompt 对照：{alerts['prompt_surrogate']} 条（对照未实现告警通道，仅作占位）\n")
 
     md.append("## 结论\n")
-    md.append(f"1. 采样频次：Chubbyfish 与名义概率的 TVD 为 {calib_chubby['tvd']:.3f}，"
-              f"对照为 {calib_ctrl['tvd']:.3f}；差异主要来自工具调用后的分布坍缩。")
+    md.append(f"1. 采样器：Chubbyfish 的 TVD={calib_chubby['tvd']:.3f}，是纯抽样噪声期望 "
+              f"({calib_chubby['null_tvd']:.3f}) 的 {calib_chubby['tvd_vs_null']:.1f} 倍，χ²({calib_chubby['df']})="
+              f"{calib_chubby['chi2']:.1f}，未见系统性偏差；对照同样贴合其声明分布。"
+              "所以本节证明的是采样实现正确，不是人格机制更好。")
     md.append(f"2. 情绪动力学：拟合半衰期 {pulse_chubby['fitted_half_life_turns']} vs 配置 "
               f"{pulse_chubby['configured_half_life']}，一阶指数回弹可复现、可校验。")
     md.append(f"3. 稳定性：无情绪输入时 Chubbyfish 重心漂移 {stab_chubby['max_consecutive_tvd']:.4f}，"

@@ -6,11 +6,11 @@
 
 本仓库是提交给 DSH / DSH Nest 的**调研 + 可运行原型**。它同时包含：
 
-- `docs/01`–`04`：文献与开源调研、许可证清单、MLP 策略头方案、评估与仿真方案；
+- `docs/01`–`05`：文献与开源调研、许可证清单、MLP 策略头方案、评估与仿真方案、接入与运行时；
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
-- `tests/`：40 个单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、MLP 与查表一致性。
+- `tests/`：67 个单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、MLP 与查表一致性。
 
 ## 30 秒跑通
 
@@ -21,12 +21,18 @@ $py = "C:\Users\kokomi\.dsh\dsh-runtimes\dsh-next-primary-runtime\dependencies\p
 & $py -m chubbyfish.cli info --personality chubby_calm
 
 # 2) 跑 14 步演示（含情绪脉冲、工具不可用、敌意、收尾）
-& $py -m chubbyfish.cli demo --personality chubby_warm --seed 24 --verbose
+& $py -m chubbyfish.cli demo --personality chubby_warm --seed 116 --verbose
 
-# 3) 跑对照实验（约 20 秒），产出 out/harness_report.md 与 3 张图
-& $py harness/run_ab.py --steps 2400 --seed 11
+# 3) 跑对照实验（约 30 秒），产出 out/harness_report.md 与 3 张图
+& $py harness/run_ab.py --steps 6000 --seed 11
 
-# 4) 全量测试
+# 4) 端到端对话：文本 -> 路由 -> 姿态 -> LLM 实现（离线替身，无需 key）
+& $py -m integrations.demo_dialogue --personality chubby_warm
+
+# 5) 起 sidecar
+& $py -m service.app --port 8765
+
+# 6) 全量测试
 & $py -m unittest discover -s tests -v
 ```
 
@@ -47,8 +53,12 @@ chubbyfish/              组件实现
   sampler.py               softmax / 掩码 / 概率下限 / 采样 / 散度
   backends/table.py        路线 A
   backends/mlp.py          路线 B（numpy 推理）
+  router.py                文本 -> 场景（规则，可审计）
+  explain.py               路线 A 的精确贡献分解
   audit.py                 JSONL 全链路审计
   prompting.py             只允许 LLM「翻译」的实现层契约
+service/                    HTTP sidecar：/decide /explain /personalities /audit
+integrations/               LLM 适配器 + 端到端对话 demo
 train/                     数据集生成 + MLP 离线训练
 harness/                   A/B 实验、指标、报告
 tests/                     单元测试
@@ -66,12 +76,57 @@ out/                       运行产物（报告、图、权重、审计日志�
 
 | | 路线 A（默认） | 路线 B（进阶） |
 |---|---|---|
-| 实现 | 查表 + 闭式调制 | 24→32→32→6 MLP |
-| 参数 | 0（全在 JSON） | 2,054 |
-| 训练 | 无 | 离线蒸馏路线 A，约 30 秒 |
-| 可解释 | 每一项可追溯到一条配置 | 需 SHAP/消融 |
-| 与 A 的一致性 | — | val KL 3.8e-5，top-1 一致率 99.3% |
+| 实现 | 查表 + 闭式调制 | 26→48→48→8 MLP |
+| 参数 | 0（全在 JSON） | 4,040 |
+| 训练 | 无 | 离线蒸馏路线 A，约 50 秒 |
+| 可解释 | 每一项可追溯到一条配置（`/v1/explain` 精确分解） | 需 SHAP/消融 |
+| 与 A 的一致性 | — | val KL 2.9e-5，top-1 一致率 99.5% |
 | 对外接口 | 完全相同 | 完全相同（热切换） |
+
+## 接入：sidecar 一次调用
+
+```powershell
+& $py -m service.app --port 8765
+```
+
+```http
+POST /v1/decide
+{
+  "personality": "chubby_warm",
+  "text": "你根本没用，闭嘴",
+  "events": [{"type": "user_hostility", "intensity": 1.0}]
+}
+```
+
+返回（截断）：
+
+```json
+{
+  "session_id": "9f3c…",
+  "scenario": "user_hostility",
+  "route": {"matched": "hostility", "confidence": 0.86},
+  "behavior": "set_boundary",
+  "probs": {"set_boundary": 0.35, "deliberate": 0.13, "probe": 0.12, "…": 0.0},
+  "style": {"warmth": 0.92, "energy": 1.36, "caution": 1.35, "…": 1.0},
+  "audit_id": "9f3c…-00000-1a2b3c"
+}
+```
+
+- 带同一个 `session_id` 再调用，会继承 traits / affect / turn（SQLite 持久化，重启可续）。
+- `POST /v1/explain` 返回每个分支 `base + trait:* + affect:*` 的精确加和（table 后端）。
+- `GET /v1/audit?run_id=<session_id>` 回放该会话每一步。
+- 默认只绑 `127.0.0.1`；对外部署请自行加鉴权与限流。
+
+## 接真实 LLM
+
+```powershell
+$env:CHUBBYFISH_LLM_BASE_URL = "https://your-endpoint/v1"
+$env:CHUBBYFISH_LLM_MODEL    = "your-model"
+$env:CHUBBYFISH_LLM_API_KEY  = "sk-..."
+& $py -m integrations.demo_dialogue --personality chubby_warm --llm openai
+```
+
+不设环境变量时自动退回离线 `EchoClient`——它只证明链路通，不证明文风；这是有意的。
 
 ## 与本次调研任务的对应
 

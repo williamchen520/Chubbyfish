@@ -1,0 +1,97 @@
+import json
+import tempfile
+import threading
+import unittest
+import urllib.request
+from pathlib import Path
+
+from service.app import ChubbyService, ServiceError, make_server
+
+
+class ServiceTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.service = ChubbyService(
+            db_path=root / "sessions.db",
+            audit_path=root / "audit.jsonl",
+        )
+
+    def tearDown(self):
+        self.service.store.close()
+        self.tmp.cleanup()
+
+    def test_decide_creates_session_and_routes(self):
+        result = self.service.decide({"personality": "chubby_calm", "text": "你根本没用，闭嘴"})
+        self.assertEqual(result["scenario"], "user_hostility")
+        self.assertEqual(result["route"]["matched"], "hostility")
+        self.assertIn(result["behavior"], self.service.config("chubby_calm").behaviors)
+        self.assertTrue(result["session_id"])
+        self.assertEqual(result["turn"], 0)
+
+    def test_decide_continues_session(self):
+        first = self.service.decide({"personality": "chubby_calm", "text": "你好"})
+        second = self.service.decide({"session_id": first["session_id"], "text": "帮我查一下资料"})
+        self.assertEqual(second["session_id"], first["session_id"])
+        self.assertEqual(second["turn"], 1)
+        self.assertEqual(self.service.store.count(), 1)
+
+    def test_personality_mismatch_is_rejected(self):
+        first = self.service.decide({"personality": "chubby_calm", "text": "你好"})
+        with self.assertRaises(ServiceError) as ctx:
+            self.service.decide({"session_id": first["session_id"], "personality": "chubby_warm", "text": "你好"})
+        self.assertEqual(ctx.exception.status, 409)
+
+    def test_explain_branches_sum_to_logits(self):
+        first = self.service.decide({"personality": "chubby_calm", "scenario": "user_distress"})
+        explanation = self.service.explain({"session_id": first["session_id"], "scenario": "user_distress"})
+        self.assertEqual(len(explanation["branches"]), 8)
+        for branch in explanation["branches"].values():
+            self.assertAlmostEqual(
+                sum(float(term["value"]) for term in branch["terms"]),
+                float(branch["logit"]),
+                places=4,
+            )
+
+    def test_mlp_backend_runs_through_service(self):
+        result = self.service.decide({"personality": "chubby_calm", "text": "谢谢你", "backend": "mlp"})
+        self.assertEqual(result["policy"], "mlp")
+        self.assertAlmostEqual(sum(result["probs"].values()), 1.0, places=5)
+
+    def test_audit_returns_records_for_session(self):
+        result = self.service.decide({"personality": "chubby_calm", "text": "晚安"})
+        rows = self.service.audit(result["session_id"], limit=10)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["sampled"], result["behavior"])
+
+    def test_missing_input_is_rejected(self):
+        with self.assertRaises(ServiceError):
+            self.service.decide({"personality": "chubby_calm"})
+
+    def test_http_smoke(self):
+        server = make_server(self.service, "127.0.0.1", 0)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/health", timeout=5) as response:
+                health = json.loads(response.read())
+            self.assertTrue(health["ok"])
+
+            body = json.dumps({"personality": "chubby_calm", "text": "谢谢你"}).encode()
+            request = urllib.request.Request(
+                f"http://127.0.0.1:{port}/v1/decide",
+                data=body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(request, timeout=5) as response:
+                result = json.loads(response.read())
+            self.assertEqual(result["scenario"], "user_praise")
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()

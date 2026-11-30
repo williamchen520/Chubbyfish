@@ -4,7 +4,7 @@
   "title": "Chubbyfish runtime configuration (codemap + personality, merged)",
   "description": "Validated by chubbyfish.schema (a dependency-free subset validator). The merged document is: behavior_codemap.json deep-merged with personality.overrides, plus a top-level 'personality' object.",
   "type": "object",
-  "required": ["meta", "behaviors", "scenarios", "modulation", "affect", "sampling", "personality"],
+  "required": ["meta", "behaviors", "scenarios", "modulation", "affect", "sampling", "routing", "personality"],
   "additionalProperties": false,
   "properties": {
     "meta": {
@@ -200,6 +200,36 @@
         "enabled": {"type": "boolean"},
         "path": {"type": "string"},
         "include_context_summary": {"type": "boolean"}
+      }
+    },
+    "routing": {
+      "type": "object",
+      "required": ["rules", "default"],
+      "additionalProperties": false,
+      "properties": {
+        "min_confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "default": {"type": "string"},
+        "sticky_short_text": {"type": "integer", "minimum": 0, "maximum": 40},
+        "tool_result_override": {"type": "boolean"},
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "scenario", "patterns"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "scenario": {"type": "string"},
+              "weight": {"type": "number", "minimum": 0, "maximum": 3},
+              "patterns": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        }
       }
     },
     "ocean_to_cf5": {

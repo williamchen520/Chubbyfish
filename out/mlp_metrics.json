@@ -1,65 +1,65 @@
 {
-  "best_epoch": 169,
+  "best_epoch": 200,
   "val": {
-    "kl": 3.8e-05,
-    "top1_agreement": 0.9931,
-    "mean_abs_prob_error": 0.0018,
-    "mean_max_prob": 0.4155,
-    "mean_teacher_prob": 0.4151
+    "kl": 2.9e-05,
+    "top1_agreement": 0.9946,
+    "mean_abs_prob_error": 0.0015,
+    "mean_max_prob": 0.3583,
+    "mean_teacher_prob": 0.358
   },
-  "train_samples": 25500,
-  "val_samples": 4500,
+  "train_samples": 51000,
+  "val_samples": 9000,
   "hidden": [
-    32,
-    32
+    48,
+    48
   ],
   "activation": "tanh",
   "loss": "KL(teacher||student) + l2",
   "lr": 0.001,
   "batch": 128,
   "l2": 1e-05,
-  "train_s": 20.01,
-  "param_count": 2054,
+  "train_s": 47.97,
+  "param_count": 4040,
   "history_tail": [
     {
-      "epoch": 195,
-      "kl": 3.8e-05,
+      "epoch": 226,
+      "kl": 3.1e-05,
       "top1_agreement": 0.9947,
-      "mean_abs_prob_error": 0.0018,
-      "mean_max_prob": 0.4145,
-      "mean_teacher_prob": 0.4151
+      "mean_abs_prob_error": 0.0015,
+      "mean_max_prob": 0.3584,
+      "mean_teacher_prob": 0.358
     },
     {
-      "epoch": 196,
-      "kl": 3.8e-05,
-      "top1_agreement": 0.9938,
+      "epoch": 227,
+      "kl": 3.7e-05,
+      "top1_agreement": 0.9946,
       "mean_abs_prob_error": 0.0018,
-      "mean_max_prob": 0.4152,
-      "mean_teacher_prob": 0.4151
+      "mean_max_prob": 0.3579,
+      "mean_teacher_prob": 0.358
     },
     {
-      "epoch": 197,
-      "kl": 3.9e-05,
-      "top1_agreement": 0.9947,
-      "mean_abs_prob_error": 0.0018,
-      "mean_max_prob": 0.4151,
-      "mean_teacher_prob": 0.4151
+      "epoch": 228,
+      "kl": 3.3e-05,
+      "top1_agreement": 0.9941,
+      "mean_abs_prob_error": 0.0016,
+      "mean_max_prob": 0.3579,
+      "mean_teacher_prob": 0.358
     },
     {
-      "epoch": 198,
-      "kl": 3.8e-05,
-      "top1_agreement": 0.9927,
-      "mean_abs_prob_error": 0.0018,
-      "mean_max_prob": 0.4157,
-      "mean_teacher_prob": 0.4151
+      "epoch": 229,
+      "kl": 3.4e-05,
+      "top1_agreement": 0.9934,
+      "mean_abs_prob_error": 0.0016,
+      "mean_max_prob": 0.3579,
+      "mean_teacher_prob": 0.358
     },
     {
-      "epoch": 199,
-      "kl": 3.9e-05,
+      "epoch": 230,
+      "kl": 3.5e-05,
       "top1_agreement": 0.9942,
-      "mean_abs_prob_error": 0.0019,
-      "mean_max_prob": 0.4149,
-      "mean_teacher_prob": 0.4151
+      "mean_abs_prob_error": 0.0018,
+      "mean_max_prob": 0.3587,
+      "mean_teacher_prob": 0.358
     }
   ]
 }

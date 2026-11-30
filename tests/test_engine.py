@@ -97,8 +97,29 @@ class EngineTest(unittest.TestCase):
         with PersonalityEngine(CFG, seed=8, audit=False) as engine:
             summary = engine.summary()
         self.assertEqual(summary["personality_id"], "chubby_calm")
-        self.assertEqual(len(summary["behaviors"]), 6)
+        self.assertEqual(len(summary["behaviors"]), 8)
         self.assertEqual(summary["config_digest"], CFG.digest)
+
+
+    def test_step_message_routes_and_records_meta(self):
+        with PersonalityEngine(CFG, seed=9, audit=False) as engine:
+            out = engine.step_message("你根本没用，闭嘴")
+        self.assertEqual(out.scenario, "user_hostility")
+        self.assertEqual(out.scenario_meta["matched"], "hostility")
+
+    def test_export_restore_roundtrip(self):
+        with PersonalityEngine(CFG, seed=10, audit=False) as engine:
+            engine.step(StepInput("user_distress", turn=0, events=[EmotionEvent("user_distress")]))
+            engine.step(StepInput("casual_chat", turn=1))
+            state = engine.export_state()
+            valence, traits = engine.affect_state.valence, engine.trait_model.values
+        with PersonalityEngine(CFG, seed=10, audit=False) as restored:
+            restored.restore_state(state)
+            self.assertEqual(restored.turn, 2)
+            self.assertAlmostEqual(restored.affect_state.valence, valence, places=6)
+            self.assertEqual(restored.trait_model.values, traits)
+            out = restored.step(StepInput("casual_chat", turn=2))
+            self.assertIn(out.behavior, CFG.behaviors)
 
 
 class TraitModelTest(unittest.TestCase):

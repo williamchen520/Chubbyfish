@@ -114,7 +114,7 @@ def build(
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, default=30000)
+    ap.add_argument("--n", type=int, default=60000)
     ap.add_argument("--personality", default=str(contracts_dir() / "personalities" / "chubby_calm.json"))
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="out/chubby_dataset.npz")

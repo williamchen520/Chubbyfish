@@ -6,7 +6,7 @@ import random
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from . import sampler
 from .affect import AffectModel, AffectState
@@ -14,8 +14,9 @@ from .audit import AuditLogger
 from .backends import PolicyBackend
 from .backends.table import TablePolicy
 from .config import Config, load_config
+from .router import ScenarioRouter
 from .traits import TraitModel
-from .types import BEHAVIORS, TRAITS, PolicyFeatures, StepInput, StepOutput
+from .types import BEHAVIORS, TRAITS, EmotionEvent, PolicyFeatures, StepInput, StepOutput
 
 
 class EngineError(RuntimeError):
@@ -94,6 +95,7 @@ class PersonalityEngine:
         self.last_behavior: Optional[str] = None
         self._prev_probs: Optional[List[float]] = None
         self._prev_scenario: Optional[str] = None
+        self._router: Optional[ScenarioRouter] = None
         self.turn = 0
         self.run_id = run_id or datetime.now().strftime("r%Y%m%d_%H%M%S_") + uuid.uuid4().hex[:4]
 
@@ -116,8 +118,10 @@ class PersonalityEngine:
             if backend == "mlp":
                 from .backends.mlp import MLPPolicy
 
-                path = self.cfg.sampling.get("mlp_weights", "out/mlp_policy.npz")
-                return MLPPolicy(Path(path))
+                path = Path(self.cfg.sampling.get("mlp_weights", "out/mlp_policy.npz"))
+                if not path.is_absolute():
+                    path = self.cfg.codemap_path.parent.parent / path
+                return MLPPolicy(path)
             raise EngineError(f"unknown backend {backend!r}")
         if not hasattr(backend, "logits"):
             raise EngineError("custom backend must implement logits(features, config)")
@@ -216,6 +220,7 @@ class PersonalityEngine:
             "turn": inp.turn,
             "scenario": inp.scenario,
             "scenario_label": scenario_spec.get("label", inp.scenario),
+            "scenario_meta": inp.scenario_meta or {},
             "context_summary": inp.context_summary if cfg.audit_cfg.get("include_context_summary", True) else "",
             "events": [{"type": e.type, "intensity": e.intensity} for e in inp.events],
             "tool_available": inp.tool_available,
@@ -257,7 +262,81 @@ class PersonalityEngine:
             timestamp=record["timestamp"],
             turn=inp.turn,
             alerts=tuple(alerts),
+            scenario_meta=dict(inp.scenario_meta or {}),
         )
+
+    @staticmethod
+    def _as_events(events: Sequence[Any]) -> List[EmotionEvent]:
+        """Accept EmotionEvent, bare type strings, or (type, intensity) tuples."""
+        normalised: List[EmotionEvent] = []
+        for event in events:
+            if isinstance(event, EmotionEvent):
+                normalised.append(event)
+            elif isinstance(event, str):
+                normalised.append(EmotionEvent(event))
+            elif isinstance(event, (tuple, list)) and event:
+                intensity = float(event[1]) if len(event) > 1 else 1.0
+                normalised.append(EmotionEvent(str(event[0]), intensity))
+            else:
+                raise EngineError(f"unsupported emotion event: {event!r}")
+        return normalised
+
+    # -- convenience: route text, then decide ------------------------------
+    def step_message(
+        self,
+        text: str,
+        turn: Optional[int] = None,
+        events: Sequence[Any] = (),
+        tool_available: bool = True,
+        tool_result: bool = False,
+        context_summary: str = "",
+        dt_turns: float = 1.0,
+    ) -> StepOutput:
+        """Route free text to a scenario with the configured rules, then step."""
+        if self._router is None:
+            self._router = ScenarioRouter(self.cfg)
+        route = self._router.route(
+            text, tool_result=tool_result, prev_scenario=self._prev_scenario
+        )
+        return self.step(
+            StepInput(
+                scenario=route.scenario,
+                turn=self.turn if turn is None else turn,
+                events=self._as_events(events),
+                context_summary=context_summary or text[:120],
+                tool_available=tool_available,
+                dt_turns=dt_turns,
+                scenario_meta=route.as_dict(),
+            )
+        )
+
+    # -- session state -----------------------------------------------------
+    def export_state(self) -> Dict[str, Any]:
+        """Serialisable state for persistence; timestamps and rng excluded."""
+        return {
+            "traits": self.trait_model.values,
+            "affect": self.affect_state.as_dict(),
+            "last_behavior": self.last_behavior,
+            "turn": self.turn,
+            "prev_scenario": self._prev_scenario,
+        }
+
+    def restore_state(self, state: Dict[str, Any]) -> None:
+        traits = state.get("traits")
+        if traits:
+            self.trait_model.update(traits)
+        affect = state.get("affect") or {}
+        if affect:
+            self.affect_state = AffectState(
+                float(affect.get("valence", self.affect_state.valence)),
+                float(affect.get("arousal", self.affect_state.arousal)),
+                float(affect.get("t", 0.0)),
+            )
+        self.last_behavior = state.get("last_behavior")
+        self.turn = int(state.get("turn", 0))
+        self._prev_scenario = state.get("prev_scenario")
+        # jump alerts restart after a restore: we do not persist the old vector
+        self._prev_probs = None
 
     # -- checks -----------------------------------------------------------
     def _check_invariants(

@@ -15,15 +15,18 @@ from __future__ import annotations
 
 from .config import Config, ConfigError, derive_traits_from_ocean, load_config
 from .engine import EngineError, PersonalityEngine
+from .router import Route, ScenarioRouter
 from .types import BEHAVIORS, TRAITS, EmotionEvent, PolicyFeatures, StepInput, StepOutput
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "Config",
     "ConfigError",
     "EngineError",
     "PersonalityEngine",
+    "Route",
+    "ScenarioRouter",
     "StepInput",
     "StepOutput",
     "EmotionEvent",

@@ -174,7 +174,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="out/chubby_dataset.npz")
     ap.add_argument("--out", default="out/mlp_policy.npz")
-    ap.add_argument("--hidden", default="32,32")
+    ap.add_argument("--hidden", default="48,48")
     ap.add_argument("--epochs", type=int, default=300)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--batch", type=int, default=128)

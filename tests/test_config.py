@@ -14,7 +14,7 @@ class ConfigTest(unittest.TestCase):
         for name in ("chubby_calm", "chubby_warm", "chubby_sharp"):
             cfg = load_config(CONTRACTS / "personalities" / f"{name}.json")
             self.assertEqual(cfg.personality_id, name)
-            self.assertEqual(len(cfg.behaviors), 6)
+            self.assertEqual(len(cfg.behaviors), 8)
             self.assertEqual(len(cfg.scenario_ids), 8)
             traits = cfg.initial_traits()
             self.assertEqual(set(traits), {"prudence", "tact", "inquiry", "liveliness", "empathy"})

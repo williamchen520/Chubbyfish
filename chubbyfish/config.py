@@ -140,6 +140,10 @@ class Config:
     def audit_cfg(self) -> Dict[str, Any]:
         return self.raw.get("audit", {"enabled": False})
 
+    @property
+    def routing(self) -> Dict[str, Any]:
+        return self.raw.get("routing", {"rules": [], "default": "casual_chat"})
+
     # -- lookups ----------------------------------------------------------
     def scenario(self, name: str) -> Dict[str, Any]:
         try:
@@ -299,6 +303,16 @@ def _consistency_check(cfg: Config) -> None:
     floor = cfg.sampling.get("prob_floor", 0.0)
     if not 0.0 <= floor < 1.0 / max(1, len(order)):
         errors.append(f"sampling.prob_floor={floor} must be in [0, 1/|B|)")
+
+    routing = cfg.raw.get("routing")
+    if routing is not None:
+        for rule in routing.get("rules", []):
+            if rule.get("scenario") not in cfg.scenarios:
+                errors.append(f"routing rule {rule.get('id')!r} points at unknown scenario {rule.get('scenario')!r}")
+            if not rule.get("patterns"):
+                errors.append(f"routing rule {rule.get('id')!r} has no patterns")
+        if routing.get("default") not in cfg.scenarios:
+            errors.append(f"routing.default={routing.get('default')!r} is not a known scenario")
 
     if errors:
         raise ConfigError("config inconsistent:\n  " + "\n  ".join(errors))

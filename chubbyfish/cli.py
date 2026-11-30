@@ -116,7 +116,7 @@ def build_parser() -> argparse.ArgumentParser:
     demo.add_argument("--personality", default="chubby_calm")
     demo.add_argument("--codemap", default=None)
     demo.add_argument("--turns", type=int, default=0)
-    demo.add_argument("--seed", type=int, default=6)
+    demo.add_argument("--seed", type=int, default=116)
     demo.add_argument("--audit", default="out/demo_audit.jsonl")
     demo.add_argument("--verbose", action="store_true")
     demo.set_defaults(func=cmd_demo)

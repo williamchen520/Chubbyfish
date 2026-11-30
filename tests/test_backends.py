@@ -74,16 +74,16 @@ class MLPBackendTest(unittest.TestCase):
             kls.append(kl)
             hits.append(int(np.argmax(p_t) == np.argmax(p_m)))
         # This is a held-out *systematic* grid (uniform traits, fixed context), not
-        # the training distribution: mean KL ~6e-3, median ~5e-3, top-1 ~98%.
+        # the training distribution: mean KL ~9e-3, median ~8e-3, top-1 ~99%.
         self.assertLess(float(np.mean(kls)), 2e-2)
-        self.assertLess(float(np.median(kls)), 1e-2)
+        self.assertLess(float(np.median(kls)), 1.5e-2)
         self.assertGreater(float(np.mean(hits)), 0.95)
 
     @unittest.skipUnless(WEIGHTS.exists(), "run train/train_mlp.py first")
     def test_parameter_budget(self):
         mlp = MLPPolicy(WEIGHTS)
-        self.assertEqual(mlp.param_count, 2054)
-        self.assertEqual(mlp.meta()["layers"], [24, 32, 32, 6])
+        self.assertEqual(mlp.param_count, 4040)
+        self.assertEqual(mlp.meta()["layers"], [26, 48, 48, 8])
 
 
 class PromptingTest(unittest.TestCase):

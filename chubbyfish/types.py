@@ -18,6 +18,8 @@ BEHAVIORS: Tuple[str, ...] = (
     "soothe",       # 简短安抚
     "banter",       # 轻松闲聊
     "tool_report",  # 调用工具检索汇报
+    "set_boundary", # 设边界/拒绝
+    "handoff",      # 转交/超出能力
 )
 
 TRAITS: Tuple[str, ...] = (
@@ -72,6 +74,7 @@ class StepInput:
     tool_available: bool = True
     user_valence: Optional[float] = None
     dt_turns: float = 1.0
+    scenario_meta: Optional[Dict[str, Any]] = None
 
 
 @dataclass(frozen=True)
@@ -92,6 +95,7 @@ class StepOutput:
     timestamp: str
     turn: int
     alerts: Tuple[str, ...] = ()
+    scenario_meta: Dict[str, Any] = field(default_factory=dict)
 
     def as_dict(self) -> Dict[str, Any]:
         return {
@@ -109,6 +113,7 @@ class StepOutput:
             "timestamp": self.timestamp,
             "turn": self.turn,
             "alerts": list(self.alerts),
+            "scenario_meta": dict(self.scenario_meta),
         }
 
 
