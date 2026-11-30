@@ -35,13 +35,6 @@ from .tokens import (
 )
 
 DEFAULT_PERSONALITY = "chubby_calm"
-from .tokens import (  # noqa: E402
-    DEFAULT_TOKEN_PATH,
-    _load_or_create_token,
-    _load_previous,
-    _save_token_state,
-    _write_secret,
-)
 
 _PERSONALITY_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
