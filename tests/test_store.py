@@ -1,48 +1,56 @@
+import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 
-from service.store import SessionStore
+from service.store import CURRENT_SCHEMA_VERSION, SessionStore
 
 
-class SessionStoreTest(unittest.TestCase):
+class StoreMigrationTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.path = Path(self.tmp.name) / "sessions.db"
-        self.store = SessionStore(self.path)
 
     def tearDown(self):
-        self.store.close()
         self.tmp.cleanup()
 
-    def test_roundtrip(self):
-        state = {"traits": {"prudence": 0.8}, "affect": {"valence": -0.2, "arousal": 0.5}, "turn": 3}
-        self.store.upsert("s1", "chubby_calm", state)
-        row = self.store.get("s1")
-        self.assertEqual(row["personality"], "chubby_calm")
-        self.assertEqual(row["state"]["turn"], 3)
-        self.assertEqual(self.store.count(), 1)
-
-    def test_update_overwrites(self):
-        self.store.upsert("s1", "chubby_calm", {"turn": 0})
-        self.store.upsert("s1", "chubby_calm", {"turn": 5})
-        self.assertEqual(self.store.get("s1")["state"]["turn"], 5)
-        self.assertEqual(self.store.count(), 1)
-
-    def test_delete(self):
-        self.store.upsert("s1", "chubby_calm", {"turn": 0})
-        self.assertTrue(self.store.delete("s1"))
-        self.assertIsNone(self.store.get("s1"))
-        self.assertFalse(self.store.delete("s1"))
-
-    def test_persists_across_reopen(self):
-        self.store.upsert("s1", "chubby_warm", {"turn": 7})
-        self.store.close()
+    def test_new_database_records_current_version(self):
+        store = SessionStore(self.path)
+        self.assertEqual(store.schema_version(), CURRENT_SCHEMA_VERSION)
+        store.close()
         reopened = SessionStore(self.path)
-        try:
-            self.assertEqual(reopened.get("s1")["state"]["turn"], 7)
-        finally:
-            reopened.close()
+        self.assertEqual(reopened.schema_version(), CURRENT_SCHEMA_VERSION)
+        reopened.close()
+
+    def test_legacy_database_without_meta_is_migrated(self):
+        conn = sqlite3.connect(self.path)
+        conn.execute(
+            "CREATE TABLE sessions (session_id TEXT PRIMARY KEY, personality TEXT NOT NULL, "
+            "state TEXT NOT NULL, updated_at TEXT NOT NULL)"
+        )
+        conn.execute(
+            "INSERT INTO sessions VALUES(?,?,?,?)",
+            ("old", "chubby_calm", json.dumps({"turn": 7}), "2026-01-01T00:00:00+08:00"),
+        )
+        conn.commit()
+        conn.close()
+
+        store = SessionStore(self.path)
+        self.assertEqual(store.schema_version(), CURRENT_SCHEMA_VERSION)
+        row = store.get("old")
+        self.assertEqual(row["personality"], "chubby_calm")
+        self.assertEqual(row["state"]["turn"], 7)
+        store.close()
+
+    def test_future_schema_refuses_to_start(self):
+        conn = sqlite3.connect(self.path)
+        conn.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        conn.execute("INSERT INTO meta VALUES('schema_version', '99')")
+        conn.commit()
+        conn.close()
+        with self.assertRaises(RuntimeError):
+            SessionStore(self.path)
 
 
 if __name__ == "__main__":

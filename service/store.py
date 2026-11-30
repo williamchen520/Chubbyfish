@@ -4,6 +4,9 @@ Only three things need to survive a restart: the trait vector, the affect
 state, and the conversation cursor.  Everything else (config, weights) is
 re-loadable from the contracts directory, and every decision is already in the
 JSONL audit log.
+
+Schema changes are forward-only migrations keyed by `meta.schema_version`:
+each version is a sequence of callables applied in order inside one connection.
 """
 
 from __future__ import annotations
@@ -15,20 +18,24 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS sessions (
-    session_id TEXT PRIMARY KEY,
-    personality TEXT NOT NULL,
-    state TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS meta (
-    key TEXT PRIMARY KEY,
-    value TEXT NOT NULL
-);
-"""
 
-CURRENT_SCHEMA_VERSION = 1
+def _migration_001(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS sessions (
+            session_id TEXT PRIMARY KEY,
+            personality TEXT NOT NULL,
+            state TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+        """
+    )
+
+
+MIGRATIONS = {
+    1: (_migration_001,),
+}
+CURRENT_SCHEMA_VERSION = max(MIGRATIONS)
 
 
 class SessionStore:
@@ -37,20 +44,27 @@ class SessionStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(self.path, check_same_thread=False)
-        self._conn.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        self._conn.execute(
+            "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+        )
         row = self._conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
-        if row is None:
-            self._conn.execute(
-                "INSERT INTO meta(key, value) VALUES('schema_version', ?)",
-                (str(CURRENT_SCHEMA_VERSION),),
+        current = int(row[0]) if row else 0
+        if current > CURRENT_SCHEMA_VERSION:
+            self._conn.close()
+            raise RuntimeError(
+                f"session store schema {current} is newer than supported {CURRENT_SCHEMA_VERSION}"
             )
-        else:
-            version = int(row[0])
-            if version > CURRENT_SCHEMA_VERSION:
-                self._conn.close()
-                raise RuntimeError(
-                    f"session store schema {version} is newer than supported {CURRENT_SCHEMA_VERSION}"
-                )
+        for version in range(current + 1, CURRENT_SCHEMA_VERSION + 1):
+            for step in MIGRATIONS[version]:
+                step(self._conn)
+            self._conn.execute(
+                "INSERT INTO meta(key, value) VALUES('schema_version', ?) "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (str(version),),
+            )
         self._conn.commit()
 
     def get(self, session_id: str) -> Optional[Dict[str, Any]]:
