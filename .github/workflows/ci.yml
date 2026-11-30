@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: compile
+        run: python -m compileall -q chubbyfish service tests scripts
+
+      - name: python tests
+        run: python -m unittest discover -s tests
+
+      - name: node tests
+        run: node --test integrations/chatting-pet/chubby-anchor.test.mjs
+
+      - name: node syntax
+        run: |
+          node --check dsh-plugin/index.js
+          node --check dsh-plugin/lib/client.js
+          node --check integrations/chatting-pet/chubby-anchor.mjs
+          node --check integrations/chatting-pet/patch-chatting-pet.mjs
+          node --check integrations/chatting-pet/ensure-patch.mjs

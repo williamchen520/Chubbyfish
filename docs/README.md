@@ -28,6 +28,7 @@ tests/               118 个 Python 测试 + 4 个 Node 测试
 python -m service.app --port 8765
 python -m chubbyfish.cli decide --text "你好" --personality chubby_calm
 python -m unittest discover -s tests
+python scripts/check.py      # compile + Python + Node + patch check
 ```
 
 ## 一句话定位
