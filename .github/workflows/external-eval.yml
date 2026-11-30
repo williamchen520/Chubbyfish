@@ -1,0 +1,55 @@
+name: external-eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "number of roles"
+        default: "30"
+      min_win_rate:
+        description: "anchor win rate among decisive samples"
+        default: "0.35"
+
+permissions:
+  contents: read
+
+jobs:
+  character-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: fetch CharacterEval data
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/morecry/CharacterEval.git CharacterEval
+          cd CharacterEval
+          git sparse-checkout set data
+
+      - name: run gate
+        env:
+          CHUBBYFISH_LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          CHUBBYFISH_LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          CHUBBYFISH_LLM_MODEL: ${{ secrets.LLM_MODEL }}
+        run: |
+          if [ -z "$CHUBBYFISH_LLM_API_KEY" ]; then
+            echo "missing LLM_API_KEY secret"
+            exit 1
+          fi
+          python research/external/character_eval_check.py \
+            --data CharacterEval/data/test_data.jsonl \
+            --profiles CharacterEval/data/character_profiles.json \
+            --limit "${{ inputs.limit }}" \
+            --min-win-rate "${{ inputs.min_win_rate }}" \
+            --min-decisive 10 \
+            --out out/character_eval_gate.md
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: character-eval-gate
+          path: |
+            out/character_eval_gate.md
+            out/character_eval_gate.json

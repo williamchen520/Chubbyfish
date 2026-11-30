@@ -16,7 +16,7 @@ python research/external/character_eval_check.py `
 
 流程：CharacterEval 上下文 → 用 LLM 从角色资料推五维 → 生成基线/接锚两版 → LLM 配对评审。
 
-**pilot 结果（8 个角色）：接锚 4 / 基线 4 / 平 0。** 锚没有提升角色保真，部分角色被压平成 `banter`。结论：我们的锚是**姿态层**，不是角色扮演器；CharacterEval 适合当「别把角色演坏」的守门指标，不适合当「接锚更好」的证据。
+**pilot 结果（30 个角色）：接锚 19 / 基线 11 / 平 0，胜率 0.633，守门通过（门槛 0.35）。** 之前的 8 角色 4:4 是小样本噪声。注意：评审是 LLM 配对，不是官方 CharacterRM；CharacterEval 在这里是守门指标，不是「锚更好」的榜单证据。
 
 ## EmoBank（CC BY-SA 4.0）
 

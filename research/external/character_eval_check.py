@@ -102,7 +102,11 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default=str(Path.home() / "CharacterEval" / "data" / "test_data.jsonl"))
     ap.add_argument("--profiles", default=str(Path.home() / "CharacterEval" / "data" / "character_profiles.json"))
-    ap.add_argument("--limit", type=int, default=12)
+    ap.add_argument("--limit", type=int, default=30)
+    ap.add_argument("--min-win-rate", type=float, default=0.35,
+                    help="anchor win rate among decisive samples required to pass")
+    ap.add_argument("--min-decisive", type=int, default=6,
+                    help="minimum non-tie samples required to trust the gate")
     ap.add_argument("--out", default="out/character_eval_pilot.md")
     args = ap.parse_args()
 
@@ -173,7 +177,21 @@ def main() -> int:
     wins = sum(1 for r in records if r["winner"] == "anchor")
     losses = sum(1 for r in records if r["winner"] == "baseline")
     ties = sum(1 for r in records if r["winner"] == "tie")
-    result = {"samples": len(records), "anchor_wins": wins, "baseline_wins": losses, "ties": ties, "records": records}
+    decisive = wins + losses
+    rate = wins / decisive if decisive else None
+    passed = bool(decisive >= args.min_decisive and rate is not None and rate >= args.min_win_rate)
+    result = {
+        "samples": len(records),
+        "anchor_wins": wins,
+        "baseline_wins": losses,
+        "ties": ties,
+        "decisive": decisive,
+        "anchor_win_rate": None if rate is None else round(rate, 4),
+        "min_win_rate": args.min_win_rate,
+        "min_decisive": args.min_decisive,
+        "passed": passed,
+        "records": records,
+    }
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.with_suffix(".json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -182,6 +200,8 @@ def main() -> int:
         "",
         f"- 样本：{len(records)}",
         f"- 接锚胜：{wins}；基线胜：{losses}；平局：{ties}",
+        f"- 决出胜负的接锚胜率：{result['anchor_win_rate']}（门槛 {args.min_win_rate}）",
+        f"- 守门结果：{'PASS' if passed else 'FAIL'}",
         "",
         "| 角色 | 锚姿态 | 胜者 |",
         "|---|---|---|",
@@ -194,7 +214,7 @@ def main() -> int:
     ]
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in result.items() if k != "records"}, ensure_ascii=False, indent=2))
-    return 0
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":
