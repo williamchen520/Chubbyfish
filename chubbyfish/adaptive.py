@@ -177,6 +177,28 @@ class AdaptiveModel:
                 delta[behavior] = delta.get(behavior, 0.0) + float(weight) * centered
         return delta
 
+    def logit_delta_mixed(self, mode_probs: Dict[str, float]) -> Dict[str, float]:
+        """Observation-only soft mixture of mode deltas.
+
+        The hard `mode` still drives sampling; this returns what the delta
+        would be if the posterior were mixed, for audit comparison.
+        """
+        delta: Dict[str, float] = {}
+        for state, row in self.cfg.get("state_matrix", {}).items():
+            deviation = self.states[state] - self.setpoints[state]
+            for behavior, weight in row.items():
+                delta[behavior] = delta.get(behavior, 0.0) + float(weight) * deviation
+        for mode, probability in mode_probs.items():
+            spec = self.modes.get(mode, {})
+            for trait, row in spec.get("delta", {}).items():
+                centered = float(self.traits.get(trait, 0.5)) - 0.5
+                for behavior, weight in row.items():
+                    delta[behavior] = (
+                        delta.get(behavior, 0.0)
+                        + float(probability) * float(weight) * centered
+                    )
+        return delta
+
     # -- persistence -------------------------------------------------------
     def export_state(self) -> Dict[str, Any]:
         return {

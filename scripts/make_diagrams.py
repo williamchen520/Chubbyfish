@@ -88,12 +88,12 @@ def architecture():
         (470, 495, "ScenarioRouter", "规则路由 + confidence"),
         (815, 495, "Traits θ + bounds", "5 维基线 / 硬边界"),
         (470, 610, "Affect e", "OU 快变量"),
-        (815, 610, "Adaptive s", "6 状态 / 4 模式 / 软后验"),
+        (815, 610, "Adaptive s", "6 状态 / 4 模式 / 软后验+混合"),
         (470, 725, "Appraisal + Goals", "OCC + task/relationship/face"),
         (815, 725, "Policy + EBA", "utility → mask → softmax"),
         (470, 840, "Salience admission", "硬契约 bypass / sigmoid 概率入库"),
         (815, 840, "Memory ACT-R", "激活 / 召回 / 扩散 / 巩固"),
-        (470, 955, "Audit + Explain", "utilities / states / admission"),
+        (470, 955, "Audit + Explain", "utilities / soft_mix / admission"),
         (815, 955, "Anchor + Directive", "人格锚 / 状态锚 / 记忆锚"),
     ]
     for x, y, title, body in modules:
@@ -217,8 +217,8 @@ def routing():
     # audit side
     box(draw, 1290, 500, 450, 160, "Audit / Explain", [
         "utilities / probs / sampled / alerts",
-        "appraisal / uncertainty / memory_admission",
-        "memory_activation / spread_path / hash chain",
+        "appraisal / uncertainty / soft_mix",
+        "memory_admission / activation / hash chain",
     ], fill=AUDIT, title_size=23, body_size=17)
     arrow(draw, (1180, 570), (1290, 570), "step", color="#b91c1c", label_pos=(1188, 535))
 

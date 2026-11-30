@@ -104,6 +104,7 @@ class StepOutput:
     appraisal: Dict[str, Any] = field(default_factory=dict)
     goals: Dict[str, float] = field(default_factory=dict)
     uncertainty: Dict[str, Any] = field(default_factory=dict)
+    soft_mix: Optional[Dict[str, Any]] = None
     sequence: List[str] = field(default_factory=list)
     eliminated_by: Dict[str, Dict[str, str]] = field(default_factory=dict)
     elimination_steps: List[Dict[str, Any]] = field(default_factory=list)
@@ -139,6 +140,7 @@ class StepOutput:
             "appraisal": dict(self.appraisal),
             "goals": dict(self.goals),
             "uncertainty": dict(self.uncertainty),
+            "soft_mix": dict(self.soft_mix) if self.soft_mix else None,
             "sequence": list(self.sequence),
         }
 

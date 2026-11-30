@@ -1223,6 +1223,9 @@
           "type": "number",
           "minimum": 0.01,
           "maximum": 2
+        },
+        "soft_mix": {
+          "type": "boolean"
         }
       }
     }

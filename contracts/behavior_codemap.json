@@ -968,6 +968,7 @@
   },
   "uncertainty": {
     "enabled": true,
-    "temperature": 0.25
+    "temperature": 0.25,
+    "soft_mix": true
   }
 }

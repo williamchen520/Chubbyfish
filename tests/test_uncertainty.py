@@ -46,6 +46,20 @@ class UncertaintyTest(unittest.TestCase):
             self.assertIn("uncertainty", row)
             self.assertEqual(row["uncertainty"]["mode_hard"], out.mode)
 
+    def test_soft_mix_is_observation_only(self):
+        cfg_on = load_config(contracts_dir() / "personalities" / "chubby_ab.json")
+        cfg_off = load_config(contracts_dir() / "personalities" / "chubby_ab.json")
+        cfg_on.raw["uncertainty"]["soft_mix"] = True
+        cfg_off.raw["uncertainty"]["soft_mix"] = False
+        with PersonalityEngine(cfg_on, seed=11, audit=False) as on:
+            a = on.step(StepInput("casual_chat", turn=0))
+        with PersonalityEngine(cfg_off, seed=11, audit=False) as off:
+            b = off.step(StepInput("casual_chat", turn=0))
+        self.assertEqual(a.behavior, b.behavior)
+        self.assertIsNotNone(a.soft_mix)
+        self.assertIsNone(b.soft_mix)
+        self.assertAlmostEqual(sum(a.soft_mix["probs"]), 1.0, places=3)
+
 
 if __name__ == "__main__":
     unittest.main()

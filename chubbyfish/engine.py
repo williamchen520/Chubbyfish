@@ -255,6 +255,31 @@ class PersonalityEngine:
             bias[name] = bias.get(name, 0.0) + value
         bias = bias or None
         logits, probs, allowed = score_features(cfg, self.backend, feats, inp.tool_available, bias)
+
+        soft_mix = None
+        mode_probs = uncertainty_info.get("mode_probs") or {}
+        if (
+            self.adaptive is not None
+            and mode_probs
+            and cfg.uncertainty_cfg.get("soft_mix", True)
+        ):
+            mixed_bias = dict(self.adaptive.logit_delta_mixed(mode_probs))
+            for name, value in (appraisal_bias or {}).items():
+                mixed_bias[name] = mixed_bias.get(name, 0.0) + value
+            for name, value in goal_bias.items():
+                mixed_bias[name] = mixed_bias.get(name, 0.0) + value
+            mixed_logits, mixed_probs, _ = score_features(
+                cfg, self.backend, feats, inp.tool_available, mixed_bias or None
+            )
+            soft_mix = {
+                "mode_probs": {k: round(float(v), 4) for k, v in mode_probs.items()},
+                "logits": [round(float(v), 6) for v in mixed_logits],
+                "probs": [round(float(v), 6) for v in mixed_probs],
+                "max_logit_delta_vs_hard": round(
+                    max((abs(a - b) for a, b in zip(mixed_logits, logits)), default=0.0), 6
+                ),
+            }
+
         idx = sampler.sample(probs, self.rng)
         behavior = order[idx]
         sequence = (
@@ -372,6 +397,7 @@ class PersonalityEngine:
             "goals": self.goals,
             "goal_bias": goal_bias,
             "uncertainty": uncertainty_info,
+            "soft_mix": soft_mix,
             "sequence": sequence,
             "memory_recalled": len(recalled),
             "memory_admission": admission,
@@ -436,6 +462,7 @@ class PersonalityEngine:
             appraisal=appraisal.as_dict(),
             goals=self.goals,
             uncertainty=uncertainty_info,
+            soft_mix=soft_mix,
             sequence=sequence,
         )
 
