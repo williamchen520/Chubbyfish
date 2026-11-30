@@ -59,8 +59,8 @@ def edge_weight(
     return round(overlap * temporal, 4)
 
 
-def boosted(info: Dict, boost: float, cfg: Dict) -> Dict:
-    score = float(info["activation"]) + max(0.0, float(boost))
+def offset(info: Dict, delta: float, cfg: Dict) -> Dict:
+    score = float(info["activation"]) + float(delta)
     updated = dict(info)
     updated["activation"] = round(score, 4)
     updated["probability"] = round(
@@ -69,6 +69,11 @@ def boosted(info: Dict, boost: float, cfg: Dict) -> Dict:
     updated["level"] = level(
         score, float(cfg.get("working", 1.0)), float(cfg.get("archival", -0.5))
     )
+    return updated
+
+
+def boosted(info: Dict, boost: float, cfg: Dict) -> Dict:
+    updated = offset(info, max(0.0, float(boost)), cfg)
     updated["spread_boost"] = round(max(0.0, float(boost)), 4)
     return updated
 

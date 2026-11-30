@@ -259,6 +259,7 @@ class PersonalityEngine:
             memory_block = cfg.memory_cfg
             memory_cfg = dict(memory_block.get("activation", {}))
             memory_cfg["spread"] = memory_block.get("spread", {})
+            memory_cfg["consolidation"] = memory_block.get("consolidation", {})
             if memory_cfg.get("enabled", False):
                 recalled = self.memory.recall_activated(
                     self.run_id, inp.context_summary, current_turn=inp.turn,

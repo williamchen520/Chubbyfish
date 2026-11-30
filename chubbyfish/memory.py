@@ -248,6 +248,12 @@ class PersonalityMemory:
                 access_turns, current_turn, relevance,
                 float(row.get("importance", 5.0)), cfg, rng,
             )
+            if row.get("consolidated_into"):
+                info = activation.offset(
+                    info,
+                    -float(cfg.get("consolidation", {}).get("penalty", 0.75)),
+                    cfg,
+                )
             candidates.append({"row": row, "tokens": tokens, "info": info, "relevance": relevance})
 
         selected = [
@@ -310,6 +316,106 @@ class PersonalityMemory:
             }
             for item in selected
         ]
+
+    def max_turn(self, session_id: str) -> int:
+        with self._lock:
+            self._ensure_loaded()
+            rows = self._cache.get(session_id, [])
+            return max((int(row.get("turn", 0)) for row in rows), default=0)
+
+    def plan_consolidation(self, session_id: str, current_turn: int,
+                           cfg: Optional[Dict] = None) -> List[Dict]:
+        """Find co-activated clusters; do not mutate anything."""
+        cfg = dict(cfg or {})
+        if not cfg.get("enabled", True):
+            return []
+        with self._lock:
+            self._ensure_loaded()
+            rows = list(self._cache.get(session_id, []))
+        source_rows = [
+            row for row in rows
+            if not row.get("consolidated_into")
+            and row.get("kind") != "consolidated"
+            and not str(row.get("text", "")).startswith("【你脑子里的记忆】")
+        ]
+        buckets: Dict[str, List[Dict]] = {}
+        stop = {
+            "这个", "那个", "什么", "我们", "你们", "自己", "现在", "一个", "不是", "可以", "就是",
+            "帮你", "给我", "你的", "我的", "答应", "还是", "没有", "知道", "觉得", "真的",
+            "然后", "因为", "所以", "但是", "如果", "已经", "这样", "那样", "一下", "一点",
+        }
+        stop_leading = set("我你他她它这那就还也很是有要会能去来想说想看好对给帮答做用在和跟把被让从到为与或但而所之其上下中外前后时")
+        for row in source_rows:
+            for token in set(_tokens(row.get("text", ""))):
+                if len(token) < 2 or token in stop or token.isdigit():
+                    continue
+                if token[0] in stop_leading:
+                    continue
+                buckets.setdefault(token, []).append(row)
+        candidates = sorted(
+            buckets.items(),
+            key=lambda item: (len(item[1]), sum(float(r.get("importance", 5)) for r in item[1])),
+            reverse=True,
+        )
+        used = set()
+        groups = []
+        min_group = int(cfg.get("min_group", 2))
+        min_access = int(cfg.get("min_access", 2))
+        for token, bucket in candidates:
+            picked = [row for row in bucket if id(row) not in used]
+            if len(picked) < min_group:
+                continue
+            accesses = sum(len(row.get("access_turns") or [row.get("turn", 0)]) for row in picked)
+            if accesses < min_access:
+                continue
+            groups.append({"entity": token, "rows": picked})
+            used.update(id(row) for row in picked)
+            if len(groups) >= int(cfg.get("max_groups", 3)):
+                break
+        return groups
+
+    def consolidate(self, session_id: str, current_turn: int,
+                    cfg: Optional[Dict] = None) -> Dict:
+        """Merge clusters into a higher-level fact and lower the source rows' activation."""
+        cfg = dict(cfg or {})
+        groups = self.plan_consolidation(session_id, current_turn, cfg)
+        if not groups:
+            return {"created": 0, "groups": []}
+        with self._lock:
+            rows = self._cache.setdefault(session_id, [])
+            next_turn = max([int(current_turn)] + [int(r.get("turn", 0)) + 1 for r in rows])
+            created = []
+            for group in groups:
+                texts = []
+                for row in group["rows"]:
+                    text = str(row.get("text", ""))
+                    if text and text not in texts:
+                        texts.append(text)
+                summary = f"关于「{group['entity']}」：" + "；".join(texts)
+                max_chars = int(cfg.get("max_summary_chars", 240))
+                summary = summary[:max_chars]
+                behaviors = [row.get("behavior", "deliberate") for row in group["rows"]]
+                behavior = max(set(behaviors), key=behaviors.count)
+                importance = min(10.0, max(float(r.get("importance", 5)) for r in group["rows"]) + 1.0)
+                new_row = {
+                    "session_id": session_id,
+                    "turn": next_turn,
+                    "text": summary,
+                    "behavior": behavior,
+                    "tags": ["consolidated", group["entity"]],
+                    "importance": importance,
+                    "access_turns": [next_turn],
+                    "source_turns": [int(r.get("turn", 0)) for r in group["rows"]],
+                    "kind": "consolidated",
+                    "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                }
+                for row in group["rows"]:
+                    row["consolidated_into"] = next_turn
+                rows.append(new_row)
+                created.append({"turn": next_turn, "entity": group["entity"], "sources": new_row["source_turns"]})
+                next_turn += 1
+            self._flush()
+        return {"created": len(created), "groups": created}
 
     def prune(self, days: int) -> int:
         """Drop rows older than `days`; rows without a timestamp are kept."""

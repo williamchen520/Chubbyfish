@@ -76,7 +76,36 @@ A_neighbor' = A_neighbor + boost
 }
 ```
 
-## 6. 配置
+## 6. 睡眠巩固
+
+离线把多次共同激活的记忆合并成一条更高层事实：
+
+- 按共享 token 聚类，至少 `min_group` 条、总访问次数 `min_access`；
+- 保守过滤：代词/动词开头的 bigram（「我答」「帮你」）和合成提示不参与，宁可少合并；
+- 生成 `kind=consolidated` 的新行，文本是 `关于「实体」：事实1；事实2`；
+- `importance` 取组内最大值 + 1，`source_turns` 保留来源；
+- 原始行不删除，只写 `consolidated_into`，召回时减 `penalty`（默认 0.75）；
+- 合并后的行不会被再次合并；重复运行返回 `created: 0`。
+
+```powershell
+python scripts/consolidate_memory.py --session main --dry-run
+python scripts/consolidate_memory.py --session main --apply
+```
+
+配置：
+
+```json
+"consolidation": {
+  "enabled": true,
+  "min_group": 2,
+  "min_access": 2,
+  "penalty": 0.75,
+  "max_groups": 3,
+  "max_summary_chars": 240
+}
+```
+
+## 7. 配置
 
 ```json
 "memory": {
@@ -99,13 +128,21 @@ A_neighbor' = A_neighbor + boost
     "min_edge": 0.1,
     "time_window": 20,
     "same_behavior_bonus": 0.1
+  },
+  "consolidation": {
+    "enabled": true,
+    "min_group": 2,
+    "min_access": 2,
+    "penalty": 0.75,
+    "max_groups": 3,
+    "max_summary_chars": 240
   }
 }
 ```
 
 关闭后回退到旧版 `relevance + importance + recency` 排序。
 
-## 7. 审计
+## 8. 审计
 
 审计记录：
 
@@ -118,7 +155,7 @@ A_neighbor' = A_neighbor + boost
 
 `StepOutput.memories` 里保留文本，供 `chat_directive` 的 `【相关记忆】` 使用；审计只记非文本字段。
 
-## 8. 设计契约
+## 9. 设计契约
 
 1. 记忆永不因低激活被删除；删除只由保留期/容量上限触发；
 2. 召回是概率的，允许返回空；
@@ -127,7 +164,7 @@ A_neighbor' = A_neighbor + boost
 5. 旧明文记忆仍可读，新记忆加密落盘；
 6. 任何召回都要能解释为 `base + semantic + importance + noise`。
 
-## 9. 和普通向量 RAG 的区别
+## 10. 和普通向量 RAG 的区别
 
 | 普通 RAG | 本实现 |
 |---|---|
@@ -137,7 +174,7 @@ A_neighbor' = A_neighbor + boost
 | 低分可能被删 | 低分只是 latent |
 | 人格与记忆混在 prompt | 记忆回路与人格回路分开 |
 
-## 10. 后续
+## 11. 后续
 
 - 用真实日志校准 `d / τ / scale`；
 - 记忆之间做扩散激活（Synapse 方向）；
