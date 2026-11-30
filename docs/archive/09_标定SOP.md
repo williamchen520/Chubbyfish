@@ -2,7 +2,7 @@
 
 > 适用对象：要把一套 C-SSM 参数从「设计值」变成「可上线的标定值」的工程/研究同学。
 > 产出物：`calibration.json`（含权重、指标、血缘、审批）+ 标定卡（本文末模板）。
-> 关联：`docs/00`（决策）、`docs/07`（模型设计）、`docs/08`（接口变更）。
+> 关联：`docs/archive/00`（决策）、`docs/archive/07`（模型设计）、`docs/archive/08`（接口变更）。
 
 ## 1. 角色
 
@@ -18,7 +18,7 @@
 
 1. 行为池已冻结（D3），8 个分支不变；
 2. 路由规则版本已固定（场景标签会进 β，规则一改 β 就不可比）；
-3. 日志 schema 与 `docs/08` §C7 一致：`persona_id / session_id / turn / scenario / behavior / probs / traits / affect / tool_available / events / ts`；
+3. 日志 schema 与 `docs/archive/08` §C7 一致：`persona_id / session_id / turn / scenario / behavior / probs / traits / affect / tool_available / events / ts`；
 4. 标定产物将写入独立文件，**不直接改 codemap**。
 
 ## 3. 阶段 0：数据采集与 QC
@@ -100,8 +100,8 @@
 1. 生成 `calibration.json`，写入 `version = <日期>.<序号>` 与内容 digest；
 2. 归档日志、代码 commit、随机种子、指标（血缘四件套）；
 3. 评审签字（`pass / conditional / fail`）；
-4. 先进沙箱跑 A1–A9 验收（`docs/08` §9），通过后再进生产配置；
-5. 在 `docs/00` 或 CHANGELOG 记一条。
+4. 先进沙箱跑 A1–A9 验收（`docs/archive/08` §9），通过后再进生产配置；
+5. 在 `docs/archive/00` 或 CHANGELOG 记一条。
 
 ## 9. 失败处理
 
@@ -112,14 +112,14 @@
 | G4 不过 | 每人加到 500 条；加强先验；接受 conditional | 用真 W 的数字冒充生产指标 |
 | 留出准确率低于随机 | 查标签是否写错、场景是否退化 | 继续调参 |
 | C-SSM 不优于 LST | 砍 δ，回到两档 | 保留「看起来高级」的层 |
-| 手头只有 Prompt 人格日志 | 只能做对照，不能做标定 | 用 B2 结论（`docs/10`）替代标定 |
+| 手头只有 Prompt 人格日志 | 只能做对照，不能做标定 | 用 B2 结论（`docs/archive/10`）替代标定 |
 
 ## 10. 本轮记录（2026-11-30）
 
 - 数据：48 人格 × 300 轮 = 14,400 条，仿真生成（`research/stat_model/generate_personas.py`，seed 20261130）；
 - 结果：W 0.878、留出 0.364（真参数 0.368）、θ 0.876（生产估计器）、RMSE 0.174；
 - 结论：`conditional` —— G1/G3/G4/G5 通过，G2 的 `inquiry` 0.797 略低于 0.80；
-- B2 交叉验证（`docs/10`）：真实 LLM 48×60 的 W=0.507，同规模仿真 0.802。**Prompt 人格日志不能替代标定数据**——这条已写入 §9 失败处理；
+- B2 交叉验证（`docs/archive/10`）：真实 LLM 48×60 的 W=0.507，同规模仿真 0.802。**Prompt 人格日志不能替代标定数据**——这条已写入 §9 失败处理；
 - 重要限制：日志由同一模型生成，W 是**自我一致的上界**；必须用 B（真实 LLM 角色扮演）交叉验证后才可标 `pass`。
 
 ## 11. 标定卡模板

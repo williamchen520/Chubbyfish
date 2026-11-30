@@ -66,7 +66,7 @@ node --test test/persona-bridge.test.js
 - 基于 `0.1.23` 的 `plugin.js`，改动集中在 6 个锚点；
 - 如果维护者更希望走正式协议，可以把它提升为 `PERSONA` 消息类型，由 helper 用独立字段渲染，而不是拼 `detail`——那需要同时改 Python helper，所以本次先不动；
 - sidecar 是外部进程，本项目不负责启动；文档里给了启动命令；
-- 设计说明与限制见 `docs/persona.md`，模型与验证数据在 Chubbyfish 仓库的 `docs/15`–`docs/17`。
+- 设计说明与限制见 `docs/archive/persona.md`，模型与验证数据在 Chubbyfish 仓库的 `docs/archive/15`–`docs/archive/17`。
 
 ## 一点边界说明
 

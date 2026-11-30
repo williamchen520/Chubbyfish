@@ -4,11 +4,11 @@
 >
 > 一个**可插拔、可审计**的人格策略组件：人格不是提示词里的形容词，而是「场景 → 行为姿态」的条件概率分布；情绪是叠加在基线上的快变量，只改风格系数，不改人格。
 >
-> 它**不替代**大模型的人格，也不做完整人类的仿真：只提供**性格锚定**（五维基线 + 关系状态 + 当前模式）与**人格相关记忆**（边界/承诺/冲突/偏好）；语言、知识与推理仍由 LLM 负责。详见 [`docs/15`](<docs/15_设计原则与边界.md>)。
+> 它**不替代**大模型的人格，也不做完整人类的仿真：只提供**性格锚定**（五维基线 + 关系状态 + 当前模式）与**人格相关记忆**（边界/承诺/冲突/偏好）；语言、知识与推理仍由 LLM 负责。详见 [`docs/2_设计.md`](<docs/2_设计.md>)。
 
 本仓库是提交给 DSH / DSH Nest 的**调研 + 可运行原型**。它同时包含：
 
-- `docs/00`–`19`：决策记录、文献与开源调研、许可证清单、MLP 策略头方案、评估与仿真方案、接入与运行时、人格统计模型、人格模型设计、接口变更清单、标定 SOP、B2 交叉验证、自适应人格原型、学习反馈权重与模式门控、三条标签路径、双权重版本、设计原则、锚定检查、大肥鱼接入、聊天桌宠接入、安全不变量；
+- 文档入口：`docs/README.md`（决策 / 设计 / 接入 / 安全与运维 / 实验与验证）；旧文档在 `docs/archive/`，保留编号供追溯；
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
@@ -155,30 +155,30 @@ POST /v1/decide
 
 安装：先 `python -m service.app --port 8765`，再在 DSH 的 **Plugins → Add plugin** 选择 `dsh-plugin/` 目录。
 
-限制：当前是**工具模式**——决策仍发生在模型之外（采样、概率、审计都在 sidecar），但「调用」由模型发起。目标形态是 `agent/pre-step` 重写，让模型完全退出这个环节；该 waterfall 的签名需要对着运行中的 Harness 确认后再落地，`dsh-plugin/index.js` 顶部与 `docs/05` 都记了这一点。
+限制：当前是**工具模式**——决策仍发生在模型之外（采样、概率、审计都在 sidecar），但「调用」由模型发起。目标形态是 `agent/pre-step` 重写，让模型完全退出这个环节；该 waterfall 的签名需要对着运行中的 Harness 确认后再落地，`dsh-plugin/index.js` 顶部与 `docs/archive/05` 都记了这一点。
 
 ## 与本次调研任务的对应
 
 | 任务 | 产出 |
 |---|---|
-| ① 有没有现成的「大五 + 情绪环 + 概率采样」对话 Agent | `docs/01` 第 2 节：**没有**成熟工程；代码级最接近的是 one-sim（无许可证）、VIVy（argmax 选意图）、pneuma-core（无动作层），均不可直接用 |
-| ② A 类 Prompt 注入 vs B 类前置策略层 | `docs/01` 第 4 节 + `docs/02` 的 A/B/C 标注 |
-| ③ 微型 MLP 的常规方案、输入输出、训练数据、参数量 | `docs/03`，附可训练代码与实测指标 |
-| ④ 评估指标与仿真验证 | `docs/04` + `harness/`；真实模型试点见 `out/llm_ab.md`（DeepSeek，n≈50） |
-| ⑤ 人格的统计模型 | `docs/06`：LST-R / TSO / DSEM / OU 盘点，C-SSM 三层状态空间，仿真恢复见 `research/stat_model/recover.py` |
-| ⑥ 人格模型设计（不写代码） | `docs/07` + `out/persona_logs.csv`（20 人格 × 300 轮）：标定协议、部署形态、审计指标、里程碑 |
-| ⑦ 接口变更清单 | `docs/08`：配置 `calibration` 段、`/v1/audit/drift`、存储迁移、验收 A1–A9 |
-| ⑧ 标定 SOP | `docs/09`：数据 QC、三阶段拟合、门禁 G1–G5、失败处理、标定卡模板 |
-| ⑨ B2 真实模型交叉验证 | `docs/10`：48 人格 × 60 轮，真实 LLM 的 W=0.507 vs 仿真 0.802，Prompt 无法复现设计映射 |
-| ⑩ 自适应人格原型 | `docs/11` + `research/adaptive/validate.py`：6 状态、3 路反馈、4 模式、遗忘与设定点改写 |
-| ⑪ 学反馈权重与门控 | `docs/12` + `research/adaptive/learn_adaptive.py`：权重相关 0.958、门控 96.8%、切换预警 AUC 0.955 |
-| ⑫ 三条标签路径 | `docs/13`：LLM 预标注（W 0.728）、A/B（能排序，但奖励最优≠参数最真）、真实日志管道（30/30 可用） |
-| ⑬ 双权重版本 | `docs/14`：`policy_W` 与 `model_W` 分存分选，`chubby_ab` 演示 1.5× 策略权重 |
-| ⑭ 设计原则与边界 | `docs/15`：锚定而非替代；三件套（姿态锚/状态锚/记忆锚）；非目标清单 |
-| ⑮ 锚定检查 | `docs/16`：DSH 插件端到端调用、30 轮姿态 TVD 0.028、记忆召回 25% |
-| ⑯ 大肥鱼接入 | `docs/17` + `integrations/dafeiyu/`：给 571★ 桌宠打人格气泡补丁，不改动画资源 |
-| ⑰ 聊天桌宠接入 | `docs/18`：dsh-chatting-pet 聊天锚 + 文本反馈 + SAPI/SenseVoice 语音 |
-| ⑱ 安全不变量 | `docs/19`：路径白名单、body 上限、500 脱敏、夹紧、审计轮转、auto_feedback |
+| ① 有没有现成的「大五 + 情绪环 + 概率采样」对话 Agent | `docs/archive/01` 第 2 节：**没有**成熟工程；代码级最接近的是 one-sim（无许可证）、VIVy（argmax 选意图）、pneuma-core（无动作层），均不可直接用 |
+| ② A 类 Prompt 注入 vs B 类前置策略层 | `docs/archive/01` 第 4 节 + `docs/archive/02` 的 A/B/C 标注 |
+| ③ 微型 MLP 的常规方案、输入输出、训练数据、参数量 | `docs/archive/03`，附可训练代码与实测指标 |
+| ④ 评估指标与仿真验证 | `docs/archive/04` + `harness/`；真实模型试点见 `out/llm_ab.md`（DeepSeek，n≈50） |
+| ⑤ 人格的统计模型 | `docs/archive/06`：LST-R / TSO / DSEM / OU 盘点，C-SSM 三层状态空间，仿真恢复见 `research/stat_model/recover.py` |
+| ⑥ 人格模型设计（不写代码） | `docs/archive/07` + `out/persona_logs.csv`（20 人格 × 300 轮）：标定协议、部署形态、审计指标、里程碑 |
+| ⑦ 接口变更清单 | `docs/archive/08`：配置 `calibration` 段、`/v1/audit/drift`、存储迁移、验收 A1–A9 |
+| ⑧ 标定 SOP | `docs/archive/09`：数据 QC、三阶段拟合、门禁 G1–G5、失败处理、标定卡模板 |
+| ⑨ B2 真实模型交叉验证 | `docs/archive/10`：48 人格 × 60 轮，真实 LLM 的 W=0.507 vs 仿真 0.802，Prompt 无法复现设计映射 |
+| ⑩ 自适应人格原型 | `docs/archive/11` + `research/adaptive/validate.py`：6 状态、3 路反馈、4 模式、遗忘与设定点改写 |
+| ⑪ 学反馈权重与门控 | `docs/archive/12` + `research/adaptive/learn_adaptive.py`：权重相关 0.958、门控 96.8%、切换预警 AUC 0.955 |
+| ⑫ 三条标签路径 | `docs/archive/13`：LLM 预标注（W 0.728）、A/B（能排序，但奖励最优≠参数最真）、真实日志管道（30/30 可用） |
+| ⑬ 双权重版本 | `docs/archive/14`：`policy_W` 与 `model_W` 分存分选，`chubby_ab` 演示 1.5× 策略权重 |
+| ⑭ 设计原则与边界 | `docs/archive/15`：锚定而非替代；三件套（姿态锚/状态锚/记忆锚）；非目标清单 |
+| ⑮ 锚定检查 | `docs/archive/16`：DSH 插件端到端调用、30 轮姿态 TVD 0.028、记忆召回 25% |
+| ⑯ 大肥鱼接入 | `docs/archive/17` + `integrations/dafeiyu/`：给 571★ 桌宠打人格气泡补丁，不改动画资源 |
+| ⑰ 聊天桌宠接入 | `docs/archive/18`：dsh-chatting-pet 聊天锚 + 文本反馈 + SAPI/SenseVoice 语音 |
+| ⑱ 安全不变量 | `docs/archive/19`：路径白名单、body 上限、500 脱敏、夹紧、审计轮转、auto_feedback |
 | 契约模板 | `contracts/personality_spec.md`、`behavior_codemap.json`、`config.schema.json` |
 | Harness 测试脚本 | `harness/run_ab.py` |
 

@@ -1,0 +1,35 @@
+# 文档入口
+
+> 这里只保留五个入口。旧文档已移入 [`archive/`](archive/)，保留编号与原始细节，供追溯；新读者从下面五篇开始即可。
+
+| 入口 | 回答什么问题 | 适合谁 |
+|---|---|---|
+| [1 · 决策](1_决策.md) | 为什么做成现在这样，哪些是硬约束 | 产品 / 评审 |
+| [2 · 设计](2_设计.md) | 人格、状态、模式、双权重、记忆锚怎么算 | 工程师 |
+| [3 · 接入](3_接入.md) | sidecar、DSH 插件、桌宠、语音怎么接 | 集成方 |
+| [4 · 安全与运维](4_安全与运维.md) | token、限流、审计、保留期、脱敏、迁移 | 运维 / 安全 |
+| [5 · 实验与验证](5_实验与验证.md) | 哪些结论有数据，哪些还没有 | 研究 / 评审 |
+
+## 代码地图
+
+```
+chubbyfish/          核心：traits / affect / adaptive / engine / memory / prompting
+service/             HTTP sidecar：app / store / 审计与会话
+contracts/           行为池、场景、人格、配置 schema（唯一事实源）
+integrations/        桌宠桥（chatting-pet / dafeiyu）
+dsh-plugin/          DSH Host 插件（工具模式）
+harness/ research/   仿真、LLM A/B、标定脚本
+tests/               118 个 Python 测试 + 4 个 Node 测试
+```
+
+## 快速开始
+
+```powershell
+python -m service.app --port 8765
+python -m chubbyfish.cli decide --text "你好" --personality chubby_calm
+python -m unittest discover -s tests
+```
+
+## 一句话定位
+
+数学模型负责「以什么姿态说」和「记住什么事实」；LLM 负责「具体怎么说」和知识与推理。它不是人类仿真器，而是人格锚 + 记忆索引。
