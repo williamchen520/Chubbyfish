@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Chubbyfish">
+  <rect width="64" height="64" rx="14" fill="#12324a"/>
+  <path d="M12 34c8.5-10.5 21-13.5 29.5-8.2 4.2 2.6 7 6.2 8 8.2-1 2.6-3.8 6.2-8 8.2C33 48 20.5 45 12 34z" fill="#6fd6c4"/>
+  <path d="M47 27l10.5-7-2.2 14 2.2 14L47 41z" fill="#6fd6c4"/>
+  <circle cx="27.5" cy="31" r="2.6" fill="#12324a"/>
+  <path d="M19 42c4.5 2.4 9 3.4 13.5 3.2" stroke="#12324a" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.45"/>
+</svg>

@@ -26,6 +26,8 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(result["scenario"], "user_hostility")
         self.assertEqual(result["route"]["matched"], "hostility")
         self.assertIn(result["behavior"], self.service.config("chubby_calm").behaviors)
+        self.assertIn("【行为姿态】", result["directive"])
+        self.assertTrue(result["behavior_label"])
         self.assertTrue(result["session_id"])
         self.assertEqual(result["turn"], 0)
 

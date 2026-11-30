@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Chubbyfish personality policy",
+    "description": "Decides a behaviour posture before the model writes, then hands it to the model as a translation contract. Requires the local Chubbyfish sidecar.",
+    "detail": "docs/DETAIL.md"
+  }
+}

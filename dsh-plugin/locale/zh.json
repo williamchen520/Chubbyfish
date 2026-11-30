@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Chubbyfish 人格策略",
+    "description": "在模型动笔之前先决定回应姿态，再把姿态作为翻译契约交给模型。需要本地运行 Chubbyfish sidecar。",
+    "detail": "docs/DETAIL.md"
+  }
+}

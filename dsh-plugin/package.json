@@ -1,0 +1,26 @@
+{
+  "name": "dsh-plugin-chubbyfish",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Chubbyfish personality policy tools for DeepSeek Harness: decide a reply posture before the model writes.",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

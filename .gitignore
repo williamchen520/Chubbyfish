@@ -8,6 +8,7 @@ venv/
 # Regenerable / run artifacts
 out/chubby_dataset.npz
 out/*.jsonl
+out/*.db
 
 # OS / editor
 .DS_Store

@@ -59,6 +59,7 @@ chubbyfish/              组件实现
   prompting.py             只允许 LLM「翻译」的实现层契约
 service/                    HTTP sidecar：/decide /explain /personalities /audit
 integrations/               LLM 适配器 + 端到端对话 demo
+dsh-plugin/                 DSH Host 插件（工具模式适配器）
 train/                     数据集生成 + MLP 离线训练
 harness/                   A/B 实验、指标、报告
 tests/                     单元测试
@@ -127,6 +128,20 @@ $env:CHUBBYFISH_LLM_API_KEY  = "sk-..."
 ```
 
 不设环境变量时自动退回离线 `EchoClient`——它只证明链路通，不证明文风；这是有意的。
+
+## DSH 插件（工具模式）
+
+`dsh-plugin/` 是一个 Host 插件，把 sidecar 包装成三个工具：
+
+| 工具 | 用途 |
+|---|---|
+| `chubbyfish_decide` | 每轮回答前决定姿态，返回指令与风格系数 |
+| `chubbyfish_explain` | 解释某场景下各分支 logit 的构成 |
+| `chubbyfish_audit` | 回放本会话最近的决策 |
+
+安装：先 `python -m service.app --port 8765`，再在 DSH 的 **Plugins → Add plugin** 选择 `dsh-plugin/` 目录。
+
+限制：当前是**工具模式**——决策仍发生在模型之外（采样、概率、审计都在 sidecar），但「调用」由模型发起。目标形态是 `agent/pre-step` 重写，让模型完全退出这个环节；该 waterfall 的签名需要对着运行中的 Harness 确认后再落地，`dsh-plugin/index.js` 顶部与 `docs/05` 都记了这一点。
 
 ## 与本次调研任务的对应
 

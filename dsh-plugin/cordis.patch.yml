@@ -1,0 +1,8 @@
+- insert:
+    - id: chubbyfish
+      name: dsh-plugin-chubbyfish
+      config:
+        baseUrl: http://127.0.0.1:8765
+        personality: chubby_calm
+        timeoutMs: 8000
+        failOpen: true

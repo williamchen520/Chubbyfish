@@ -32,6 +32,7 @@ from chubbyfish.audit import AuditLogger
 from chubbyfish.config import Config, ConfigError, contracts_dir, load_config
 from chubbyfish.engine import PersonalityEngine
 from chubbyfish.explain import ExplainUnavailable, explain_table
+from chubbyfish.prompting import render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, StepInput
 
@@ -154,6 +155,10 @@ class ChubbyService:
             "route": result.pop("scenario_meta", {}),
             "config_digest": cfg.digest,
         })
+        result["behavior_label"] = cfg.raw["behaviors"]["definitions"][out.behavior].get("label", out.behavior)
+        result["directive"] = render_directive(
+            out, cfg, str(payload.get("context_summary", ""))
+        )
         return result
 
     # -- explain ---------------------------------------------------------
