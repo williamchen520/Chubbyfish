@@ -1206,6 +1206,20 @@
           "maximum": 1
         }
       }
+    },
+    "uncertainty": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "temperature": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 2
+        }
+      }
     }
   }
 }

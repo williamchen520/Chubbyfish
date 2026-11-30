@@ -13,6 +13,7 @@ from . import prospect
 from . import goal
 from . import salience
 from . import temperature
+from . import uncertainty
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
 from .audit import AuditLogger
@@ -197,6 +198,11 @@ class PersonalityEngine:
         self.goals = goal.infer(
             inp.scenario, inp.context_summary or "", self.goals, goal_cfg
         )
+        uncertainty_info = uncertainty.analyze(
+            self.adaptive.states if self.adaptive is not None else {},
+            self.adaptive.mode if self.adaptive is not None else "normal",
+            cfg.uncertainty_cfg,
+        )
         appraisal = appraise(
             inp.events,
             inp.feedback,
@@ -364,6 +370,7 @@ class PersonalityEngine:
             "appraisal": appraisal.as_dict(),
             "goals": self.goals,
             "goal_bias": goal_bias,
+            "uncertainty": uncertainty_info,
             "sequence": sequence,
             "memory_recalled": len(recalled),
             "memory_admission": admission,
@@ -427,6 +434,7 @@ class PersonalityEngine:
             memories=recalled,
             appraisal=appraisal.as_dict(),
             goals=self.goals,
+            uncertainty=uncertainty_info,
             sequence=sequence,
         )
 

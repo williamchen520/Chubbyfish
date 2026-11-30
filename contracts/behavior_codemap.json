@@ -964,5 +964,9 @@
     "enabled": false,
     "gain": 0.35,
     "smoothing": 0.6
+  },
+  "uncertainty": {
+    "enabled": true,
+    "temperature": 0.25
   }
 }

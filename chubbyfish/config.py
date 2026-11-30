@@ -174,6 +174,10 @@ class Config:
         return self.raw.get("goals", {"enabled": False, "gain": 0.35, "smoothing": 0.6})
 
     @property
+    def uncertainty_cfg(self) -> Dict[str, Any]:
+        return self.raw.get("uncertainty", {"enabled": True, "temperature": 0.25})
+
+    @property
     def memory_cfg(self) -> Dict[str, Any]:
         return self.raw.get("memory", {"activation": {"enabled": False}})
 

@@ -103,6 +103,7 @@ class StepOutput:
     memories: List[Dict[str, Any]] = field(default_factory=list)
     appraisal: Dict[str, Any] = field(default_factory=dict)
     goals: Dict[str, float] = field(default_factory=dict)
+    uncertainty: Dict[str, Any] = field(default_factory=dict)
     sequence: List[str] = field(default_factory=list)
     eliminated_by: Dict[str, Dict[str, str]] = field(default_factory=dict)
     elimination_steps: List[Dict[str, Any]] = field(default_factory=list)
@@ -137,6 +138,7 @@ class StepOutput:
             "memories": list(self.memories),
             "appraisal": dict(self.appraisal),
             "goals": dict(self.goals),
+            "uncertainty": dict(self.uncertainty),
             "sequence": list(self.sequence),
         }
 
