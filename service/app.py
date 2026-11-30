@@ -421,9 +421,19 @@ def main() -> int:
     ap.add_argument("--contracts", default=None)
     ap.add_argument("--db", default="out/sessions.db")
     ap.add_argument("--audit", default="out/audit.jsonl")
+    ap.add_argument("--rate-limit", type=int, default=60,
+                    help="max decide calls per session per minute (0 disables)")
+    ap.add_argument("--global-rate-limit", type=int, default=600,
+                    help="max decide calls per minute across sessions (0 disables)")
     args = ap.parse_args()
 
-    service = ChubbyService(contracts=args.contracts, db_path=args.db, audit_path=args.audit)
+    service = ChubbyService(
+        contracts=args.contracts,
+        db_path=args.db,
+        audit_path=args.audit,
+        rate_limit_per_minute=args.rate_limit,
+        global_per_minute=args.global_rate_limit,
+    )
     server = make_server(service, args.host, args.port)
     print(f"Chubbyfish {__version__} listening on http://{args.host}:{args.port}")
     try:
