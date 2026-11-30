@@ -34,3 +34,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 ## 一句话定位
 
 数学模型负责「以什么姿态说」和「记住什么事实」；LLM 负责「具体怎么说」和知识与推理。它不是人类仿真器，而是人格锚 + 记忆索引。
+
+## 延伸阅读
+
+- [别人的算法与借鉴](related_work.md)：CharacterGLM / RoleLLM / InCharacter / CharacterEval / DPC / Personality Sliders / Generative Agents 的代码级拆解，以及借/不借清单。
