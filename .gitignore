@@ -8,6 +8,7 @@ venv/
 # Regenerable / run artifacts
 out/chubby_dataset.npz
 out/persona_logs_48.csv
+out/adaptive_sessions.npz
 out/*.jsonl
 out/*.db
 
