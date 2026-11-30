@@ -8,11 +8,22 @@ than "vibe-checked".
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
+
+ZERO_HASH = "0" * 64
+
+
+def _canonical(payload: Dict[str, Any]) -> str:
+    return json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+
+def _digest(payload: Dict[str, Any]) -> str:
+    return hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()
 
 
 class AuditLogger:
@@ -35,10 +46,22 @@ class AuditLogger:
         self.personality_id = personality_id
         self.enabled = enabled
         self._fh = None
+        self._last_hash = ZERO_HASH
         if enabled:
             self.path.parent.mkdir(parents=True, exist_ok=True)
+            self._last_hash = self._read_last_hash()
             self._rotate_if_needed()
             self._fh = self.path.open("a", encoding="utf-8")
+
+    def _read_last_hash(self) -> str:
+        for candidate in (self.path, self.path.with_name(self.path.name + ".1")):
+            try:
+                rows = self.tail(candidate, 1)
+            except OSError:
+                continue
+            if rows and rows[-1].get("hash"):
+                return str(rows[-1]["hash"])
+        return ZERO_HASH
 
     def _rotate_if_needed(self) -> None:
         try:
@@ -66,6 +89,9 @@ class AuditLogger:
             "personality_id": self.personality_id,
             **record,
         }
+        payload["prev_hash"] = self._last_hash
+        payload["hash"] = _digest(payload)
+        self._last_hash = payload["hash"]
         self._fh.write(json.dumps(payload, ensure_ascii=False) + "\n")
         self._fh.flush()
 
@@ -145,6 +171,37 @@ class AuditLogger:
                         break
         rows.reverse()
         return rows
+
+    @staticmethod
+    def verify_chain(path: str | Path) -> Dict[str, Any]:
+        """Verify the hash chain; legacy rows without `hash` are counted but skipped."""
+        rows = AuditLogger.read(path)
+        previous: Optional[str] = None
+        hashed = 0
+        legacy = 0
+        broken_at: Optional[int] = None
+        reason = ""
+        for index, row in enumerate(rows):
+            if not row.get("hash"):
+                legacy += 1
+                continue
+            body = {k: v for k, v in row.items() if k != "hash"}
+            if _digest(body) != row["hash"]:
+                broken_at, reason = index, "digest mismatch"
+                break
+            if previous is not None and row.get("prev_hash") != previous:
+                broken_at, reason = index, "prev_hash mismatch"
+                break
+            previous = row["hash"]
+            hashed += 1
+        return {
+            "ok": broken_at is None,
+            "records": len(rows),
+            "hashed": hashed,
+            "legacy": legacy,
+            "broken_at": broken_at,
+            "reason": reason,
+        }
 
     @staticmethod
     def prune(path: str | Path, days: int) -> int:
