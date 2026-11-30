@@ -68,6 +68,8 @@ P(a) = softmax(V_a / τ)
 
 - `StepOutput.as_dict()` 与审计记录同时输出 `utilities`，与 `logits` 同值；
 - `/v1/explain` 的每个分支增加 `utility`，并返回 `utility_gap`、`top`、`top_terms`；
+- `/v1/explain` 同时返回 `last_decision`（该会话最后一次实际采样、utilities、gap）和 `decomposition` 说明；
+  线性分解不含 adaptive/appraisal 偏置，所以 `top` 可能与实际 `sampled` 不同，`last_decision` 是实际值；
 - 公式：`logits = log v`，`P(a)=softmax(logits/τ)`；
 
 ### 3.2 选择集：硬掩码 = EBA 的退化版

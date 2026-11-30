@@ -56,6 +56,8 @@ class ServiceTest(unittest.TestCase):
                 float(branch["logit"]),
                 places=4,
             )
+        self.assertIn("decomposition", explanation)
+        self.assertEqual(explanation["last_decision"]["sampled"], first["behavior"])
 
     def test_mlp_backend_runs_through_service(self):
         result = self.service.decide({"personality": "chubby_calm", "text": "谢谢你", "backend": "mlp"})

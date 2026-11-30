@@ -357,6 +357,24 @@ class ChubbyService:
         )
         explanation["route"] = route_meta
         explanation["personality"] = personality
+        explanation["decomposition"] = "base + trait + affect + context; adaptive/appraisal bias is not included"
+        if session_id:
+            last = AuditLogger.tail_matching(
+                self.audit_path, 1, lambda row: row.get("run_id") == str(session_id)
+            )
+            if last:
+                row = last[-1]
+                actual = row.get("utilities") or row.get("logits") or {}
+                ordered = sorted(actual.items(), key=lambda item: item[1], reverse=True)
+                explanation["last_decision"] = {
+                    "turn": row.get("turn"),
+                    "scenario": row.get("scenario"),
+                    "sampled": row.get("sampled"),
+                    "utilities": actual,
+                    "utility_gap": (
+                        round(ordered[0][1] - ordered[1][1], 6) if len(ordered) > 1 else 0.0
+                    ),
+                }
         return explanation
 
     # -- audit / reset ---------------------------------------------------
