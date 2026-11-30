@@ -47,21 +47,23 @@ P(recall_i) = sigmoid( (A_i - τ) / scale )
 - 下一次 `B_i` 因多了一个较新的 `age` 而升高；
 - 同一轮重复召回会重复追加，生产上由请求粒度控制。
 
-## 5. 扩散激活
+## 5. 扩散激活（支持多跳）
 
-一条线索命中的种子记忆，会把激活临时传给与它共享词面/行为的邻近记忆：
+一条线索命中的种子记忆，会把激活临时传给与它共享词面/行为的邻近记忆；可以继续传一跳：
 
 ```
 edge = Jaccard(tokens) * (1 / (1 + turn_gap / time_window))
-boost = gain * max(0, seed_activation) * edge
-A_neighbor' = A_neighbor + boost
+a_{h+1}(v) = max_u [ a_h(u) * gain * hop_decay * edge(u,v) / sqrt(deg(u)) ]
 ```
 
-- 只在种子激活 `> 0` 时扩散；
-- 只扩散一跳，最多 `max_neighbors` 条；
+- 只从种子激活 `> 0` 出发；
+- `max_hops` 默认 2，`beam` 默认 8；
+- 扇出按 `sqrt(deg)` 归一化，避免 hub 词把所有记忆拉进来；
+- `min_edge` 过滤弱边，`min_activation` 低于阈值停止传播；
+- 访问集合防环；
 - 邻近记忆即使对原查询 `relevance=0` 也可以被拉起；
-- 扩散是临时的，不写入 `access_turns`；只有最终真的被召回才强化；
-- 审计里 `spread_from` 记录是哪条种子的 turn。
+- 扩散是临时的，不写入 `access_turns`；只有最终被召回才强化；
+- 审计记录 `spread_from`、`spread_hops`、`spread_path`（逐跳 from/to/edge）。
 
 配置：
 
@@ -72,7 +74,11 @@ A_neighbor' = A_neighbor + boost
   "max_neighbors": 5,
   "min_edge": 0.1,
   "time_window": 20,
-  "same_behavior_bonus": 0.1
+  "same_behavior_bonus": 0.1,
+  "max_hops": 2,
+  "hop_decay": 0.5,
+  "beam": 8,
+  "min_activation": 0.05
 }
 ```
 
@@ -138,7 +144,11 @@ schtasks /Create /SC DAILY /ST 03:00 /TN ChubbyfishConsolidation `
     "max_neighbors": 5,
     "min_edge": 0.1,
     "time_window": 20,
-    "same_behavior_bonus": 0.1
+    "same_behavior_bonus": 0.1,
+    "max_hops": 2,
+    "hop_decay": 0.5,
+    "beam": 8,
+    "min_activation": 0.05
   },
   "consolidation": {
     "enabled": true,

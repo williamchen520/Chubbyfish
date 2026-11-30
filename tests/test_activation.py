@@ -91,6 +91,40 @@ class ActivatedMemoryTest(unittest.TestCase):
             recalled = memory.recall_activated("s1", "资料", 2, activation_cfg=cfg, rng=random.Random(3))
             self.assertNotIn("那个网站是上次的", [row["text"] for row in recalled])
 
+    def test_two_hop_path_is_audited(self):
+        cfg = dict(CFG)
+        cfg["spread"] = {
+            "enabled": True, "gain": 5.0, "max_neighbors": 8,
+            "min_edge": 0.05, "time_window": 20, "max_hops": 2,
+            "hop_decay": 1.0, "beam": 8, "min_activation": 0.0,
+        }
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl")
+            memory.add("s1", 3, "资料网站很好用", "probe")
+            memory.add("s1", 2, "那个网站是上次的", "probe")
+            memory.add("s1", 1, "上次那个网页有记录", "probe")
+            recalled = memory.recall_activated("s1", "资料", 3, activation_cfg=cfg, rng=random.Random(5))
+            texts = [row["text"] for row in recalled]
+            self.assertIn("上次那个网页有记录", texts)
+            third = next(row for row in recalled if row["text"] == "上次那个网页有记录")
+            self.assertEqual(third["spread_hops"], 2)
+            self.assertEqual(len(third["spread_path"]), 2)
+
+    def test_one_hop_does_not_reach_two_hops(self):
+        cfg = dict(CFG)
+        cfg["spread"] = {
+            "enabled": True, "gain": 5.0, "max_neighbors": 8,
+            "min_edge": 0.05, "time_window": 20, "max_hops": 1,
+            "hop_decay": 1.0, "beam": 8, "min_activation": 0.0,
+        }
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl")
+            memory.add("s1", 3, "资料网站很好用", "probe")
+            memory.add("s1", 2, "那个网站是上次的", "probe")
+            memory.add("s1", 1, "上次那个网页有记录", "probe")
+            recalled = memory.recall_activated("s1", "资料", 3, activation_cfg=cfg, rng=random.Random(5))
+            self.assertNotIn("上次那个网页有记录", [row["text"] for row in recalled])
+
 
 if __name__ == "__main__":
     unittest.main()

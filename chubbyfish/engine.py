@@ -393,6 +393,8 @@ class PersonalityEngine:
                     "activation": row.get("activation"),
                     "level": row.get("activation_level"),
                     "spread_from": row.get("spread_from"),
+                    "spread_hops": row.get("spread_hops", 0),
+                    "spread_path": row.get("spread_path", []),
                 }
                 for row in recalled
             ],

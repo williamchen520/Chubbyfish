@@ -52,7 +52,7 @@ def edge_weight(
     if not a or not b:
         return 0.0
     overlap = len(a & b) / len(a | b)
-    if same_behavior:
+    if same_behavior and overlap > 0:
         overlap = max(overlap, float(cfg.get("same_behavior_bonus", 0.1)))
     window = max(1.0, float(cfg.get("time_window", 20)))
     temporal = 1.0 / (1.0 + max(0, int(turn_gap)) / window)
