@@ -1,15 +1,14 @@
 """Generate cross-persona behaviour logs for the statistical model.
 
-20 personas x 300 turns, sampled from the table policy with the shipped
-codemap.  The point is to get *between-person* trait variation, which is the
-only thing that identifies the trait->act weights W.
+    python research/stat_model/generate_personas.py --personas 48 --turns 300
 
-Run: python research/stat_model/generate_personas.py
-Outputs: out/persona_logs.csv, out/persona_logs_summary.json
+Samples from the shipped table policy; between-person trait variation is the
+only thing that identifies the trait->act weights W.
 """
 
 from __future__ import annotations
 
+import argparse
 import copy
 import csv
 import hashlib
@@ -26,10 +25,6 @@ if str(ROOT) not in sys.path:
 from chubbyfish.config import Config, contracts_dir, derive_traits_from_ocean, load_config
 from chubbyfish.engine import PersonalityEngine
 from chubbyfish.types import TRAITS, EmotionEvent, StepInput
-
-N_PERSONAS = 20
-TURNS = 300
-SEED = 20261130
 
 SCENARIO_WEIGHTS = {
     "casual_chat": 0.24,
@@ -51,8 +46,7 @@ EVENT_FOR_SCENARIO = {
 
 def make_config(base: Config, pid: str, ocean: dict) -> tuple[Config, dict]:
     raw = copy.deepcopy(base.raw)
-    mapping = raw["ocean_to_cf5"]
-    traits = derive_traits_from_ocean(ocean, mapping)
+    traits = derive_traits_from_ocean(ocean, raw["ocean_to_cf5"])
     bounds = {
         name: [max(0.02, round(value - 0.12, 3)), min(0.98, round(value + 0.12, 3))]
         for name, value in traits.items()
@@ -72,19 +66,22 @@ def make_config(base: Config, pid: str, ocean: dict) -> tuple[Config, dict]:
 
 
 def main() -> int:
-    rng = np.random.default_rng(SEED)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--personas", type=int, default=20)
+    ap.add_argument("--turns", type=int, default=300)
+    ap.add_argument("--seed", type=int, default=20261130)
+    ap.add_argument("--out", default="out/persona_logs.csv")
+    args = ap.parse_args()
+
+    rng = np.random.default_rng(args.seed)
     base = load_config(contracts_dir() / "personalities" / "chubby_calm.json")
     behaviors = list(base.behaviors)
     scenarios = list(SCENARIO_WEIGHTS)
     weights = np.array([SCENARIO_WEIGHTS[s] for s in scenarios], dtype=float)
     weights /= weights.sum()
 
-    out = Path("out")
-    out.mkdir(exist_ok=True)
-    rows = []
-    summary = []
-
-    for p in range(N_PERSONAS):
+    rows, summary = [], []
+    for p in range(args.personas):
         pid = f"p{p + 1:02d}"
         ocean = {k: float(rng.uniform(0.05, 0.95)) for k in
                  ("openness", "conscientiousness", "extraversion", "agreeableness", "neuroticism")}
@@ -92,22 +89,15 @@ def main() -> int:
         engine = PersonalityEngine(cfg, seed=int(rng.integers(0, 10**6)), audit=False)
         counts = {b: 0 for b in behaviors}
 
-        for turn in range(TURNS):
+        for turn in range(args.turns):
             scenario = str(rng.choice(scenarios, p=weights))
-            tool = True
-            if scenario in ("task_request", "ambiguous_request"):
-                tool = bool(rng.random() < 0.85)
+            tool = bool(rng.random() < 0.85) if scenario in ("task_request", "ambiguous_request") else True
             event_name = EVENT_FOR_SCENARIO.get(scenario)
             events = []
             if event_name and rng.random() < 0.7:
                 events.append(EmotionEvent(event_name, float(rng.uniform(0.5, 1.2))))
 
-            result = engine.step(StepInput(
-                scenario=scenario,
-                turn=turn,
-                events=events,
-                tool_available=tool,
-            ))
+            result = engine.step(StepInput(scenario=scenario, turn=turn, events=events, tool_available=tool))
             counts[result.behavior] += 1
             rows.append({
                 "persona": pid,
@@ -130,14 +120,16 @@ def main() -> int:
         })
         engine.close()
 
-    path = out / "persona_logs.csv"
+    path = Path(args.out)
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
         writer.writeheader()
         writer.writerows(rows)
 
-    (out / "persona_logs_summary.json").write_text(
-        json.dumps({"n_personas": N_PERSONAS, "turns": TURNS, "seed": SEED,
+    summary_path = path.with_name(path.stem + "_summary.json")
+    summary_path.write_text(
+        json.dumps({"n_personas": args.personas, "turns": args.turns, "seed": args.seed,
                     "scenarios": SCENARIO_WEIGHTS, "personas": summary},
                    ensure_ascii=False, indent=2),
         encoding="utf-8",
@@ -146,8 +138,8 @@ def main() -> int:
     trait_matrix = np.array([[s["traits"][t] for t in TRAITS] for s in summary])
     print(json.dumps({
         "rows": len(rows),
-        "personas": N_PERSONAS,
-        "turns": TURNS,
+        "personas": args.personas,
+        "turns": args.turns,
         "csv": str(path),
         "trait_range": {t: [round(float(trait_matrix[:, i].min()), 3),
                             round(float(trait_matrix[:, i].max()), 3)]

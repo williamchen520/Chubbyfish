@@ -11,6 +11,7 @@ Run after generate_personas.py:
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import sys
@@ -104,10 +105,15 @@ def fit_persona_traits(traits, pidx, sidx, acts, beta, W_trait, V, n_personas, s
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--logs", default="out/persona_logs.csv")
+    ap.add_argument("--out", default="out/persona_estimate.json")
+    args = ap.parse_args()
+
     cfg = load_config(contracts_dir() / "personalities" / "chubby_calm.json")
     affect_names = list(cfg.modulation["affect_features"])
     X, pidx, sidx, acts, personas, scenarios, behaviors, traits = load_logs(
-        Path("out/persona_logs.csv"), affect_names
+        Path(args.logs), affect_names
     )
     gain = float(cfg.modulation.get("trait_gain", 1.0))
     W_truth = np.array([[cfg.modulation["trait_matrix"][t].get(b, 0.0) for b in behaviors]
@@ -140,6 +146,11 @@ def main() -> int:
     )
     theta_corr2 = float(np.corrcoef(theta_hat2.ravel(), true_persona.ravel())[0, 1])
 
+    per_trait = {
+        name: round(float(np.corrcoef(W_hat[i], W_truth[i])[0, 1]), 3)
+        for i, name in enumerate(TRAITS)
+    }
+
     result = {
         "rows": int(n),
         "personas": len(personas),
@@ -150,6 +161,7 @@ def main() -> int:
             "holdout_accuracy_fit": round(acc_hat, 4),
             "holdout_accuracy_truth": round(acc_true, 4),
             "chance": round(1 / len(behaviors), 4),
+            "per_trait_W_corr": per_trait,
         },
         "audit_mode": {
             "theta_corr_truth_W": round(theta_corr, 4),
@@ -157,8 +169,9 @@ def main() -> int:
             "theta_corr_estimated_W": round(theta_corr2, 4),
         },
     }
-    Path("out").mkdir(exist_ok=True)
-    Path("out/persona_estimate.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
