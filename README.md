@@ -72,6 +72,32 @@ python scripts/check.py
 
 CI 在 `.github/workflows/ci.yml`，与本地脚本同一组检查，不安装第三方依赖。
 
+## 架构
+
+![Chubbyfish 架构](docs/assets/architecture.png)
+
+### 路由与决策流
+
+![路由与决策流](docs/assets/routing.png)
+
+### 代码量（tracked）
+
+| 区域 | 文件 | 行数 |
+|---|---:|---:|
+| 核心运行时（`chubbyfish/` + `service/`） | 29 | 4,789 |
+| 桌宠/LLM 接入（`integrations/`） | 11 | 873 |
+| DSH 插件（`dsh-plugin/`） | 9 | 457 |
+| 测试（`tests/`） | 27 | 2,317 |
+| 研究脚本（`research/`） | 28 | 3,457 |
+| 工具脚本（`scripts/`） | 8 | 605 |
+| 合约（`contracts/`） | 8 | 2,578 |
+| 文档（`docs/`） | 30 | 3,890 |
+| **合计** | **216** | **约 1.9 万行** |
+
+测试：174 个 Python + 4 个 Node。
+
+图由 [`scripts/make_diagrams.py`](scripts/make_diagrams.py) 生成（Pillow）。
+
 ## 目录
 
 ```
