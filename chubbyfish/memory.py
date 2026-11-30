@@ -18,6 +18,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from .redact import redact_text
+
 
 def _tokens(text: str) -> List[str]:
     text = (text or "").strip()
@@ -107,6 +109,7 @@ class PersonalityMemory:
             tags: Optional[List[str]] = None) -> None:
         if not text:
             return
+        text = redact_text(text)
         row = {"session_id": session_id, "turn": turn, "text": text,
                "behavior": behavior, "tags": tags or [],
                "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}

@@ -16,6 +16,7 @@ from .backends import PolicyBackend
 from .backends.table import TablePolicy
 from .config import Config, load_config
 from .memory import PersonalityMemory, is_memorable
+from .redact import redact_text
 from .router import ScenarioRouter
 from .traits import TraitModel
 from .types import BEHAVIORS, TRAITS, EmotionEvent, PolicyFeatures, StepInput, StepOutput
@@ -250,7 +251,7 @@ class PersonalityEngine:
             "scenario": inp.scenario,
             "scenario_label": scenario_spec.get("label", inp.scenario),
             "scenario_meta": inp.scenario_meta or {},
-            "context_summary": inp.context_summary if cfg.audit_cfg.get("include_context_summary", True) else "",
+            "context_summary": redact_text(inp.context_summary) if cfg.audit_cfg.get("include_context_summary", True) else "",
             "events": [{"type": e.type, "intensity": e.intensity} for e in inp.events],
             "feedback": dict(inp.feedback or {}),
             "tool_available": inp.tool_available,
