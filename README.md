@@ -40,6 +40,28 @@ $py = "C:\Users\kokomi\.dsh\dsh-runtimes\dsh-next-primary-runtime\dependencies\p
 
 只依赖 Python 标准库 + `numpy`（仅路线 B 需要）。不需要 torch，不需要联网。
 
+## 发布
+
+版本号在三个地方必须一致（`v0.14.0` 对应 `0.14.0`）：
+
+```
+chubbyfish/__init__.py   __version__
+pyproject.toml           project.version
+git tag                  v<version>
+```
+
+推送 tag 触发 `.github/workflows/release.yml`：
+
+1. `scripts/release_check.py` 校验版本；
+2. `python -m build --sdist` 生成源码包（`MANIFEST.in` 带 contracts/service/docs）；
+3. `npm pack ./dsh-plugin` 生成 `dsh-plugin-chubbyfish-*.tgz`；
+4. `gh release create` 把两个产物挂到 GitHub Release。
+
+```powershell
+git tag v0.14.0
+git push origin v0.14.0
+```
+
 ## 开发与检查
 
 ```powershell

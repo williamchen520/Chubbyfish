@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chubbyfish"
+version = "0.14.0"
+description = "Auditable personality policy component: posture, state, memory anchor for LLMs"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "williamchen520" }]
+dependencies = []
+
+[project.optional-dependencies]
+mlp = ["numpy>=1.24"]
+
+[project.scripts]
+chubbyfish = "chubbyfish.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["chubbyfish*"]
