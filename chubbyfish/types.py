@@ -106,6 +106,7 @@ class StepOutput:
     eliminated_by: Dict[str, Dict[str, str]] = field(default_factory=dict)
     elimination_steps: List[Dict[str, Any]] = field(default_factory=list)
     temperature: float = 1.0
+    temperature_suggested: Optional[float] = None
 
     def as_dict(self) -> Dict[str, Any]:
         return {
@@ -123,6 +124,7 @@ class StepOutput:
             "scenario": self.scenario,
             "policy": self.policy,
             "temperature": self.temperature,
+            "temperature_suggested": self.temperature_suggested,
             "audit_id": self.audit_id,
             "timestamp": self.timestamp,
             "turn": self.turn,

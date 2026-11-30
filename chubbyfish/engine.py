@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from . import sampler
 from . import prospect
+from . import temperature
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
 from .audit import AuditLogger
@@ -263,6 +264,11 @@ class PersonalityEngine:
         order = cfg.behaviors
         sampling = cfg.sampling
         sampling_temperature = float(sampling.get("temperature", 1.0))
+        temperature_suggested = temperature.suggest_temperature(
+            sampling_temperature,
+            self.adaptive.states if self.adaptive is not None else {},
+            cfg,
+        )
         bias = dict(self.adaptive.logit_delta()) if self.adaptive is not None else {}
         if appraisal_bias:
             for name, value in appraisal_bias.items():
@@ -312,6 +318,7 @@ class PersonalityEngine:
             "tool_available": inp.tool_available,
             "policy": self.backend.name,
             "temperature": round(sampling_temperature, 6),
+            "temperature_suggested": round(temperature_suggested, 6),
             "prob_floor": float(sampling.get("prob_floor", 0.0)),
             "traits": traits,
             "affect": self.affect_state.as_dict(),
@@ -360,6 +367,7 @@ class PersonalityEngine:
             scenario=inp.scenario,
             policy=self.backend.name,
             temperature=sampling_temperature,
+            temperature_suggested=temperature_suggested,
             audit_id=audit_id,
             timestamp=record["timestamp"],
             turn=inp.turn,

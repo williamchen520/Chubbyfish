@@ -96,7 +96,8 @@ V'_b = V_b - λ * max(0, r_b - V_b)
 
 - 审计每步记录 `temperature` 与 `prob_floor`；
 - `StepOutput.as_dict()` 返回 `temperature`；
-- 采样仍用配置值，不改决策；后续可让温度随疲劳/安全变化。
+- 观测版已做：`temperature_suggested` 按疲劳/安全/投入计算，**不改变实际采样**；实际温度仍是配置值；
+- 等看过一段 `suggested` 分布，再决定是否接进采样。
 
 ### 3.5 动态：先测序列相关，再谈 DFT（已实现）
 

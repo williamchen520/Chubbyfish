@@ -883,5 +883,13 @@
   "prospect": {
     "enabled": false,
     "loss_aversion": 1.5
+  },
+  "temperature_schedule": {
+    "enabled": true,
+    "fatigue_gain": 0.25,
+    "safety_gain": 0.2,
+    "engagement_gain": 0.1,
+    "min": 0.6,
+    "max": 1.4
   }
 }

@@ -165,6 +165,10 @@ class Config:
     def prospect_cfg(self) -> Dict[str, Any]:
         return self.raw.get("prospect", {"enabled": False, "loss_aversion": 1.5})
 
+    @property
+    def temperature_schedule_cfg(self) -> Dict[str, Any]:
+        return self.raw.get("temperature_schedule", {"enabled": True})
+
     # -- lookups ----------------------------------------------------------
     def scenario(self, name: str) -> Dict[str, Any]:
         try:

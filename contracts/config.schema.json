@@ -908,6 +908,40 @@
           }
         }
       }
+    },
+    "temperature_schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "fatigue_gain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "safety_gain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "engagement_gain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "min": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 2
+        },
+        "max": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 2
+        }
+      }
     }
   }
 }
