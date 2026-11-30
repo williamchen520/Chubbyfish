@@ -979,5 +979,10 @@
       "pull": 0.5,
       "resample_ess": 0.5
     }
+  },
+  "visual": {
+    "enabled": true,
+    "max_queue": 3,
+    "duration_scale": 1.0
   }
 }

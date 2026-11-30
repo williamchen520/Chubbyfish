@@ -15,6 +15,7 @@ from . import particles
 from . import salience
 from . import temperature
 from . import uncertainty
+from . import visual
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
 from .audit import AuditLogger
@@ -312,6 +313,15 @@ class PersonalityEngine:
             if appraisal_cfg.get("enabled") and appraisal_cfg.get("sequence_enabled", True)
             else [behavior]
         )
+        visual_intent = visual.build(
+            behavior,
+            sequence,
+            self.affect_state.as_dict(),
+            self.adaptive.states if self.adaptive is not None else {},
+            self.adaptive.mode if self.adaptive is not None else "normal",
+            appraisal.as_dict(),
+            cfg.visual_cfg,
+        )
 
         style = self.affect_model.style_modifiers(self.affect_state)
 
@@ -424,6 +434,7 @@ class PersonalityEngine:
             "uncertainty": uncertainty_info,
             "soft_mix": soft_mix,
             "sequence": sequence,
+            "visual": visual_intent,
             "memory_recalled": len(recalled),
             "memory_admission": admission,
             "memory_activation": [
@@ -489,6 +500,7 @@ class PersonalityEngine:
             uncertainty=uncertainty_info,
             soft_mix=soft_mix,
             sequence=sequence,
+            visual=visual_intent,
         )
 
     @staticmethod

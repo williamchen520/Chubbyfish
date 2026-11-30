@@ -125,12 +125,18 @@ def architecture():
         "ACT-R 激活 + access_turns",
         "Fernet 加密；密钥 0600",
     ], fill=MEMORY)
+    box(draw, 1290, 965, 450, 125, "Live2D · visual intent", [
+        "expression / motion / gaze / queue",
+        "只读 StepOutput.visual；fail-open",
+        "前端白名单映射，未知回 neutral",
+    ], fill=LLM)
 
     arrow(draw, (1180, 245), (1290, 245), "directive", color="#ca8a04", label_pos=(1188, 215))
     arrow(draw, (1180, 380), (1290, 380), "config", color="#c2410c", label_pos=(1190, 345))
     arrow(draw, (1180, 520), (1290, 520), "state", color="#c2410c", label_pos=(1190, 485))
     arrow(draw, (1180, 660), (1290, 660), "audit", color="#b91c1c", label_pos=(1190, 625))
     arrow(draw, (1180, 800), (1290, 800), "memory", color="#7e22ce", label_pos=(1188, 765))
+    arrow(draw, (1180, 1080), (1290, 1025), "visual", color="#ca8a04", label_pos=(1188, 1045))
 
     draw.text((60, 1285), "失败开放：sidecar 不可用时主对话继续；127.0.0.1 绑定；人格与记忆两条回路解耦。", font=font(20), fill=MUTED)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -210,9 +216,10 @@ def routing():
     ], fill=MEMORY, title_size=22, body_size=17)
     arrow(draw, (270, 970), (270, 1010), "memories", color="#7e22ce", label_pos=(285, 975))
 
-    box(draw, 60, 1010, 420, 130, "Anchor / Directive", [
+    box(draw, 60, 1010, 420, 150, "Anchor / Directive", [
         "人格锚 + 状态锚 + 记忆锚",
         "两段式写入 directive",
+        "visual：expression / motion / queue",
     ], fill=WHITE, title_size=22, body_size=17)
     arrow(draw, (480, 1070), (620, 1145), "directive", color="#7e22ce", label_pos=(520, 1035))
 
