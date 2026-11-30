@@ -19,6 +19,7 @@ configs/llm.local.json
 /dsh-whale-girl-live2d/
 /dsh-chatting-pet/
 /dsh-dafeiyu/
+/dsh-pet-live2-d/
 
 # OS / editor
 .DS_Store

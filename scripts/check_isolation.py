@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-BLOCKED_DIRS = ("dsh-whale-girl-live2d", "dsh-chatting-pet", "dsh-dafeiyu")
+BLOCKED_DIRS = ("dsh-whale-girl-live2d", "dsh-chatting-pet", "dsh-dafeiyu", "dsh-pet-live2-d")
 
 
 def check() -> list[str]:
