@@ -77,7 +77,8 @@ P(a) = softmax(V_a / τ)
 - 审计记录 `eliminated_by`：每个被淘汰分支对应 `{aspect, reason}`；
 - 审计记录 `elimination_steps`：按 aspect 顺序列出淘汰步骤，顺序是 **tool → safety → scenario**；
 - `/v1/explain` 的 `last_decision` 会带回这两项；
-- `masking.safety` 与 `masking.scenario` 已实现但默认关闭；可分别配置 `forbidden` 列表与 `scenario -> forbidden` 映射。
+- `masking.safety` 与 `masking.scenario` 已实现但默认关闭；可分别配置 `forbidden` 列表与 `scenario -> forbidden` 映射；
+- 现有日志里 `user_hostility` 的 `banter` 只占 2.2%，所以没有开启 safety 禁 `banter`；等更多样本再定。
 
 ### 3.3 参照点：只借前景理论的一小块（已实现）
 

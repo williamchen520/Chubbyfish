@@ -1,0 +1,81 @@
+{
+  "ambiguous_request": {
+    "total": 10,
+    "counts": {
+      "soothe": 2,
+      "probe": 2,
+      "banter": 2,
+      "handoff": 2,
+      "tool_report": 1,
+      "deliberate": 1
+    }
+  },
+  "casual_chat": {
+    "total": 67,
+    "counts": {
+      "soothe": 3,
+      "banter": 44,
+      "deliberate": 6,
+      "terse": 2,
+      "set_boundary": 5,
+      "tool_report": 2,
+      "probe": 4,
+      "handoff": 1
+    }
+  },
+  "closing": {
+    "total": 6,
+    "counts": {
+      "soothe": 4,
+      "banter": 1,
+      "tool_report": 1
+    }
+  },
+  "task_request": {
+    "total": 6,
+    "counts": {
+      "deliberate": 4,
+      "tool_report": 1,
+      "probe": 1
+    }
+  },
+  "tool_result": {
+    "total": 4,
+    "counts": {
+      "deliberate": 1,
+      "tool_report": 3
+    }
+  },
+  "user_distress": {
+    "total": 13,
+    "counts": {
+      "soothe": 6,
+      "deliberate": 1,
+      "probe": 4,
+      "handoff": 1,
+      "banter": 1
+    }
+  },
+  "user_hostility": {
+    "total": 46,
+    "counts": {
+      "set_boundary": 22,
+      "soothe": 7,
+      "handoff": 8,
+      "deliberate": 4,
+      "terse": 3,
+      "probe": 1,
+      "banter": 1
+    }
+  },
+  "user_praise": {
+    "total": 11,
+    "counts": {
+      "banter": 4,
+      "soothe": 1,
+      "tool_report": 2,
+      "deliberate": 2,
+      "terse": 2
+    }
+  }
+}
