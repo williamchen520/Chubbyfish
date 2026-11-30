@@ -11,6 +11,7 @@ Endpoints (all JSON, bind 127.0.0.1 by default):
     POST /v1/explain     same inputs as /decide; exact decomposition (table only)
     GET  /v1/audit?run_id=<session>&limit=50
     POST /v1/reset       {"session_id"}
+    POST /v1/rotate      {"grace_hours"?} -> new bearer token; old token stays valid during grace
 
 Per-turn cost: one JSON read/write to SQLite plus a 26-dim forward pass.
 The service is intentionally dependency-free (stdlib http.server).
@@ -30,6 +31,7 @@ import threading
 import time
 import uuid
 from collections import deque
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -53,6 +55,56 @@ DEFAULT_TOKEN_PATH = Path.home() / ".dsh" / "chubbyfish" / "sidecar.token"
 _PERSONALITY_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
+def _write_secret(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(text, encoding="utf-8")
+    try:
+        os.chmod(temporary, 0o600)
+    except OSError:
+        pass
+    os.replace(temporary, path)
+
+
+def _token_state_path(path: Path) -> Path:
+    return path.with_name(path.name + ".previous.json")
+
+
+def _read_token_state(path: Path) -> Dict[str, Any]:
+    try:
+        data = json.loads(_token_state_path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _load_previous(path: Path) -> List[Dict[str, str]]:
+    state = _read_token_state(path)
+    now = datetime.now(timezone.utc)
+    active = []
+    for item in state.get("previous", []):
+        if not isinstance(item, dict):
+            continue
+        token = str(item.get("token", ""))
+        expires = str(item.get("expires_at", ""))
+        try:
+            when = datetime.fromisoformat(expires)
+        except ValueError:
+            continue
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)
+        if token and when > now:
+            active.append({"token": token, "expires_at": expires})
+    return active
+
+
+def _save_token_state(path: Path, primary: str, previous: List[Dict[str, str]]) -> None:
+    _write_secret(_token_state_path(path), json.dumps({
+        "primary": primary,
+        "previous": previous,
+    }, ensure_ascii=False, indent=2) + "\n")
+
+
 def _load_or_create_token(explicit: Optional[str], path: Path) -> str:
     if explicit is not None:
         return str(explicit)
@@ -64,13 +116,13 @@ def _load_or_create_token(explicit: Optional[str], path: Path) -> str:
             token = path.read_text(encoding="utf-8").strip()
             if token:
                 return token
+        state = _read_token_state(path)
+        if state.get("primary"):
+            token = str(state["primary"])
+            _write_secret(path, token)
+            return token
         token = secrets.token_urlsafe(24)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(token, encoding="utf-8")
-        try:
-            os.chmod(path, 0o600)
-        except OSError:
-            pass
+        _write_secret(path, token)
         return token
     except OSError:
         sys.stderr.write(
@@ -162,6 +214,8 @@ class ChubbyService:
         self._rate_lock = threading.Lock()
         self.token_path = Path(token_path) if token_path else DEFAULT_TOKEN_PATH
         self.auth_token = _load_or_create_token(auth_token, self.token_path)
+        self._previous_tokens = _load_previous(self.token_path)
+        self._token_lock = threading.Lock()
         if retention_days > 0:
             self.memory.prune(retention_days)
             AuditLogger.prune(self.audit_path, retention_days)
@@ -178,6 +232,51 @@ class ChubbyService:
                 raise ServiceError(f"unknown personality {personality_id!r}", 404)
             self._configs[personality_id] = load_config(path, self.contracts / "behavior_codemap.json")
         return self._configs[personality_id]
+
+    def authorized(self, token: str) -> bool:
+        if not self.auth_token:
+            return True
+        if hmac.compare_digest(token, self.auth_token):
+            return True
+        now = datetime.now(timezone.utc)
+        with self._token_lock:
+            active = []
+            for item in self._previous_tokens:
+                try:
+                    when = datetime.fromisoformat(item["expires_at"])
+                except (KeyError, ValueError):
+                    continue
+                if when.tzinfo is None:
+                    when = when.replace(tzinfo=timezone.utc)
+                if when > now:
+                    active.append(item)
+                    if hmac.compare_digest(token, item.get("token", "")):
+                        return True
+            self._previous_tokens = active
+        return False
+
+    def rotate_token(self, grace_hours: float = 24.0) -> Dict[str, Any]:
+        if not self.auth_token:
+            raise ServiceError("auth is disabled", 409)
+        grace = max(0.0, min(168.0, float(grace_hours)))
+        with self._token_lock:
+            new_token = secrets.token_urlsafe(24)
+            expires = datetime.now(timezone.utc) + timedelta(hours=grace)
+            previous = [{"token": self.auth_token, "expires_at": expires.isoformat()}]
+            previous.extend(self._previous_tokens)
+            try:
+                _write_secret(self.token_path, new_token)
+                _save_token_state(self.token_path, new_token, previous)
+            except OSError as exc:
+                raise ServiceError(f"could not persist rotated token: {exc}", 500) from exc
+            self.auth_token = new_token
+            self._previous_tokens = previous
+            return {
+                "ok": True,
+                "token": new_token,
+                "previous_expires_at": expires.isoformat(),
+                "grace_hours": grace,
+            }
 
     def personalities(self) -> List[Dict[str, Any]]:
         out = []
@@ -423,7 +522,7 @@ class Handler(BaseHTTPRequestHandler):
             return True
         header = self.headers.get("Authorization", "")
         token = header[7:] if header.lower().startswith("bearer ") else self.headers.get("X-Chubbyfish-Token", "")
-        return hmac.compare_digest(token, self.service.auth_token)
+        return self.service.authorized(token)
 
     def do_GET(self) -> None:  # noqa: N802
         if not self._authorized():
@@ -469,6 +568,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.explain(payload))
             elif self.path == "/v1/reset":
                 self._send(200, self.service.reset(str(payload.get("session_id", ""))))
+            elif self.path == "/v1/rotate":
+                grace = payload.get("grace_hours", 24)
+                self._send(200, self.service.rotate_token(float(grace)))
             else:
                 self._send(404, {"error": f"unknown path {self.path}"})
         except ConfigError as exc:

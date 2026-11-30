@@ -59,6 +59,29 @@ class ServiceTest(unittest.TestCase):
         self.assertIn("decomposition", explanation)
         self.assertEqual(explanation["last_decision"]["sampled"], first["behavior"])
 
+    def test_token_rotation_keeps_old_token_during_grace(self):
+        root = Path(self.tmp.name)
+        service = ChubbyService(
+            db_path=root / "rotate.db",
+            audit_path=root / "rotate_audit.jsonl",
+            memory_path=root / "rotate_memory.jsonl",
+            auth_token="old-token",
+            token_path=root / "sidecar.token",
+        )
+        try:
+            result = service.rotate_token(grace_hours=1)
+            self.assertTrue(service.authorized("old-token"))
+            self.assertTrue(service.authorized(result["token"]))
+            service._previous_tokens[0]["expires_at"] = "2000-01-01T00:00:00+00:00"
+            self.assertFalse(service.authorized("old-token"))
+            self.assertTrue(service.authorized(result["token"]))
+        finally:
+            service.store.close()
+
+    def test_rotation_is_rejected_when_auth_disabled(self):
+        with self.assertRaises(ServiceError):
+            self.service.rotate_token()
+
     def test_mlp_backend_runs_through_service(self):
         result = self.service.decide({"personality": "chubby_calm", "text": "谢谢你", "backend": "mlp"})
         self.assertEqual(result["policy"], "mlp")
