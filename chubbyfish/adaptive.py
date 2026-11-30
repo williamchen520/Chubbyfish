@@ -169,6 +169,10 @@ class AdaptiveModel:
             "mode": self.mode,
             "cooldown": self.cooldown,
             "text_ema": self.text_ema,
+            "mode_age": self.mode_age,
+            "candidate": self.candidate,
+            "candidate_count": self.candidate_count,
+            "exit_count": self.exit_count,
         }
 
     def restore_state(self, state: Dict[str, Any]) -> None:
@@ -184,6 +188,10 @@ class AdaptiveModel:
         self.mode = state.get("mode", "normal")
         self.cooldown = int(state.get("cooldown", 0))
         self.text_ema = float(state.get("text_ema", 0.0))
+        self.mode_age = int(state.get("mode_age", 0))
+        self.candidate = state.get("candidate")
+        self.candidate_count = int(state.get("candidate_count", 0))
+        self.exit_count = int(state.get("exit_count", 0))
 
     def describe(self) -> Dict[str, Any]:
         return {

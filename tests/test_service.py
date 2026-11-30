@@ -66,6 +66,28 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["sampled"], result["behavior"])
 
+    def test_feedback_reaches_audit(self):
+        result = self.service.decide({
+            "personality": "chubby_adaptive",
+            "scenario": "user_hostility",
+            "feedback": {"explicit": -1.0, "text": -0.5},
+        })
+        rows = self.service.audit(result["session_id"], limit=5)
+        self.assertEqual(rows[0]["feedback"]["explicit"], -1.0)
+        self.assertEqual(rows[0]["feedback"]["text"], -0.5)
+
+    def test_adaptive_feedback_switches_mode(self):
+        session = None
+        for _ in range(20):
+            result = self.service.decide({
+                "session_id": session,
+                "personality": "chubby_adaptive",
+                "scenario": "user_hostility",
+                "feedback": {"explicit": -1.0, "text": -1.0},
+            })
+            session = result["session_id"]
+        self.assertEqual(result["mode"], "defensive")
+
     def test_missing_input_is_rejected(self):
         with self.assertRaises(ServiceError):
             self.service.decide({"personality": "chubby_calm"})

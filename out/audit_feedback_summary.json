@@ -1,0 +1,11 @@
+{
+  "files": [
+    "out/live_audit.jsonl"
+  ],
+  "records": 30,
+  "with_feedback": 30,
+  "with_adaptive": 30,
+  "usable_rows": 30,
+  "sessions": 1,
+  "rows_out": "out\\audit_feedback_rows.jsonl"
+}

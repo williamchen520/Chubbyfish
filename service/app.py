@@ -109,6 +109,11 @@ class ChubbyService:
             EmotionEvent(str(e["type"]), float(e.get("intensity", 1.0)))
             for e in payload.get("events", [])
         ]
+        feedback = {
+            str(k): float(v)
+            for k, v in (payload.get("feedback") or {}).items()
+            if k in ("explicit", "task", "text")
+        }
         backend = payload.get("backend", "table")
         if backend not in ("table", "mlp"):
             raise ServiceError(f"unknown backend {backend!r}")
@@ -133,6 +138,7 @@ class ChubbyService:
                         tool_available=bool(payload.get("tool_available", True)),
                         dt_turns=float(payload.get("dt_turns", 1.0)),
                         scenario_meta={"matched": "explicit", "confidence": 1.0},
+                        feedback=feedback or None,
                     ))
                 else:
                     out = engine.step_message(
@@ -142,6 +148,7 @@ class ChubbyService:
                         tool_result=bool(payload.get("tool_result", False)),
                         context_summary=str(payload.get("context_summary", "")),
                         dt_turns=float(payload.get("dt_turns", 1.0)),
+                        feedback=feedback or None,
                     )
                 state = engine.export_state()
             finally:

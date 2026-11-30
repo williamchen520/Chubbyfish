@@ -60,6 +60,9 @@ export function apply(ctx, config = {}) {
           type: 'boolean',
           description: 'True when the previous step just returned tool output.',
         },
+        feedbackExplicit: { type: 'number', description: 'Explicit user feedback, -1..1.' },
+        feedbackTask: { type: 'number', description: 'Task outcome, -1..1.' },
+        feedbackText: { type: 'number', description: 'Weak text-inferred feedback, -1..1.' },
         personality: { type: 'string', description: 'Override the configured personality id.' },
       },
       output: {
@@ -76,6 +79,15 @@ export function apply(ctx, config = {}) {
         if (args.event) {
           payload.events = [{ type: args.event, intensity: args.eventIntensity ?? 1 }]
         }
+        const feedback = {
+          explicit: args.feedbackExplicit,
+          task: args.feedbackTask,
+          text: args.feedbackText,
+        }
+        const present = Object.fromEntries(
+          Object.entries(feedback).filter(([, value]) => typeof value === 'number'),
+        )
+        if (Object.keys(present).length > 0) payload.feedback = present
         try {
           return formatDecision(await decide(base, payload, timeout))
         } catch (error) {

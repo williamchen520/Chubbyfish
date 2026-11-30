@@ -1,0 +1,23 @@
+{
+  "sessions": 200,
+  "turns": 80,
+  "variants": {
+    "true": {
+      "reward": 0.1898125,
+      "tracking_error": 0.0
+    },
+    "wrong_sign_text": {
+      "reward": 0.1676875,
+      "tracking_error": 0.32227722213639254
+    },
+    "zero": {
+      "reward": 0.1525,
+      "tracking_error": 0.482614917760081
+    },
+    "scaled_1.5": {
+      "reward": 0.2055625,
+      "tracking_error": 0.09638343086213717
+    }
+  },
+  "best": "scaled_1.5"
+}

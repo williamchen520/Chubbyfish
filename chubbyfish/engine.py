@@ -242,6 +242,7 @@ class PersonalityEngine:
             "scenario_meta": inp.scenario_meta or {},
             "context_summary": inp.context_summary if cfg.audit_cfg.get("include_context_summary", True) else "",
             "events": [{"type": e.type, "intensity": e.intensity} for e in inp.events],
+            "feedback": dict(inp.feedback or {}),
             "tool_available": inp.tool_available,
             "policy": self.backend.name,
             "traits": traits,
@@ -313,6 +314,7 @@ class PersonalityEngine:
         tool_result: bool = False,
         context_summary: str = "",
         dt_turns: float = 1.0,
+        feedback: Optional[Dict[str, float]] = None,
     ) -> StepOutput:
         """Route free text to a scenario with the configured rules, then step."""
         if self._router is None:
@@ -329,6 +331,7 @@ class PersonalityEngine:
                 tool_available=tool_available,
                 dt_turns=dt_turns,
                 scenario_meta=route.as_dict(),
+                feedback=feedback,
             )
         )
 
