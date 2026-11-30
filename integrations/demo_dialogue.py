@@ -22,7 +22,7 @@ if str(ROOT) not in sys.path:
 
 from chubbyfish.config import contracts_dir, load_config  # noqa: E402
 from chubbyfish.engine import PersonalityEngine  # noqa: E402
-from integrations.llm import EchoClient, OpenAICompatClient, client_from_env, respond, top_probs  # noqa: E402
+from integrations.llm import EchoClient, client_from_env, llm_status, respond, top_probs  # noqa: E402
 
 TURNS = [
     {"text": "你好呀，今天有空吗？", "events": ()},
@@ -52,7 +52,10 @@ def main() -> int:
     elif args.llm == "openai":
         client = client_from_env()
         if isinstance(client, EchoClient):
-            print("! CHUBBYFISH_LLM_BASE_URL / CHUBBYFISH_LLM_MODEL not set; falling back to echo")
+            status = llm_status()
+            print(f"! LLM 未配置：{status['config_file']}  has_key={status['has_key']}  model={status['model']!r}")
+            print("  把 api_key 填进该文件后重跑：--llm openai")
+            return 2
     else:
         client = client_from_env()
 

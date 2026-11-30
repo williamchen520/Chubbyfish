@@ -120,14 +120,24 @@ POST /v1/decide
 
 ## 接真实 LLM
 
+编辑 `configs/llm.local.json`（已 gitignore，不会被提交）：
+
+```json
+{
+  "base_url": "https://api.deepseek.com/v1",
+  "model": "deepseek-chat",
+  "api_key": "sk-你的key",
+  "temperature": 0.7,
+  "timeout_s": 60
+}
+```
+
 ```powershell
-$env:CHUBBYFISH_LLM_BASE_URL = "https://your-endpoint/v1"
-$env:CHUBBYFISH_LLM_MODEL    = "your-model"
-$env:CHUBBYFISH_LLM_API_KEY  = "sk-..."
+& $py -m integrations.llm --check      # 打印解析结果并发一次最小请求
 & $py -m integrations.demo_dialogue --personality chubby_warm --llm openai
 ```
 
-不设环境变量时自动退回离线 `EchoClient`——它只证明链路通，不证明文风；这是有意的。
+优先级：环境变量 `CHUBBYFISH_LLM_*` > `configs/llm.local.json` > 离线 `EchoClient`。没填 key 时 `--llm openai` 会直接报错并指出文件路径，不会静默退回替身。
 
 ## DSH 插件（工具模式）
 

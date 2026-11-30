@@ -10,6 +10,9 @@ out/chubby_dataset.npz
 out/*.jsonl
 out/*.db
 
+# Local secrets
+configs/llm.local.json
+
 # OS / editor
 .DS_Store
 Thumbs.db
