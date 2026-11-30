@@ -102,6 +102,7 @@ class StepOutput:
     weights_version: Optional[str] = None
     memories: List[Dict[str, Any]] = field(default_factory=list)
     appraisal: Dict[str, Any] = field(default_factory=dict)
+    goals: Dict[str, float] = field(default_factory=dict)
     sequence: List[str] = field(default_factory=list)
     eliminated_by: Dict[str, Dict[str, str]] = field(default_factory=dict)
     elimination_steps: List[Dict[str, Any]] = field(default_factory=list)
@@ -135,6 +136,7 @@ class StepOutput:
             "weights_version": self.weights_version,
             "memories": list(self.memories),
             "appraisal": dict(self.appraisal),
+            "goals": dict(self.goals),
             "sequence": list(self.sequence),
         }
 

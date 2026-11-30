@@ -89,7 +89,7 @@ def architecture():
         (815, 495, "Traits θ + bounds", "5 维基线 / 硬边界"),
         (470, 610, "Affect e", "OU 快变量"),
         (815, 610, "Adaptive s", "6 状态 / 4 模式 / 滞回"),
-        (470, 725, "Appraisal", "OCC → 情绪 → 倾向 / 两段式"),
+        (470, 725, "Appraisal + Goals", "OCC + task/relationship/face"),
         (815, 725, "Policy + EBA", "utility → mask → softmax"),
         (470, 840, "Salience admission", "硬契约 bypass / sigmoid 概率入库"),
         (815, 840, "Memory ACT-R", "激活 / 召回 / 扩散 / 巩固"),
@@ -168,11 +168,11 @@ def routing():
     ], fill=WHITE, title_size=22, body_size=17)
     arrow(draw, (480, 570), (620, 570), "observe", color="#2563eb", label_pos=(490, 535))
 
-    box(draw, 620, 500, 560, 145, "Appraisal + Adaptive", [
-        "joy / anger / sadness / anxiety / fatigue",
-        "6 状态：trust/rapport/patience/fatigue/safety/engagement",
-        "模式：normal / defensive / warm / withdrawn（滞回 + 冷却）",
-    ], fill=ENGINE, title_size=23, body_size=17)
+    box(draw, 620, 500, 560, 145, "Appraisal + Goals + Adaptive", [
+        "joy / anger / sadness / anxiety / fatigue（跨轮 momentum）",
+        "goals: task / relationship / face（平滑）",
+        "6 状态 + 4 模式（滞回 + 冷却）",
+    ], fill=ENGINE, title_size=22, body_size=17)
     arrow(draw, (900, 645), (900, 690))
 
     box(draw, 620, 690, 560, 105, "Utility", [

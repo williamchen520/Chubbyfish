@@ -170,6 +170,10 @@ class Config:
         return self.raw.get("temperature_schedule", {"enabled": True})
 
     @property
+    def goal_cfg(self) -> Dict[str, Any]:
+        return self.raw.get("goals", {"enabled": False, "gain": 0.35, "smoothing": 0.6})
+
+    @property
     def memory_cfg(self) -> Dict[str, Any]:
         return self.raw.get("memory", {"activation": {"enabled": False}})
 

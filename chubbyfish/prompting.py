@@ -36,6 +36,7 @@ STATE_LABELS = {
     "safety": "安全",
     "engagement": "投入",
 }
+GOAL_LABELS = {"task": "任务", "relationship": "关系", "face": "面子"}
 
 
 def style_line(style: Dict[str, float]) -> str:
@@ -69,6 +70,9 @@ def render_anchor(out: StepOutput, cfg: Config) -> str:
     if out.states:
         states = " ".join(f"{STATE_LABELS.get(k, k)}{v:.2f}" for k, v in out.states.items())
         lines.append(f"【关系状态】{states}")
+    if out.goals:
+        goals = " ".join(f"{GOAL_LABELS.get(k, k)}{v:.2f}" for k, v in out.goals.items())
+        lines.append(f"【目标】{goals}")
     return "\n".join(lines)
 
 
@@ -122,6 +126,9 @@ def render_chat_anchor(
     if out.states:
         states = " ".join(f"{STATE_LABELS.get(k, k)}{v:.2f}" for k, v in out.states.items())
         lines.append(f"【此刻状态】{states}")
+    if out.goals:
+        goals = " ".join(f"{GOAL_LABELS.get(k, k)}{v:.2f}" for k, v in out.goals.items())
+        lines.append(f"【目标】{goals}")
     lines.append(f"【这一轮】{definition['label']}：{posture}")
     if len(out.sequence) > 1:
         follow = cfg.raw["behaviors"]["definitions"].get(out.sequence[1], {})

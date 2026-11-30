@@ -879,7 +879,8 @@
   "appraisal": {
     "enabled": false,
     "tendency_gain": 0.6,
-    "sequence_enabled": true
+    "sequence_enabled": true,
+    "momentum": 0.3
   },
   "prospect": {
     "enabled": false,
@@ -958,5 +959,10 @@
         "closing"
       ]
     }
+  },
+  "goals": {
+    "enabled": false,
+    "gain": 0.35,
+    "smoothing": 0.6
   }
 }

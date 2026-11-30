@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from . import sampler
 from . import prospect
+from . import goal
 from . import salience
 from . import temperature
 from .adaptive import AdaptiveModel
@@ -83,6 +84,8 @@ class PersonalityEngine:
         self.rng = random.Random(seed)
         self.seed = seed
         self.last_behavior: Optional[str] = None
+        self.goals: Dict[str, float] = dict(goal.DEFAULT)
+        self._last_appraisal: Optional[Dict[str, Any]] = None
         self._prev_probs: Optional[List[float]] = None
         self._prev_scenario: Optional[str] = None
         self._router: Optional[ScenarioRouter] = None
@@ -136,6 +139,8 @@ class PersonalityEngine:
                                           self.weights_key)
         self.affect_state = self.affect_model.initial()
         self.last_behavior = None
+        self.goals = dict(goal.DEFAULT)
+        self._last_appraisal = None
         self._prev_probs = None
         self._prev_scenario = None
         self.turn = 0
@@ -188,6 +193,10 @@ class PersonalityEngine:
         if self.adaptive is not None:
             self.adaptive.observe(inp.feedback)
 
+        goal_cfg = cfg.goal_cfg
+        self.goals = goal.infer(
+            inp.scenario, inp.context_summary or "", self.goals, goal_cfg
+        )
         appraisal = appraise(
             inp.events,
             inp.feedback,
@@ -195,6 +204,9 @@ class PersonalityEngine:
             traits,
             inp.scenario,
             arousal=(self.affect_state.arousal + 1.0) / 2.0,
+            goals=self.goals,
+            previous=self._last_appraisal,
+            momentum=float(cfg.appraisal_cfg.get("momentum", 0.3)),
         )
         appraisal_cfg = cfg.appraisal_cfg
         appraisal_bias = None
@@ -231,6 +243,9 @@ class PersonalityEngine:
         if appraisal_bias:
             for name, value in appraisal_bias.items():
                 bias[name] = bias.get(name, 0.0) + value
+        goal_bias = goal.bias(self.goals, goal_cfg)
+        for name, value in goal_bias.items():
+            bias[name] = bias.get(name, 0.0) + value
         bias = bias or None
         logits, probs, allowed = score_features(cfg, self.backend, feats, inp.tool_available, bias)
         idx = sampler.sample(probs, self.rng)
@@ -347,6 +362,8 @@ class PersonalityEngine:
             "affect_label": self.affect_model.describe(self.affect_state),
             "adaptive": self.adaptive.describe() if self.adaptive is not None else None,
             "appraisal": appraisal.as_dict(),
+            "goals": self.goals,
+            "goal_bias": goal_bias,
             "sequence": sequence,
             "memory_recalled": len(recalled),
             "memory_admission": admission,
@@ -379,6 +396,7 @@ class PersonalityEngine:
                 )
 
         self.last_behavior = behavior
+        self._last_appraisal = appraisal.as_dict()
         self._prev_probs = probs
         self._prev_scenario = inp.scenario
         self.turn = inp.turn + 1
@@ -408,6 +426,7 @@ class PersonalityEngine:
             weights_version=self.adaptive.weights_version if self.adaptive is not None else None,
             memories=recalled,
             appraisal=appraisal.as_dict(),
+            goals=self.goals,
             sequence=sequence,
         )
 
@@ -465,6 +484,8 @@ class PersonalityEngine:
             "traits": self.trait_model.values,
             "affect": self.affect_state.as_dict(),
             "last_behavior": self.last_behavior,
+            "goals": self.goals,
+            "last_appraisal": self._last_appraisal,
             "turn": self.turn,
             "prev_scenario": self._prev_scenario,
             "adaptive": self.adaptive.export_state() if self.adaptive is not None else None,
@@ -482,6 +503,8 @@ class PersonalityEngine:
                 float(affect.get("t", 0.0)),
             )
         self.last_behavior = state.get("last_behavior")
+        self.goals = state.get("goals") or dict(goal.DEFAULT)
+        self._last_appraisal = state.get("last_appraisal")
         self.turn = int(state.get("turn", 0))
         self._prev_scenario = state.get("prev_scenario")
         if self.adaptive is not None and state.get("adaptive"):

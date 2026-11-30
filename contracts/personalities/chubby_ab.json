@@ -95,6 +95,9 @@
     },
     "appraisal": {
       "enabled": true
+    },
+    "goals": {
+      "enabled": true
     }
   },
   "display_name": "小肥鱼",

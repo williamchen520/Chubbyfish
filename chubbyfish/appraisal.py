@@ -50,6 +50,8 @@ class Appraisal:
     uncertainty: float
     emotions: Dict[str, float] = field(default_factory=dict)
     tendency: Dict[str, float] = field(default_factory=dict)
+    goals: Dict[str, float] = field(default_factory=dict)
+    trend: Dict[str, float] = field(default_factory=dict)
 
     def as_dict(self) -> Dict[str, object]:
         return {
@@ -60,6 +62,8 @@ class Appraisal:
             "uncertainty": round(self.uncertainty, 4),
             "emotions": {k: round(v, 4) for k, v in self.emotions.items()},
             "tendency": {k: round(v, 4) for k, v in self.tendency.items()},
+            "goals": {k: round(v, 4) for k, v in self.goals.items()},
+            "trend": {k: round(v, 4) for k, v in self.trend.items()},
         }
 
 
@@ -70,6 +74,9 @@ def appraise(
     traits: Dict[str, float],
     scenario: str,
     arousal: float = 0.3,
+    goals: Dict[str, float] | None = None,
+    previous: Dict[str, object] | None = None,
+    momentum: float = 0.3,
 ) -> Appraisal:
     state = dict(DEFAULT_STATES)
     state.update(states or {})
@@ -113,6 +120,14 @@ def appraise(
         "anxiety": round(_clamp(anxiety), 4),
         "fatigue": round(_clamp(fatigue), 4),
     }
+    trend = {}
+    prior = (previous or {}).get("emotions") or {}
+    if prior:
+        alpha = max(0.0, min(1.0, float(momentum)))
+        for key in emotions:
+            old = float(prior.get(key, 0.0))
+            trend[key] = round(emotions[key] - old, 4)
+            emotions[key] = round((1.0 - alpha) * emotions[key] + alpha * old, 4)
 
     tendency = {
         "soothe": 0.8 * sadness + 0.4 * anxiety - 0.2 * anger,
@@ -134,6 +149,8 @@ def appraise(
         uncertainty=round(uncertainty, 4),
         emotions=emotions,
         tendency=tendency,
+        goals=dict(goals or {}),
+        trend=trend,
     )
 
 
