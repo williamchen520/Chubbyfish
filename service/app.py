@@ -21,6 +21,8 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
+import sys
 import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -41,6 +43,26 @@ from chubbyfish.types import EmotionEvent, StepInput
 from .store import SessionStore
 
 DEFAULT_PERSONALITY = "chubby_calm"
+MAX_BODY_BYTES = 64 * 1024
+_PERSONALITY_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def _clamp_number(value: Any, low: float, high: float, default: float) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return default
+    if not math.isfinite(number):
+        return default
+    return max(low, min(high, number))
+
+
+def _clamp_dt(value: Any) -> float:
+    return _clamp_number(value, 0.1, 10.0, 1.0)
+
+
+def _clamp_intensity(value: Any) -> float:
+    return _clamp_number(value, 0.0, 2.0, 1.0)
 
 
 def _unit_feedback(value: Any) -> Optional[float]:
@@ -97,6 +119,8 @@ class ChubbyService:
 
     # -- config ----------------------------------------------------------
     def config(self, personality_id: str) -> Config:
+        if not _PERSONALITY_RE.fullmatch(str(personality_id)):
+            raise ServiceError(f"invalid personality id {personality_id!r}", 400)
         if personality_id not in self._configs:
             path = self.contracts / "personalities" / f"{personality_id}.json"
             if not path.exists():
@@ -152,7 +176,7 @@ class ChubbyService:
             raise ServiceError("provide either 'text' or 'scenario'")
 
         events = [
-            EmotionEvent(str(e["type"]), float(e.get("intensity", 1.0)))
+            EmotionEvent(str(e["type"]), _clamp_intensity(e.get("intensity", 1.0)))
             for e in payload.get("events", [])
         ]
         feedback: Dict[str, float] = {}
@@ -162,7 +186,7 @@ class ChubbyService:
             unit = _unit_feedback(value)
             if unit is not None:
                 feedback[str(key)] = unit
-        if (not feedback and text and str(session_id).startswith("pet:")
+        if (not feedback and payload.get("auto_feedback") is True and text
                 and len(str(text)) <= 160 and not str(text).lstrip().startswith("【")):
             inferred = _text_feedback(str(text))
             if inferred:
@@ -191,7 +215,7 @@ class ChubbyService:
                         events=events,
                         context_summary=str(payload.get("context_summary", "")),
                         tool_available=bool(payload.get("tool_available", True)),
-                        dt_turns=float(payload.get("dt_turns", 1.0)),
+                        dt_turns=_clamp_dt(payload.get("dt_turns", 1.0)),
                         scenario_meta={"matched": "explicit", "confidence": 1.0},
                         feedback=feedback or None,
                     ))
@@ -202,7 +226,7 @@ class ChubbyService:
                         tool_available=bool(payload.get("tool_available", True)),
                         tool_result=bool(payload.get("tool_result", False)),
                         context_summary=str(payload.get("context_summary", "")),
-                        dt_turns=float(payload.get("dt_turns", 1.0)),
+                        dt_turns=_clamp_dt(payload.get("dt_turns", 1.0)),
                         feedback=feedback or None,
                     )
                 state = engine.export_state()
@@ -267,10 +291,11 @@ class ChubbyService:
 
     # -- audit / reset ---------------------------------------------------
     def audit(self, run_id: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
-        rows = AuditLogger.read(self.audit_path)
+        bounded = max(1, min(limit, 500))
+        rows = AuditLogger.tail(self.audit_path, max(bounded * 50, 2000))
         if run_id:
             rows = [r for r in rows if r.get("run_id") == run_id]
-        return rows[-max(1, min(limit, 500)):]
+        return rows[-bounded:]
 
     def reset(self, session_id: str) -> Dict[str, Any]:
         deleted = self.store.delete(session_id)
@@ -295,6 +320,8 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         if length == 0:
             return {}
+        if length < 0 or length > MAX_BODY_BYTES:
+            raise ServiceError("request body too large", 413)
         try:
             return json.loads(self.rfile.read(length).decode("utf-8"))
         except json.JSONDecodeError as exc:
@@ -321,7 +348,8 @@ class Handler(BaseHTTPRequestHandler):
         except ServiceError as exc:
             self._send(exc.status, {"error": str(exc)})
         except Exception as exc:  # pragma: no cover - defensive
-            self._send(500, {"error": f"{type(exc).__name__}: {exc}"})
+            sys.stderr.write(f"[chubbyfish] internal error: {type(exc).__name__}: {exc}\n")
+            self._send(500, {"error": "internal error"})
 
     def do_POST(self) -> None:  # noqa: N802
         try:
@@ -341,7 +369,8 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError as exc:
             self._send(400, {"error": str(exc)})
         except Exception as exc:  # pragma: no cover - defensive
-            self._send(500, {"error": f"{type(exc).__name__}: {exc}"})
+            sys.stderr.write(f"[chubbyfish] internal error: {type(exc).__name__}: {exc}\n")
+            self._send(500, {"error": "internal error"})
 
     def log_message(self, fmt: str, *args: Any) -> None:  # keep stdout clean
         return

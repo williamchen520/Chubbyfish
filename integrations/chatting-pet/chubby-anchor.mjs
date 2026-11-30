@@ -53,6 +53,7 @@ export function createChubbyAnchor({
         personality,
         text,
         context_summary: text,
+        auto_feedback: true,
       };
       const score = textFeedback(text);
       if (score !== 0) payload.feedback = { text: score };

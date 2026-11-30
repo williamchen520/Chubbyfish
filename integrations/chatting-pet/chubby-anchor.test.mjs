@@ -31,6 +31,7 @@ test("anchor sends session, personality and feedback, then returns the directive
   assert.equal(calls[0].url, "http://stub:1234/v1/decide");
   assert.equal(calls[0].body.session_id, "pet:main");
   assert.equal(calls[0].body.personality, "chubby_warm");
+  assert.equal(calls[0].body.auto_feedback, true);
   assert.ok(calls[0].body.feedback.text > 0);
 });
 

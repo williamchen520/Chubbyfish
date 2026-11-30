@@ -15,6 +15,10 @@ from typing import Any, Dict, Optional
 
 
 class AuditLogger:
+    # Rotate before opening a new writer so a running sidecar cannot grow one
+    # JSONL file without bound. One generation is kept: audit.jsonl.1.
+    MAX_BYTES = 10 * 1024 * 1024
+
     def __init__(
         self,
         path: str | Path,
@@ -31,7 +35,18 @@ class AuditLogger:
         self._fh = None
         if enabled:
             self.path.parent.mkdir(parents=True, exist_ok=True)
+            self._rotate_if_needed()
             self._fh = self.path.open("a", encoding="utf-8")
+
+    def _rotate_if_needed(self) -> None:
+        try:
+            if not self.path.exists() or self.path.stat().st_size < self.MAX_BYTES:
+                return
+            rotated = self.path.with_name(self.path.name + ".1")
+            os.replace(self.path, rotated)
+        except OSError:
+            # Rotation is best-effort: a failed rename must not stop decisions.
+            return
 
     def write(self, record: Dict[str, Any]) -> None:
         if not self._fh:
@@ -67,4 +82,33 @@ class AuditLogger:
                 line = line.strip()
                 if line:
                     rows.append(json.loads(line))
+        return rows
+
+    @staticmethod
+    def tail(path: str | Path, limit: int = 50) -> list:
+        """Read only the last `limit` JSONL rows, without loading the whole file."""
+        p = Path(path)
+        if not p.exists() or limit <= 0:
+            return []
+        with p.open("rb") as fh:
+            fh.seek(0, os.SEEK_END)
+            size = fh.tell()
+            chunk = 4096
+            data = b""
+            pos = size
+            while pos > 0 and data.count(b"\n") <= limit:
+                step = min(chunk, pos)
+                pos -= step
+                fh.seek(pos)
+                data = fh.read(step) + data
+                chunk = min(chunk * 2, 1024 * 1024)
+        lines = [line for line in data.decode("utf-8", "replace").splitlines() if line.strip()]
+        if pos > 0 and lines:
+            lines = lines[1:]  # first line may be a partial row
+        rows = []
+        for line in lines[-max(1, limit):]:
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
         return rows

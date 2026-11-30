@@ -108,6 +108,7 @@ class ServiceTest(unittest.TestCase):
             "session_id": "pet:negation",
             "personality": "chubby_adaptive",
             "text": "我不喜欢被催",
+            "auto_feedback": True,
         })
         rows = self.service.audit(result["session_id"], limit=5)
         self.assertLess(rows[0]["feedback"]["text"], 0)
@@ -118,6 +119,7 @@ class ServiceTest(unittest.TestCase):
             "session_id": "pet:synthetic",
             "personality": "chubby_adaptive",
             "text": prompt,
+            "auto_feedback": True,
         })
         rows = self.service.audit(result["session_id"], limit=5)
         self.assertEqual(rows[0]["feedback"], {})
