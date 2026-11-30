@@ -40,6 +40,16 @@ $py = "C:\Users\kokomi\.dsh\dsh-runtimes\dsh-next-primary-runtime\dependencies\p
 
 只依赖 Python 标准库 + `numpy`（仅路线 B 需要）。不需要 torch，不需要联网。
 
+## 开发与检查
+
+```powershell
+python scripts/check.py
+```
+
+依次跑 `compileall` → Python 测试 → Node 单测 → JS 语法检查；本机装了 `dsh-chatting-pet` 时再跑 `ensure-patch --check`。`node` 不在 PATH 时设置 `NODE_BIN`。
+
+CI 在 `.github/workflows/ci.yml`，与本地脚本同一组检查，不安装第三方依赖。
+
 ## 目录
 
 ```
