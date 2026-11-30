@@ -15,6 +15,7 @@ from .audit import AuditLogger
 from .backends import PolicyBackend
 from .backends.table import TablePolicy
 from .config import Config, load_config
+from .memory import PersonalityMemory
 from .router import ScenarioRouter
 from .traits import TraitModel
 from .types import BEHAVIORS, TRAITS, EmotionEvent, PolicyFeatures, StepInput, StepOutput
@@ -93,8 +94,10 @@ class PersonalityEngine:
         run_id: Optional[str] = None,
         audit: Optional[bool] = None,
         weights: Optional[str] = None,
+        memory: Optional[PersonalityMemory] = None,
     ) -> None:
         self.cfg = config
+        self.memory = memory
         self.trait_model = TraitModel(config.raw["personality"])
         adaptive_cfg = config.raw.get("adaptive", {})
         self.weights_key = weights
@@ -196,6 +199,10 @@ class PersonalityEngine:
 
         traits = self.trait_model.drift() if self.trait_model.drift_enabled else self.trait_model.values
 
+        recalled = []
+        if self.memory is not None and inp.context_summary:
+            recalled = self.memory.recall(self.run_id, inp.context_summary, k=3)
+
         if self.adaptive is not None:
             self.adaptive.observe(inp.feedback)
 
@@ -262,9 +269,13 @@ class PersonalityEngine:
             "style": style,
             "affect_label": self.affect_model.describe(self.affect_state),
             "adaptive": self.adaptive.describe() if self.adaptive is not None else None,
+            "memory_recalled": len(recalled),
             "alerts": alerts,
         }
         self.audit.write(record)
+
+        if self.memory is not None and inp.context_summary:
+            self.memory.add(self.run_id, inp.turn, inp.context_summary, behavior)
 
         self.last_behavior = behavior
         self._prev_probs = probs
@@ -290,6 +301,7 @@ class PersonalityEngine:
             mode=self.adaptive.mode if self.adaptive is not None else None,
             states=dict(self.adaptive.states) if self.adaptive is not None else {},
             weights_version=self.adaptive.weights_version if self.adaptive is not None else None,
+            memories=recalled,
         )
 
     @staticmethod
@@ -404,4 +416,5 @@ class PersonalityEngine:
             "seed": self.seed,
             "adaptive": self.adaptive is not None,
             "weights_version": self.adaptive.weights_version if self.adaptive is not None else None,
+            "memory": str(self.memory.path) if self.memory is not None else None,
         }

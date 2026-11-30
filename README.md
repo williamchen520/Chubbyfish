@@ -3,10 +3,12 @@
 > 仓库：<https://github.com/williamchen520/Chubbyfish>
 >
 > 一个**可插拔、可审计**的人格策略组件：人格不是提示词里的形容词，而是「场景 → 行为姿态」的条件概率分布；情绪是叠加在基线上的快变量，只改风格系数，不改人格。
+>
+> 它**不替代**大模型的人格，也不做完整人类的仿真：只提供**性格锚定**（五维基线 + 关系状态 + 当前模式）与**人格相关记忆**（边界/承诺/冲突/偏好）；语言、知识与推理仍由 LLM 负责。详见 [`docs/15`](<docs/15_设计原则与边界.md>)。
 
 本仓库是提交给 DSH / DSH Nest 的**调研 + 可运行原型**。它同时包含：
 
-- `docs/00`–`14`：决策记录、文献与开源调研、许可证清单、MLP 策略头方案、评估与仿真方案、接入与运行时、人格统计模型、人格模型设计、接口变更清单、标定 SOP、B2 交叉验证、自适应人格原型、学习反馈权重与模式门控、三条标签路径、双权重版本；
+- `docs/00`–`15`：决策记录、文献与开源调研、许可证清单、MLP 策略头方案、评估与仿真方案、接入与运行时、人格统计模型、人格模型设计、接口变更清单、标定 SOP、B2 交叉验证、自适应人格原型、学习反馈权重与模式门控、三条标签路径、双权重版本、设计原则；
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
@@ -56,7 +58,8 @@ chubbyfish/              组件实现
   router.py                文本 -> 场景（规则，可审计）
   explain.py               路线 A 的精确贡献分解
   audit.py                 JSONL 全链路审计
-  prompting.py             只允许 LLM「翻译」的实现层契约
+  prompting.py             只允许 LLM「翻译」的实现层契约（含人格锚）
+  memory.py                人格相关记忆（边界/承诺/冲突/偏好）
 service/                    HTTP sidecar：/decide /explain /personalities /audit
 integrations/               LLM 适配器 + 端到端对话 demo
 dsh-plugin/                 DSH Host 插件（工具模式适配器）
@@ -171,6 +174,7 @@ POST /v1/decide
 | ⑪ 学反馈权重与门控 | `docs/12` + `research/adaptive/learn_adaptive.py`：权重相关 0.958、门控 96.8%、切换预警 AUC 0.955 |
 | ⑫ 三条标签路径 | `docs/13`：LLM 预标注（W 0.728）、A/B（能排序，但奖励最优≠参数最真）、真实日志管道（30/30 可用） |
 | ⑬ 双权重版本 | `docs/14`：`policy_W` 与 `model_W` 分存分选，`chubby_ab` 演示 1.5× 策略权重 |
+| ⑭ 设计原则与边界 | `docs/15`：锚定而非替代；三件套（姿态锚/状态锚/记忆锚）；非目标清单 |
 | 契约模板 | `contracts/personality_spec.md`、`behavior_codemap.json`、`config.schema.json` |
 | Harness 测试脚本 | `harness/run_ab.py` |
 

@@ -32,6 +32,7 @@ from chubbyfish.audit import AuditLogger
 from chubbyfish.config import Config, ConfigError, contracts_dir, load_config
 from chubbyfish.engine import PersonalityEngine
 from chubbyfish.explain import ExplainUnavailable, explain_table
+from chubbyfish.memory import PersonalityMemory
 from chubbyfish.prompting import render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, StepInput
@@ -53,11 +54,15 @@ class ChubbyService:
         contracts: Optional[str | Path] = None,
         db_path: str | Path = "out/sessions.db",
         audit_path: Optional[str | Path] = None,
+        memory_path: Optional[str | Path] = None,
     ) -> None:
         self.contracts = Path(contracts) if contracts else contracts_dir()
         self._configs: Dict[str, Config] = {}
         self.store = SessionStore(db_path)
         self.audit_path = Path(audit_path) if audit_path else self.contracts.parent / "out" / "audit.jsonl"
+        self.memory = PersonalityMemory(
+            memory_path or self.contracts.parent / "out" / "personality_memory.jsonl"
+        )
         self._locks: Dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
 
@@ -138,6 +143,7 @@ class ChubbyService:
                 audit_path=self.audit_path,
                 run_id=session_id,
                 weights=payload.get("weights"),
+                memory=self.memory,
             )
             try:
                 if existing:

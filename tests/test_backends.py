@@ -94,7 +94,17 @@ class PromptingTest(unittest.TestCase):
         self.assertIn(out.behavior, text)
         self.assertIn("不得自行切换", text)
         self.assertIn("用户说最近很累", text)
+        self.assertIn("【人格锚】", text)
         self.assertIn("不得声称自己有真实情感", SYSTEM_CONTRACT)
+
+    def test_directive_carries_recalled_memories(self):
+        with PersonalityEngine(CFG, seed=3, audit=False) as engine:
+            out = engine.step(StepInput("task_request", turn=0))
+        text = render_directive(
+            out, CFG, "", [{"turn": 2, "text": "答应帮你查资料", "behavior": "deliberate"}]
+        )
+        self.assertIn("【相关记忆】", text)
+        self.assertIn("答应帮你查资料", text)
 
     def test_build_messages_keeps_model_downstream(self):
         with PersonalityEngine(CFG, seed=2, audit=False) as engine:

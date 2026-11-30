@@ -15,6 +15,7 @@ class ServiceTest(unittest.TestCase):
         self.service = ChubbyService(
             db_path=root / "sessions.db",
             audit_path=root / "audit.jsonl",
+            memory_path=root / "memory.jsonl",
         )
 
     def tearDown(self):

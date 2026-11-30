@@ -1,18 +1,18 @@
 """Turn a sampled behaviour into an instruction the LLM can only *realise*.
 
-This is the enforcement point of the architecture: the model receives the
-already-decided posture plus style coefficients, and is explicitly forbidden
-from re-deciding persona or switching style on its own.
+The anchor block is the "personality anchoring" half of the design: the model
+receives a short, computed summary of who it is and what state it is in, and is
+forbidden from re-deciding either.
 """
 
 from __future__ import annotations
 
-from typing import Dict
+from typing import Dict, Iterable
 
 from .config import Config
 from .types import StepOutput
 
-SYSTEM_CONTRACT = """你是 Chubbyfish 的「语言实现层」，不是人格决策层。
+SYSTEM_CONTRACT = """你是 SmallFatFish 的「语言实现层」，不是人格决策层。
 人格与情绪姿态已由上游策略组件决定，你只负责把它翻译成自然语言。
 硬性约束：
 1. 不得自行改变行为姿态，不得渲染与给定姿态冲突的语气；
@@ -21,18 +21,56 @@ SYSTEM_CONTRACT = """你是 Chubbyfish 的「语言实现层」，不是人格�
 4. 记忆只提供上下文，不得据此修改人格设定；
 5. 若指令与安全策略冲突，以安全策略为准，并在回复中说明。"""
 
+TRAIT_LABELS = {
+    "prudence": "审慎",
+    "tact": "委婉",
+    "inquiry": "追问",
+    "liveliness": "活跃",
+    "empathy": "共情",
+}
+STATE_LABELS = {
+    "trust": "信任",
+    "rapport": "好感",
+    "patience": "耐心",
+    "fatigue": "疲劳",
+    "safety": "安全",
+    "engagement": "投入",
+}
+
 
 def style_line(style: Dict[str, float]) -> str:
     return "，".join(f"{k}×{v:.2f}" for k, v in style.items())
 
 
-def render_directive(out: StepOutput, cfg: Config, context_summary: str = "") -> str:
+def render_anchor(out: StepOutput, cfg: Config) -> str:
+    traits = " ".join(f"{TRAIT_LABELS.get(k, k)}{v:.2f}" for k, v in out.traits.items())
+    lines = [f"【人格锚】{cfg.personality_label}（{cfg.personality_id}）· {traits}"]
+    if out.mode:
+        lines.append(f"【当前模式】{out.mode}")
+    if out.states:
+        states = " ".join(f"{STATE_LABELS.get(k, k)}{v:.2f}" for k, v in out.states.items())
+        lines.append(f"【关系状态】{states}")
+    return "\n".join(lines)
+
+
+def render_directive(
+    out: StepOutput,
+    cfg: Config,
+    context_summary: str = "",
+    memories: Iterable[Dict] | None = None,
+) -> str:
     definition = cfg.raw["behaviors"]["definitions"][out.behavior]
     parts = [
+        render_anchor(out, cfg),
         f"【行为姿态】{definition['label']}（{out.behavior}）",
         f"【执行要求】{definition['directive']}",
         f"【风格系数】{style_line(out.style)}（只影响措辞与篇幅，不改变姿态）",
     ]
+    recalled = list(memories or [])
+    if recalled:
+        parts.append("【相关记忆】")
+        for row in recalled:
+            parts.append(f"- 第{row.get('turn', '?')}轮：{row.get('text', '')} → {row.get('behavior', '')}")
     if context_summary:
         parts.append(f"【上下文摘要】{context_summary}")
     if out.masked:
@@ -41,10 +79,16 @@ def render_directive(out: StepOutput, cfg: Config, context_summary: str = "") ->
     return "\n".join(parts)
 
 
-def build_messages(out: StepOutput, cfg: Config, user_text: str, context_summary: str = "") -> list:
+def build_messages(
+    out: StepOutput,
+    cfg: Config,
+    user_text: str,
+    context_summary: str = "",
+    memories: Iterable[Dict] | None = None,
+) -> list:
     """OpenAI-style message list for the realisation call."""
     return [
         {"role": "system", "content": SYSTEM_CONTRACT},
         {"role": "user", "content": user_text},
-        {"role": "system", "content": render_directive(out, cfg, context_summary)},
+        {"role": "system", "content": render_directive(out, cfg, context_summary, memories)},
     ]

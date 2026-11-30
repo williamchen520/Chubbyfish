@@ -6,6 +6,7 @@ from pathlib import Path
 from chubbyfish.audit import AuditLogger
 from chubbyfish.config import ConfigError, contracts_dir, load_config
 from chubbyfish.engine import PersonalityEngine
+from chubbyfish.memory import PersonalityMemory
 from chubbyfish.traits import TraitModel
 from chubbyfish.types import TRAITS, EmotionEvent, StepInput
 
@@ -100,6 +101,15 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(len(summary["behaviors"]), 8)
         self.assertEqual(summary["config_digest"], CFG.digest)
 
+
+    def test_memory_recall_reaches_output(self):
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl")
+            with PersonalityEngine(CFG, seed=11, audit=False, memory=memory) as engine:
+                engine.step(StepInput("task_request", turn=0, context_summary="我答应过帮你查资料"))
+                out = engine.step(StepInput("task_request", turn=1, context_summary="那个资料查到了吗"))
+            self.assertTrue(out.memories)
+            self.assertIn("资料", out.memories[0]["text"])
 
     def test_step_message_routes_and_records_meta(self):
         with PersonalityEngine(CFG, seed=9, audit=False) as engine:
