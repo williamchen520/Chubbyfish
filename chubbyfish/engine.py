@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from . import sampler
 from . import prospect
 from . import goal
+from . import particles
 from . import salience
 from . import temperature
 from . import uncertainty
@@ -87,6 +88,16 @@ class PersonalityEngine:
         self.last_behavior: Optional[str] = None
         self.goals: Dict[str, float] = dict(goal.DEFAULT)
         self._last_appraisal: Optional[Dict[str, Any]] = None
+        particle_cfg = config.uncertainty_cfg.get("particles", {})
+        self.particles: Optional[particles.StateParticleFilter] = (
+            particles.StateParticleFilter(
+                self.adaptive.states if self.adaptive is not None else {},
+                particle_cfg,
+                seed=seed,
+            )
+            if self.adaptive is not None and particle_cfg.get("enabled", True)
+            else None
+        )
         self._prev_probs: Optional[List[float]] = None
         self._prev_scenario: Optional[str] = None
         self._router: Optional[ScenarioRouter] = None
@@ -142,6 +153,16 @@ class PersonalityEngine:
         self.last_behavior = None
         self.goals = dict(goal.DEFAULT)
         self._last_appraisal = None
+        particle_cfg = self.cfg.uncertainty_cfg.get("particles", {})
+        self.particles = (
+            particles.StateParticleFilter(
+                self.adaptive.states if self.adaptive is not None else {},
+                particle_cfg,
+                seed=self.seed,
+            )
+            if self.adaptive is not None and particle_cfg.get("enabled", True)
+            else None
+        )
         self._prev_probs = None
         self._prev_scenario = None
         self.turn = 0
@@ -203,6 +224,10 @@ class PersonalityEngine:
             self.adaptive.mode if self.adaptive is not None else "normal",
             cfg.uncertainty_cfg,
         )
+        if self.particles is not None and self.adaptive is not None:
+            uncertainty_info["particles"] = self.particles.update(
+                self.adaptive.states, dt=inp.dt_turns
+            )
         appraisal = appraise(
             inp.events,
             inp.feedback,
@@ -522,6 +547,7 @@ class PersonalityEngine:
             "last_behavior": self.last_behavior,
             "goals": self.goals,
             "last_appraisal": self._last_appraisal,
+            "state_particles": self.particles.export_state() if self.particles is not None else None,
             "turn": self.turn,
             "prev_scenario": self._prev_scenario,
             "adaptive": self.adaptive.export_state() if self.adaptive is not None else None,
@@ -541,6 +567,8 @@ class PersonalityEngine:
         self.last_behavior = state.get("last_behavior")
         self.goals = state.get("goals") or dict(goal.DEFAULT)
         self._last_appraisal = state.get("last_appraisal")
+        if self.particles is not None and state.get("state_particles"):
+            self.particles.restore_state(state["state_particles"])
         self.turn = int(state.get("turn", 0))
         self._prev_scenario = state.get("prev_scenario")
         if self.adaptive is not None and state.get("adaptive"):

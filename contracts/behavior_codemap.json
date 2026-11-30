@@ -969,6 +969,15 @@
   "uncertainty": {
     "enabled": true,
     "temperature": 0.25,
-    "soft_mix": true
+    "soft_mix": true,
+    "particles": {
+      "enabled": true,
+      "count": 256,
+      "initial_sigma": 0.05,
+      "process_sigma": 0.03,
+      "measurement_sigma": 0.08,
+      "pull": 0.5,
+      "resample_ess": 0.5
+    }
   }
 }

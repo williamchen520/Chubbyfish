@@ -1226,6 +1226,45 @@
         },
         "soft_mix": {
           "type": "boolean"
+        },
+        "particles": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 8,
+              "maximum": 4096
+            },
+            "initial_sigma": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 0.5
+            },
+            "process_sigma": {
+              "type": "number",
+              "minimum": 0.0001,
+              "maximum": 0.5
+            },
+            "measurement_sigma": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 0.5
+            },
+            "pull": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "resample_ess": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
         }
       }
     }

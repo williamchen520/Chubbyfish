@@ -88,7 +88,7 @@ def architecture():
         (470, 495, "ScenarioRouter", "规则路由 + confidence"),
         (815, 495, "Traits θ + bounds", "5 维基线 / 硬边界"),
         (470, 610, "Affect e", "OU 快变量"),
-        (815, 610, "Adaptive s", "6 状态 / 4 模式 / 软后验+混合"),
+        (815, 610, "Adaptive s", "6 状态 / 4 模式 / 软后验/粒子"),
         (470, 725, "Appraisal + Goals", "OCC + task/relationship/face"),
         (815, 725, "Policy + EBA", "utility → mask → softmax"),
         (470, 840, "Salience admission", "硬契约 bypass / sigmoid 概率入库"),
@@ -171,7 +171,7 @@ def routing():
     box(draw, 620, 500, 560, 145, "Appraisal + Goals + Adaptive", [
         "joy / anger / sadness / anxiety / fatigue（跨轮 momentum）",
         "goals: task / relationship / face（平滑）",
-        "6 状态 + 4 模式 + 软后验/熵（观测）",
+        "6 状态 + 4 模式 + 软后验/粒子（观测）",
     ], fill=ENGINE, title_size=22, body_size=17)
     arrow(draw, (900, 645), (900, 690))
 
