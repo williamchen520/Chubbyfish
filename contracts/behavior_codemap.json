@@ -935,6 +935,28 @@
       "penalty": 0.75,
       "max_groups": 3,
       "max_summary_chars": 240
+    },
+    "admission": {
+      "enabled": true,
+      "version": "salience-v1",
+      "floor": 0.02,
+      "ceil": 0.98,
+      "mid": 0.5,
+      "steep": 8.0,
+      "novelty_threshold": 0.85,
+      "repeat_window": 5,
+      "weights": {
+        "explicit_remember": 0.4,
+        "repeat_topic": 0.2,
+        "affect_intensity": 0.2,
+        "preference_or_commit": 0.15,
+        "novelty": 0.1,
+        "trivial_chat": -0.3
+      },
+      "trivial_scenarios": [
+        "casual_chat",
+        "closing"
+      ]
     }
   }
 }

@@ -103,7 +103,8 @@ class PersonalityMemory:
 
     def add(self, session_id: str, turn: int, text: str, behavior: str,
             tags: Optional[List[str]] = None,
-            importance: Optional[float] = None) -> None:
+            importance: Optional[float] = None,
+            admission: Optional[Dict] = None) -> None:
         if not text:
             return
         text = redact_text(text)
@@ -112,6 +113,8 @@ class PersonalityMemory:
                "importance": round(float(importance if importance is not None else memory_importance(text)), 2),
                "access_turns": [int(turn)],
                "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        if admission:
+            row["admission"] = admission
         with self._lock:
             self._ensure_loaded()
             with self.path.open("a", encoding="utf-8") as fh:
@@ -125,6 +128,53 @@ class PersonalityMemory:
                 self._flush()
             else:
                 self._stamp = self._current_stamp()
+
+    def find_duplicate(self, session_id: str, text: str, threshold: float = 0.85,
+                       window: int = 5) -> Optional[Dict]:
+        q = set(_tokens(text))
+        if not q:
+            return None
+        with self._lock:
+            self._ensure_loaded()
+            rows = list(self._cache.get(session_id, []))[-max(1, int(window)):]
+        best = None
+        best_score = 0.0
+        for row in rows:
+            t = set(_tokens(row.get("text", "")))
+            union = len(q | t) or 1
+            score = len(q & t) / union
+            if score > best_score:
+                best, best_score = row, score
+        return best if best is not None and best_score >= float(threshold) else None
+
+    def reinforce(self, session_id: str, row: Dict, turn: int,
+                  max_accesses: int = 20) -> None:
+        with self._lock:
+            self._ensure_loaded()
+            turns = row.setdefault("access_turns", [])
+            turns.append(int(turn))
+            if len(turns) > max_accesses:
+                row["access_turns"] = turns[-max_accesses:]
+            self._flush()
+
+    def recent_stats(self, session_id: str, text: str, window: int = 5) -> tuple[float, int]:
+        q = set(_tokens(text))
+        if not q:
+            return 0.0, 0
+        with self._lock:
+            self._ensure_loaded()
+            rows = list(self._cache.get(session_id, []))[-max(1, int(window)):]
+        best = 0.0
+        repeats = 0
+        for row in rows:
+            t = set(_tokens(row.get("text", "")))
+            if not t:
+                continue
+            score = len(q & t) / (len(q | t) or 1)
+            best = max(best, score)
+            if score > 0:
+                repeats += 1
+        return round(best, 4), repeats
 
     def recall(self, session_id: str, query: str, k: int = 3,
                current_turn: Optional[int] = None) -> List[Dict]:

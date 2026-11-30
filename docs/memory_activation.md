@@ -201,3 +201,55 @@ schtasks /Create /SC DAILY /ST 03:00 /TN ChubbyfishConsolidation `
 - 记忆之间做扩散激活（Synapse 方向）；
 - 睡眠巩固：把多次共同激活的记忆合并成一条更高层事实；
 - 与 C 阶段标注结合，验证“该想起时想起、不该想起时不硬塞”。
+
+## 12. 入库门槛：salience
+
+**入库和召回是两层**，不能混：
+
+| 层 | 决定 |
+|---|---|
+| 入库 | 这条事实值不值得记（salience / 概率） |
+| 召回 | 已经记住的事实，此刻能不能想起（ACT-R 激活） |
+
+### 12.1 硬契约 bypass
+
+显式“记住/别忘”、边界、承诺直接 `STORE`，不抽签：
+
+```json
+{"forced": true, "forced_reason": "explicit_remember", "probability": 1.0, "roll": null}
+```
+
+### 12.2 软证据概率
+
+```
+s = 0.40*explicit + 0.20*min(repeat/3,1) + 0.20*affect
+  + 0.15*commit + 0.10*novelty - 0.30*trivial
+p = floor + (ceil-floor) * sigmoid(steep*(s-mid))
+```
+
+默认 `floor=.02, ceil=.98, mid=.5, steep=8`；**只抽一次** `roll`，审计记录同一个值。
+
+### 12.3 与 ACT-R 分开
+
+- 入库写 `importance = max(旧重要性, 1+9*salience)`；
+- `base_activation` 仍由 `access_turns` 算，**不写入 salience**；
+- 重复事实不新增，`reinforce` 已有条目并记录 `duplicate_of`。
+
+### 12.4 审计
+
+主审计记录增加：
+
+```json
+"memory_admission": {
+  "decision": "STORE",
+  "forced": false,
+  "salience": 0.63,
+  "probability": 0.74,
+  "roll": 0.41,
+  "evidence": {...},
+  "weights_version": "salience-v1"
+}
+```
+
+没有第二个 audit 文件；同一 `run_id/turn` 可复算。
+

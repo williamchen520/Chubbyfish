@@ -84,17 +84,17 @@ CI 在 `.github/workflows/ci.yml`，与本地脚本同一组检查，不安装�
 
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
-| 核心运行时（`chubbyfish/` + `service/`） | 37 | 4,933 |
+| 核心运行时（`chubbyfish/` + `service/`） | 38 | 5,106 |
 | 桌宠/LLM 接入（`integrations/`） | 11 | 873 |
 | DSH 插件（`dsh-plugin/`） | 9 | 457 |
-| 测试（`tests/`） | 27 | 2,317 |
+| 测试（`tests/`） | 28 | 2,380 |
 | 研究脚本（`research/`） | 28 | 3,457 |
 | 工具脚本（`scripts/`） | 9 | 837 |
 | 合约（`contracts/`） | 8 | 2,578 |
 | 文档（`docs/`） | 30 | 3,890 |
-| **合计** | **159** | **约 1.93 万行** |
+| **合计** | **161** | **约 1.96 万行** |
 
-仓库 tracked 文件 227 个（含图片、数据摘要等）。测试：174 个 Python + 4 个 Node。
+仓库 tracked 文件 229 个（含图片、数据摘要等）。测试：178 个 Python + 4 个 Node。
 
 图由 [`scripts/make_diagrams.py`](scripts/make_diagrams.py) 生成（Pillow）。
 

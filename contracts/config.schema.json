@@ -1126,6 +1126,60 @@
               "maximum": 1000
             }
           }
+        },
+        "admission": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "version": {
+              "type": "string"
+            },
+            "floor": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5
+            },
+            "ceil": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 1
+            },
+            "mid": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "steep": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 50
+            },
+            "novelty_threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "repeat_window": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "weights": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "trivial_scenarios": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     }

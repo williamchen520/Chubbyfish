@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from . import sampler
 from . import prospect
+from . import salience
 from . import temperature
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
@@ -18,7 +19,7 @@ from .backends import PolicyBackend
 from .backends.table import TablePolicy
 from .appraisal import appraise, sequence_for
 from .config import Config, load_config
-from .memory import PersonalityMemory, is_memorable
+from .memory import PersonalityMemory, is_memorable, memory_importance
 from .redact import redact_text
 from .router import ScenarioRouter
 from .traits import TraitModel
@@ -267,6 +268,51 @@ class PersonalityEngine:
                 "loss_aversion": float(cfg.prospect_cfg.get("loss_aversion", 1.5)),
                 "reference": {b: round(float(reference[b]), 6) for b in order},
             }
+
+        admission = None
+        store_memory = False
+        duplicate = None
+        memory_text = inp.context_summary or ""
+        if self.memory is not None and memory_text and is_memorable(memory_text):
+            admission_cfg = cfg.memory_cfg.get("admission", {})
+            forced_reason = None
+            if "记住" in memory_text or "别忘" in memory_text:
+                forced_reason = "explicit_remember"
+            elif memory_importance(memory_text) >= 9:
+                forced_reason = "boundary_contract"
+            elif any(cue in memory_text for cue in ("答应", "承诺", "保证", "说好", "约定")):
+                forced_reason = "promise_contract"
+            similarity, repeats = self.memory.recent_stats(
+                self.run_id, memory_text, int(admission_cfg.get("repeat_window", 5))
+            )
+            evidence = {
+                "explicit_remember": forced_reason == "explicit_remember",
+                "repeat_count": repeats,
+                "affect_intensity": min(1.0, max(abs(self.affect_state.valence), abs(self.affect_state.arousal))),
+                "is_preference_or_commit": bool(forced_reason) or memory_importance(memory_text) >= 7,
+                "novelty": 1.0 if repeats == 0 else round(1.0 - similarity, 4),
+                "is_trivial": (
+                    not forced_reason
+                    and memory_importance(memory_text) < 7
+                    and inp.scenario in admission_cfg.get("trivial_scenarios", [])
+                    and len(memory_text) < 30
+                ),
+            }
+            if admission_cfg.get("enabled", False):
+                store_memory, admission = salience.decide(
+                    evidence, admission_cfg, self.rng, forced_reason=forced_reason
+                )
+            else:
+                store_memory = True
+            if store_memory:
+                duplicate = self.memory.find_duplicate(
+                    self.run_id, memory_text,
+                    float(admission_cfg.get("novelty_threshold", 0.85)),
+                    int(admission_cfg.get("repeat_window", 5)),
+                )
+                if duplicate is not None and admission is not None:
+                    admission["duplicate_of"] = duplicate.get("turn")
+
         record = {
             "audit_id": audit_id,
             "timestamp": _now(),
@@ -303,6 +349,7 @@ class PersonalityEngine:
             "appraisal": appraisal.as_dict(),
             "sequence": sequence,
             "memory_recalled": len(recalled),
+            "memory_admission": admission,
             "memory_activation": [
                 {
                     "turn": row.get("turn"),
@@ -318,8 +365,14 @@ class PersonalityEngine:
         }
         self.audit.write(record)
 
-        if self.memory is not None and inp.context_summary and is_memorable(inp.context_summary):
-            self.memory.add(self.run_id, inp.turn, inp.context_summary, behavior)
+        if store_memory and memory_text:
+            if duplicate is not None:
+                self.memory.reinforce(self.run_id, duplicate, inp.turn)
+            else:
+                self.memory.add(
+                    self.run_id, inp.turn, memory_text, behavior,
+                    admission=admission,
+                )
 
         self.last_behavior = behavior
         self._prev_probs = probs
