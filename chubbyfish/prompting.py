@@ -42,9 +42,28 @@ def style_line(style: Dict[str, float]) -> str:
     return "，".join(f"{k}×{v:.2f}" for k, v in style.items())
 
 
+PROFILE_LABELS = (
+    ("attributes", "角色设定"),
+    ("behaviors", "行为习惯"),
+    ("catchphrases", "口头禅"),
+    ("taboos", "禁忌"),
+)
+
+
+def _profile_lines(cfg: Config) -> list[str]:
+    profile = cfg.profile
+    lines = []
+    for key, label in PROFILE_LABELS:
+        values = profile.get(key, [])
+        if isinstance(values, list) and values:
+            lines.append(f"【{label}】" + "；".join(str(item) for item in values[:6]))
+    return lines
+
+
 def render_anchor(out: StepOutput, cfg: Config) -> str:
     traits = " ".join(f"{TRAIT_LABELS.get(k, k)}{v:.2f}" for k, v in out.traits.items())
     lines = [f"【人格锚】{cfg.personality_label}（{cfg.personality_id}）· {traits}"]
+    lines.extend(_profile_lines(cfg))
     if out.mode:
         lines.append(f"【当前模式】{out.mode}")
     if out.states:
@@ -99,6 +118,7 @@ def render_chat_anchor(
     posture = definition.get("chat_directive") or "按这个姿态自然说话。"
     traits = " ".join(f"{TRAIT_LABELS.get(k, k)}{v:.2f}" for k, v in out.traits.items())
     lines = [f"【你是谁】{cfg.display_name}", f"【性格】{traits}"]
+    lines.extend(_profile_lines(cfg))
     if out.states:
         states = " ".join(f"{STATE_LABELS.get(k, k)}{v:.2f}" for k, v in out.states.items())
         lines.append(f"【此刻状态】{states}")

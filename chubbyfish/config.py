@@ -88,6 +88,11 @@ class Config:
         return self.raw["personality"].get("display_name", self.personality_label)
 
     @property
+    def profile(self) -> Dict[str, Any]:
+        value = self.raw["personality"].get("profile", {})
+        return value if isinstance(value, dict) else {}
+
+    @property
     def codemap_version(self) -> str:
         return self.raw.get("codemap_version", "0")
 
