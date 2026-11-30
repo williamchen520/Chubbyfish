@@ -54,11 +54,11 @@ def _unit_feedback(value: Any) -> Optional[float]:
 
 
 _POSITIVE_WORDS = (
-    "聪明", "谢谢", "喜欢", "厉害", "棒", "可爱", "辛苦", "乖", "爱你",
+    "聪明", "谢谢", "喜欢你", "好喜欢", "厉害", "棒", "可爱", "辛苦", "乖", "爱你",
     "么么", "好棒", "开心", "人才", "不错", "真好", "温柔", "好听", "谢啦",
 )
 _NEGATIVE_WORDS = (
-    "笨", "蠢", "滚", "烦", "讨厌", "闭嘴", "没用", "生气", "凶", "坏",
+    "不喜欢", "笨", "蠢", "滚", "烦", "讨厌", "闭嘴", "没用", "生气", "凶", "坏",
     "垃圾", "难听",
 )
 
@@ -162,7 +162,8 @@ class ChubbyService:
             unit = _unit_feedback(value)
             if unit is not None:
                 feedback[str(key)] = unit
-        if not feedback and text and str(session_id).startswith("pet:"):
+        if (not feedback and text and str(session_id).startswith("pet:")
+                and len(str(text)) <= 160 and not str(text).lstrip().startswith("【")):
             inferred = _text_feedback(str(text))
             if inferred:
                 feedback["text"] = inferred

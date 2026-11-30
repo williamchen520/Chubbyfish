@@ -56,6 +56,8 @@ class MemoryTest(unittest.TestCase):
     def test_memorable_filter(self):
         self.assertTrue(is_memorable("我答应过帮你查资料"))
         self.assertTrue(is_memorable("我不喜欢被催"))
+        self.assertTrue(is_memorable("别催我"))
+        self.assertFalse(is_memorable("特别累"))
         self.assertFalse(is_memorable("你会喜欢这个人格模型"))
         self.assertFalse(is_memorable("今天好累啊"))
         self.assertFalse(is_memorable(""))

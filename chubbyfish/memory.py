@@ -29,7 +29,8 @@ def _tokens(text: str) -> List[str]:
 # else is chat history, which the pet already stores in its own memory.json.
 MEMORY_CUES = (
     "我答应", "我承诺", "我们说好", "我保证", "我不喜欢", "我讨厌",
-    "别", "不要", "不能", "记住", "别忘", "以后", "上次", "约定", "边界",
+    "不要", "不能", "记住", "别忘", "别催", "别这样", "别再说", "别生气",
+    "以后", "上次", "约定", "边界",
 )
 
 

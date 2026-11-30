@@ -103,6 +103,25 @@ class ServiceTest(unittest.TestCase):
         })
         self.assertEqual(result["weights_version"], "sim-48p-v1")
 
+    def test_negated_like_is_negative_feedback(self):
+        result = self.service.decide({
+            "session_id": "pet:negation",
+            "personality": "chubby_adaptive",
+            "text": "我不喜欢被催",
+        })
+        rows = self.service.audit(result["session_id"], limit=5)
+        self.assertLess(rows[0]["feedback"]["text"], 0)
+
+    def test_synthetic_prompt_does_not_trigger_sentiment(self):
+        prompt = "【你脑子里的记忆】主人说你真聪明，好棒。" + "很长" * 40
+        result = self.service.decide({
+            "session_id": "pet:synthetic",
+            "personality": "chubby_adaptive",
+            "text": prompt,
+        })
+        rows = self.service.audit(result["session_id"], limit=5)
+        self.assertEqual(rows[0]["feedback"], {})
+
     def test_feedback_is_clamped_and_non_finite_is_dropped(self):
         result = self.service.decide({
             "personality": "chubby_adaptive",
