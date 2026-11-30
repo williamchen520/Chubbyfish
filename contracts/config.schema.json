@@ -232,6 +232,75 @@
         }
       }
     },
+    "adaptive": {
+      "type": "object",
+      "required": ["enabled", "states", "feedback_weights", "modes"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "gain": {"type": "number", "minimum": 0, "maximum": 1},
+        "text_smoothing": {"type": "number", "minimum": 0, "maximum": 1},
+        "setpoint_shift_rate": {"type": "number", "minimum": 0, "maximum": 1},
+        "setpoint_shift_limit": {"type": "number", "minimum": 0, "maximum": 1},
+        "states": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["init", "bounds"],
+            "additionalProperties": false,
+            "properties": {
+              "init": {"type": "number"},
+              "setpoint": {"type": "number"},
+              "bounds": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {"type": "number"}
+              },
+              "half_life": {"type": "number", "minimum": 0.1}
+            }
+          }
+        },
+        "feedback_weights": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {"type": "number", "minimum": -2, "maximum": 2}
+          }
+        },
+        "state_matrix": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {"type": "number", "minimum": -2, "maximum": 2}
+          }
+        },
+        "modes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["delta"],
+            "additionalProperties": false,
+            "properties": {
+              "priority": {"type": "integer", "minimum": 0},
+              "enter_turns": {"type": "integer", "minimum": 1},
+              "exit_turns": {"type": "integer", "minimum": 1},
+              "cooldown": {"type": "integer", "minimum": 0},
+              "shift_state": {"type": "string"},
+              "enter": {"type": "array", "items": {"type": "object"}},
+              "exit": {"type": "array", "items": {"type": "object"}},
+              "delta": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": {"type": "number", "minimum": -2, "maximum": 2}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "ocean_to_cf5": {
       "type": "object",
       "additionalProperties": {

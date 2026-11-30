@@ -551,5 +551,245 @@
         ]
       }
     ]
+  },
+  "adaptive": {
+    "enabled": false,
+    "gain": 0.12,
+    "text_smoothing": 0.5,
+    "setpoint_shift_rate": 0.25,
+    "setpoint_shift_limit": 0.15,
+    "states": {
+      "trust": {
+        "init": 0.5,
+        "setpoint": 0.5,
+        "bounds": [
+          0,
+          1
+        ],
+        "half_life": 10
+      },
+      "rapport": {
+        "init": 0.0,
+        "setpoint": 0.0,
+        "bounds": [
+          -1,
+          1
+        ],
+        "half_life": 8
+      },
+      "patience": {
+        "init": 0.7,
+        "setpoint": 0.7,
+        "bounds": [
+          0,
+          1
+        ],
+        "half_life": 5
+      },
+      "fatigue": {
+        "init": 0.2,
+        "setpoint": 0.2,
+        "bounds": [
+          0,
+          1
+        ],
+        "half_life": 12
+      },
+      "safety": {
+        "init": 0.7,
+        "setpoint": 0.7,
+        "bounds": [
+          0,
+          1
+        ],
+        "half_life": 6
+      },
+      "engagement": {
+        "init": 0.6,
+        "setpoint": 0.6,
+        "bounds": [
+          0,
+          1
+        ],
+        "half_life": 4
+      }
+    },
+    "feedback_weights": {
+      "trust": {
+        "explicit": 0.2,
+        "task": 0.6,
+        "text": 0.2
+      },
+      "rapport": {
+        "explicit": 0.6,
+        "task": 0.1,
+        "text": 0.3
+      },
+      "patience": {
+        "explicit": 0.2,
+        "task": 0.2,
+        "text": 0.6
+      },
+      "fatigue": {
+        "explicit": -0.1,
+        "task": -0.2,
+        "text": -0.7
+      },
+      "safety": {
+        "explicit": 0.5,
+        "task": 0.2,
+        "text": 0.3
+      },
+      "engagement": {
+        "explicit": 0.2,
+        "task": 0.3,
+        "text": 0.5
+      }
+    },
+    "state_matrix": {
+      "trust": {
+        "soothe": 0.5,
+        "banter": 0.3,
+        "set_boundary": -0.3
+      },
+      "rapport": {
+        "banter": 0.7,
+        "soothe": 0.3,
+        "probe": -0.2
+      },
+      "patience": {
+        "terse": 0.4,
+        "probe": -0.3,
+        "handoff": 0.2
+      },
+      "fatigue": {
+        "terse": 0.5,
+        "handoff": 0.4,
+        "probe": -0.4,
+        "banter": -0.3
+      },
+      "safety": {
+        "set_boundary": -0.6,
+        "soothe": 0.3,
+        "handoff": 0.2
+      },
+      "engagement": {
+        "probe": 0.5,
+        "banter": 0.3,
+        "terse": -0.3
+      }
+    },
+    "modes": {
+      "normal": {
+        "priority": 0,
+        "delta": {}
+      },
+      "defensive": {
+        "priority": 1,
+        "enter_turns": 2,
+        "exit_turns": 2,
+        "cooldown": 3,
+        "shift_state": "safety",
+        "enter": [
+          {
+            "state": "safety",
+            "op": "lt",
+            "value": 0.35
+          }
+        ],
+        "exit": [
+          {
+            "state": "safety",
+            "op": "gt",
+            "value": 0.55
+          }
+        ],
+        "delta": {
+          "empathy": {
+            "soothe": -0.6,
+            "set_boundary": 0.6
+          },
+          "prudence": {
+            "terse": 0.5
+          },
+          "liveliness": {
+            "banter": -0.5
+          }
+        }
+      },
+      "withdrawn": {
+        "priority": 2,
+        "enter_turns": 2,
+        "exit_turns": 2,
+        "cooldown": 3,
+        "shift_state": "fatigue",
+        "enter": [
+          {
+            "state": "fatigue",
+            "op": "gt",
+            "value": 0.7
+          },
+          {
+            "state": "engagement",
+            "op": "lt",
+            "value": 0.35
+          }
+        ],
+        "exit": [
+          {
+            "state": "fatigue",
+            "op": "lt",
+            "value": 0.5
+          }
+        ],
+        "delta": {
+          "liveliness": {
+            "probe": -0.5,
+            "banter": -0.6
+          },
+          "prudence": {
+            "terse": 0.5,
+            "handoff": 0.3
+          }
+        }
+      },
+      "warm": {
+        "priority": 3,
+        "enter_turns": 2,
+        "exit_turns": 2,
+        "cooldown": 3,
+        "shift_state": "rapport",
+        "enter": [
+          {
+            "state": "rapport",
+            "op": "gt",
+            "value": 0.55
+          },
+          {
+            "state": "safety",
+            "op": "gt",
+            "value": 0.55
+          }
+        ],
+        "exit": [
+          {
+            "state": "rapport",
+            "op": "lt",
+            "value": 0.3
+          }
+        ],
+        "delta": {
+          "liveliness": {
+            "banter": 0.6
+          },
+          "empathy": {
+            "soothe": 0.4
+          },
+          "prudence": {
+            "deliberate": -0.3
+          }
+        }
+      }
+    }
   }
 }

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 from . import sampler
+from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
 from .audit import AuditLogger
 from .backends import PolicyBackend
@@ -36,7 +37,11 @@ def allowed_mask(cfg: Config, tool_available: bool) -> List[bool]:
 
 
 def score_features(
-    cfg: Config, backend: PolicyBackend, feats: PolicyFeatures, tool_available: bool
+    cfg: Config,
+    backend: PolicyBackend,
+    feats: PolicyFeatures,
+    tool_available: bool,
+    logit_bias: Optional[Dict[str, float]] = None,
 ) -> tuple[List[float], List[float], List[bool]]:
     """Shared decision maths: logits -> mask -> softmax -> floor.
 
@@ -49,6 +54,9 @@ def score_features(
         raise EngineError(
             f"backend returned {len(logits)} logits for {len(cfg.behaviors)} behaviours"
         )
+    if logit_bias:
+        logits = [float(z) + float(logit_bias.get(name, 0.0))
+                  for z, name in zip(logits, cfg.behaviors)]
     sampling = cfg.sampling
     probs = sampler.finalize(
         logits,
@@ -87,6 +95,11 @@ class PersonalityEngine:
     ) -> None:
         self.cfg = config
         self.trait_model = TraitModel(config.raw["personality"])
+        adaptive_cfg = config.raw.get("adaptive", {})
+        self.adaptive: Optional[AdaptiveModel] = (
+            AdaptiveModel(adaptive_cfg, self.trait_model.initial_values)
+            if adaptive_cfg.get("enabled") else None
+        )
         self.affect_model = AffectModel(config.affect_cfg)
         self.affect_state: AffectState = self.affect_model.initial()
         self.backend: PolicyBackend = self._make_backend(backend)
@@ -141,6 +154,8 @@ class PersonalityEngine:
     # -- lifecycle --------------------------------------------------------
     def reset(self, seed: Optional[int] = None) -> None:
         self.trait_model.reset()
+        if self.adaptive is not None:
+            self.adaptive = AdaptiveModel(self.cfg.adaptive_cfg, self.trait_model.initial_values)
         self.affect_state = self.affect_model.initial()
         self.last_behavior = None
         self._prev_probs = None
@@ -178,6 +193,9 @@ class PersonalityEngine:
 
         traits = self.trait_model.drift() if self.trait_model.drift_enabled else self.trait_model.values
 
+        if self.adaptive is not None:
+            self.adaptive.observe(inp.feedback)
+
         affect_names = tuple(cfg.modulation.get("affect_features", []))
         affect_vec = tuple(self.affect_model.features(self.affect_state, affect_names))
 
@@ -197,7 +215,8 @@ class PersonalityEngine:
 
         order = cfg.behaviors
         sampling = cfg.sampling
-        logits, probs, allowed = score_features(cfg, self.backend, feats, inp.tool_available)
+        bias = self.adaptive.logit_delta() if self.adaptive is not None else None
+        logits, probs, allowed = score_features(cfg, self.backend, feats, inp.tool_available, bias)
         idx = sampler.sample(probs, self.rng)
         behavior = order[idx]
 
@@ -238,6 +257,7 @@ class PersonalityEngine:
             "jump_tvd": round(jump, 6),
             "style": style,
             "affect_label": self.affect_model.describe(self.affect_state),
+            "adaptive": self.adaptive.describe() if self.adaptive is not None else None,
             "alerts": alerts,
         }
         self.audit.write(record)
@@ -263,6 +283,8 @@ class PersonalityEngine:
             turn=inp.turn,
             alerts=tuple(alerts),
             scenario_meta=dict(inp.scenario_meta or {}),
+            mode=self.adaptive.mode if self.adaptive is not None else None,
+            states=dict(self.adaptive.states) if self.adaptive is not None else {},
         )
 
     @staticmethod
@@ -319,6 +341,7 @@ class PersonalityEngine:
             "last_behavior": self.last_behavior,
             "turn": self.turn,
             "prev_scenario": self._prev_scenario,
+            "adaptive": self.adaptive.export_state() if self.adaptive is not None else None,
         }
 
     def restore_state(self, state: Dict[str, Any]) -> None:
@@ -335,6 +358,8 @@ class PersonalityEngine:
         self.last_behavior = state.get("last_behavior")
         self.turn = int(state.get("turn", 0))
         self._prev_scenario = state.get("prev_scenario")
+        if self.adaptive is not None and state.get("adaptive"):
+            self.adaptive.restore_state(state["adaptive"])
         # jump alerts restart after a restore: we do not persist the old vector
         self._prev_probs = None
 
@@ -370,4 +395,5 @@ class PersonalityEngine:
             "audit_path": str(self.audit.path),
             "run_id": self.run_id,
             "seed": self.seed,
+            "adaptive": self.adaptive is not None,
         }

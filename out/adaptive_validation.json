@@ -1,0 +1,76 @@
+{
+  "stress": {
+    "baseline_set_boundary": 0.2871,
+    "defensive_set_boundary": 0.459,
+    "transitions": [
+      {
+        "turn": 0,
+        "mode": "normal"
+      },
+      {
+        "turn": 15,
+        "mode": "defensive"
+      },
+      {
+        "turn": 30,
+        "mode": "normal"
+      },
+      {
+        "turn": 39,
+        "mode": "warm"
+      }
+    ],
+    "safety_setpoint_after": 0.55,
+    "safety_final": 1.0
+  },
+  "warm": {
+    "transitions": [
+      {
+        "turn": 0,
+        "mode": "normal"
+      },
+      {
+        "turn": 6,
+        "mode": "warm"
+      }
+    ],
+    "banter_mean": 0.5878
+  },
+  "withdrawn": {
+    "transitions": [
+      {
+        "turn": 0,
+        "mode": "normal"
+      },
+      {
+        "turn": 9,
+        "mode": "withdrawn"
+      }
+    ],
+    "terse_mean": 0.1034,
+    "fatigue_final": 1.0
+  },
+  "flapping": {
+    "turns": 200,
+    "transitions": 1,
+    "rate_per_100": 0.5,
+    "max_transitions": [
+      {
+        "turn": 0,
+        "mode": "normal"
+      },
+      {
+        "turn": 19,
+        "mode": "defensive"
+      }
+    ]
+  },
+  "decay": {
+    "state": "trust",
+    "configured_half_life": 10,
+    "fitted_half_life": 10.0,
+    "trust_after_boost": 1.0,
+    "trust_after_80_turns": 0.502,
+    "setpoint": 0.5
+  }
+}

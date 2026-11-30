@@ -75,6 +75,7 @@ class StepInput:
     user_valence: Optional[float] = None
     dt_turns: float = 1.0
     scenario_meta: Optional[Dict[str, Any]] = None
+    feedback: Optional[Dict[str, float]] = None
 
 
 @dataclass(frozen=True)
@@ -96,6 +97,8 @@ class StepOutput:
     turn: int
     alerts: Tuple[str, ...] = ()
     scenario_meta: Dict[str, Any] = field(default_factory=dict)
+    mode: Optional[str] = None
+    states: Dict[str, float] = field(default_factory=dict)
 
     def as_dict(self) -> Dict[str, Any]:
         return {
@@ -114,6 +117,8 @@ class StepOutput:
             "turn": self.turn,
             "alerts": list(self.alerts),
             "scenario_meta": dict(self.scenario_meta),
+            "mode": self.mode,
+            "states": dict(self.states),
         }
 
 

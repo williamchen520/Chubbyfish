@@ -144,6 +144,10 @@ class Config:
     def routing(self) -> Dict[str, Any]:
         return self.raw.get("routing", {"rules": [], "default": "casual_chat"})
 
+    @property
+    def adaptive_cfg(self) -> Dict[str, Any]:
+        return self.raw.get("adaptive", {"enabled": False})
+
     # -- lookups ----------------------------------------------------------
     def scenario(self, name: str) -> Dict[str, Any]:
         try:
@@ -313,6 +317,32 @@ def _consistency_check(cfg: Config) -> None:
                 errors.append(f"routing rule {rule.get('id')!r} has no patterns")
         if routing.get("default") not in cfg.scenarios:
             errors.append(f"routing.default={routing.get('default')!r} is not a known scenario")
+
+    adaptive = cfg.raw.get("adaptive")
+    if adaptive:
+        states = adaptive.get("states", {})
+        for name, spec in states.items():
+            bounds = spec.get("bounds", [0, 1])
+            if len(bounds) != 2 or float(bounds[0]) > float(bounds[1]):
+                errors.append(f"adaptive.states[{name}] has invalid bounds {bounds}")
+            elif not float(bounds[0]) <= float(spec.get("init", 0)) <= float(bounds[1]):
+                errors.append(f"adaptive.states[{name}].init outside bounds")
+        for name, row in adaptive.get("feedback_weights", {}).items():
+            if name not in states:
+                errors.append(f"adaptive.feedback_weights references unknown state {name!r}")
+        for name, row in adaptive.get("state_matrix", {}).items():
+            if name not in states:
+                errors.append(f"adaptive.state_matrix references unknown state {name!r}")
+            for behavior in row:
+                if behavior not in order:
+                    errors.append(f"adaptive.state_matrix[{name}] references unknown behaviour {behavior!r}")
+        for mode, spec in adaptive.get("modes", {}).items():
+            for trait, row in spec.get("delta", {}).items():
+                if trait not in TRAITS:
+                    errors.append(f"adaptive.modes[{mode}].delta has unknown trait {trait!r}")
+                for behavior in row:
+                    if behavior not in order:
+                        errors.append(f"adaptive.modes[{mode}].delta has unknown behaviour {behavior!r}")
 
     if errors:
         raise ConfigError("config inconsistent:\n  " + "\n  ".join(errors))
