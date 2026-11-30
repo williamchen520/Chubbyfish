@@ -42,10 +42,11 @@ def is_memorable(text: str) -> bool:
 
 class PersonalityMemory:
     def __init__(self, path: str | Path = "out/personality_memory.jsonl",
-                 max_per_session: int = 200) -> None:
+                 max_per_session: int = 200, max_total_rows: int = 5000) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.max_per_session = max(1, int(max_per_session))
+        self.max_total_rows = max(1, int(max_total_rows))
         self._lock = threading.Lock()
         self._cache: Optional[Dict[str, List[Dict]]] = None
         self._stamp = None
@@ -81,6 +82,27 @@ class PersonalityMemory:
         )
         self._stamp = self._current_stamp()
 
+    def _enforce_global_cap(self) -> int:
+        total = sum(len(rows) for rows in (self._cache or {}).values())
+        if total <= self.max_total_rows:
+            return 0
+        entries = []
+        for session_id, rows in (self._cache or {}).items():
+            for index, row in enumerate(rows):
+                entries.append((str(row.get("ts", "")), session_id, index))
+        entries.sort()
+        drop = total - self.max_total_rows
+        doomed = {(session_id, index) for _, session_id, index in entries[:drop]}
+        removed = 0
+        for session_id, rows in list(self._cache.items()):
+            keep = [row for index, row in enumerate(rows) if (session_id, index) not in doomed]
+            removed += len(rows) - len(keep)
+            if keep:
+                self._cache[session_id] = keep
+            else:
+                del self._cache[session_id]
+        return removed
+
     def add(self, session_id: str, turn: int, text: str, behavior: str,
             tags: Optional[List[str]] = None) -> None:
         if not text:
@@ -96,6 +118,8 @@ class PersonalityMemory:
             rows.append(row)
             if len(rows) > self.max_per_session:
                 self._cache[session_id] = rows[-self.max_per_session:]
+                self._flush()
+            elif self._enforce_global_cap():
                 self._flush()
             else:
                 self._stamp = self._current_stamp()

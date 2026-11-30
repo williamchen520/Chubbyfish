@@ -17,8 +17,9 @@ from typing import Any, Dict, Optional
 
 class AuditLogger:
     # Rotate before opening a new writer so a running sidecar cannot grow one
-    # JSONL file without bound. One generation is kept: audit.jsonl.1.
+    # JSONL file without bound. Keep three generations: audit.jsonl.1 .. .3.
     MAX_BYTES = 10 * 1024 * 1024
+    KEEP_GENERATIONS = 3
 
     def __init__(
         self,
@@ -43,8 +44,15 @@ class AuditLogger:
         try:
             if not self.path.exists() or self.path.stat().st_size < self.MAX_BYTES:
                 return
-            rotated = self.path.with_name(self.path.name + ".1")
-            os.replace(self.path, rotated)
+            oldest = self.path.with_name(f"{self.path.name}.{self.KEEP_GENERATIONS}")
+            if oldest.exists():
+                oldest.unlink()
+            for index in range(self.KEEP_GENERATIONS - 1, 0, -1):
+                source = self.path.with_name(f"{self.path.name}.{index}")
+                target = self.path.with_name(f"{self.path.name}.{index + 1}")
+                if source.exists():
+                    os.replace(source, target)
+            os.replace(self.path, self.path.with_name(f"{self.path.name}.1"))
         except OSError:
             # Rotation is best-effort: a failed rename must not stop decisions.
             return

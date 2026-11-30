@@ -139,6 +139,23 @@ class SecurityTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             SessionStore(path)
 
+    def test_audit_keeps_three_generations(self):
+        path = Path(self.tmp.name) / "generations.jsonl"
+        old_bytes = AuditLogger.MAX_BYTES
+        old_keep = AuditLogger.KEEP_GENERATIONS
+        AuditLogger.MAX_BYTES = 80
+        AuditLogger.KEEP_GENERATIONS = 3
+        try:
+            for i in range(5):
+                with AuditLogger(path, "run", "digest", "chubby_calm") as logger:
+                    logger.write({"i": i})
+        finally:
+            AuditLogger.MAX_BYTES = old_bytes
+            AuditLogger.KEEP_GENERATIONS = old_keep
+        for index in (1, 2, 3):
+            self.assertTrue(Path(f"{path}.{index}").exists())
+        self.assertFalse(Path(f"{path}.4").exists())
+
     def test_audit_retention_prunes_old_rows(self):
         path = Path(self.tmp.name) / "retention.jsonl"
         path.write_text(

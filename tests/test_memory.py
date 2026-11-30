@@ -77,6 +77,17 @@ class MemoryTest(unittest.TestCase):
         self.assertNotIn("旧约定", texts)
         self.assertIn("新的约定", texts)
 
+    def test_global_cap_drops_oldest_rows(self):
+        memory = PersonalityMemory(
+            Path(self.tmp.name) / "global.jsonl",
+            max_per_session=10,
+            max_total_rows=3,
+        )
+        for i in range(5):
+            memory.add(f"s{i % 2}", i, f"第{i}条", "probe")
+        self.assertLessEqual(memory.size(), 3)
+        self.assertGreaterEqual(memory.size(), 1)
+
     def test_cache_sees_external_append(self):
         memory = PersonalityMemory(Path(self.tmp.name) / "memory.jsonl")
         memory.add("s1", 1, "答应帮你查资料", "deliberate")

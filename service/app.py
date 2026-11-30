@@ -143,13 +143,15 @@ class ChubbyService:
         auth_token: Optional[str] = None,
         token_path: Optional[str | Path] = None,
         retention_days: int = 180,
+        memory_max_rows: int = 5000,
     ) -> None:
         self.contracts = Path(contracts) if contracts else contracts_dir()
         self._configs: Dict[str, Config] = {}
         self.store = SessionStore(db_path)
         self.audit_path = Path(audit_path) if audit_path else self.contracts.parent / "out" / "audit.jsonl"
         self.memory = PersonalityMemory(
-            memory_path or self.contracts.parent / "out" / "personality_memory.jsonl"
+            memory_path or self.contracts.parent / "out" / "personality_memory.jsonl",
+            max_total_rows=memory_max_rows,
         )
         self._locks: Dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
@@ -163,7 +165,8 @@ class ChubbyService:
         if retention_days > 0:
             self.memory.prune(retention_days)
             AuditLogger.prune(self.audit_path, retention_days)
-            AuditLogger.prune(Path(str(self.audit_path) + ".1"), retention_days)
+            for index in range(1, AuditLogger.KEEP_GENERATIONS + 1):
+                AuditLogger.prune(Path(f"{self.audit_path}.{index}"), retention_days)
 
     # -- config ----------------------------------------------------------
     def config(self, personality_id: str) -> Config:
@@ -483,6 +486,8 @@ def main() -> int:
     ap.add_argument("--no-auth", action="store_true", help="disable bearer-token auth (local debugging only)")
     ap.add_argument("--retention-days", type=int, default=180,
                     help="drop audit/memory rows older than this many days (0 disables)")
+    ap.add_argument("--memory-max-rows", type=int, default=5000,
+                    help="global cap on personality memory rows")
     args = ap.parse_args()
 
     service = ChubbyService(
@@ -494,6 +499,7 @@ def main() -> int:
         auth_token="" if args.no_auth else args.token,
         token_path=args.token_file,
         retention_days=args.retention_days,
+        memory_max_rows=args.memory_max_rows,
     )
     server = make_server(service, args.host, args.port)
     print(f"Chubbyfish {__version__} listening on http://{args.host}:{args.port}")
