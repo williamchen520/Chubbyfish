@@ -151,6 +151,8 @@ def sequence_for(
 
     if primary == "set_boundary" and anger >= 0.2 and (state["rapport"] > 0.05 or empathy >= 0.65):
         return [primary, "soothe"]
+    if primary == "terse" and anger >= 0.3:
+        return [primary, "soothe"]
     if primary == "soothe" and fatigue >= 0.55:
         return [primary, "terse"]
     if primary == "banter" and fatigue >= 0.6:
