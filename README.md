@@ -6,7 +6,7 @@
 
 本仓库是提交给 DSH / DSH Nest 的**调研 + 可运行原型**。它同时包含：
 
-- `docs/01`–`06`：文献与开源调研、许可证清单、MLP 策略头方案、评估与仿真方案、接入与运行时、人格统计模型；
+- `docs/01`–`07`：文献与开源调研、许可证清单、MLP 策略头方案、评估与仿真方案、接入与运行时、人格统计模型、人格模型设计；
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
@@ -163,6 +163,7 @@ POST /v1/decide
 | ③ 微型 MLP 的常规方案、输入输出、训练数据、参数量 | `docs/03`，附可训练代码与实测指标 |
 | ④ 评估指标与仿真验证 | `docs/04` + `harness/`；真实模型试点见 `out/llm_ab.md`（DeepSeek，n≈50） |
 | ⑤ 人格的统计模型 | `docs/06`：LST-R / TSO / DSEM / OU 盘点，C-SSM 三层状态空间，仿真恢复见 `research/stat_model/recover.py` |
+| ⑥ 人格模型设计（不写代码） | `docs/07` + `out/persona_logs.csv`（20 人格 × 300 轮）：标定协议、部署形态、审计指标、里程碑 |
 | 契约模板 | `contracts/personality_spec.md`、`behavior_codemap.json`、`config.schema.json` |
 | Harness 测试脚本 | `harness/run_ab.py` |
 

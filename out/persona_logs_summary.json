@@ -1,0 +1,557 @@
+{
+  "n_personas": 20,
+  "turns": 300,
+  "seed": 20261130,
+  "scenarios": {
+    "casual_chat": 0.24,
+    "task_request": 0.24,
+    "ambiguous_request": 0.1,
+    "user_distress": 0.12,
+    "user_praise": 0.08,
+    "user_hostility": 0.08,
+    "tool_result": 0.09,
+    "closing": 0.05
+  },
+  "personas": [
+    {
+      "persona": "p01",
+      "ocean": {
+        "openness": 0.64,
+        "conscientiousness": 0.341,
+        "extraversion": 0.484,
+        "agreeableness": 0.054,
+        "neuroticism": 0.443
+      },
+      "traits": {
+        "prudence": 0.391,
+        "tact": 0.184,
+        "inquiry": 0.605,
+        "liveliness": 0.526,
+        "empathy": 0.239
+      },
+      "behavior_counts": {
+        "deliberate": 22,
+        "terse": 71,
+        "probe": 57,
+        "soothe": 27,
+        "banter": 44,
+        "tool_report": 34,
+        "set_boundary": 28,
+        "handoff": 17
+      }
+    },
+    {
+      "persona": "p02",
+      "ocean": {
+        "openness": 0.095,
+        "conscientiousness": 0.177,
+        "extraversion": 0.133,
+        "agreeableness": 0.847,
+        "neuroticism": 0.396
+      },
+      "traits": {
+        "prudence": 0.31,
+        "tact": 0.732,
+        "inquiry": 0.25,
+        "liveliness": 0.196,
+        "empathy": 0.711
+      },
+      "behavior_counts": {
+        "deliberate": 47,
+        "terse": 46,
+        "probe": 22,
+        "soothe": 59,
+        "banter": 33,
+        "tool_report": 43,
+        "set_boundary": 31,
+        "handoff": 19
+      }
+    },
+    {
+      "persona": "p03",
+      "ocean": {
+        "openness": 0.324,
+        "conscientiousness": 0.942,
+        "extraversion": 0.198,
+        "agreeableness": 0.255,
+        "neuroticism": 0.076
+      },
+      "traits": {
+        "prudence": 0.925,
+        "tact": 0.458,
+        "inquiry": 0.239,
+        "liveliness": 0.332,
+        "empathy": 0.429
+      },
+      "behavior_counts": {
+        "deliberate": 66,
+        "terse": 47,
+        "probe": 39,
+        "soothe": 34,
+        "banter": 29,
+        "tool_report": 36,
+        "set_boundary": 28,
+        "handoff": 21
+      }
+    },
+    {
+      "persona": "p04",
+      "ocean": {
+        "openness": 0.053,
+        "conscientiousness": 0.911,
+        "extraversion": 0.819,
+        "agreeableness": 0.107,
+        "neuroticism": 0.542
+      },
+      "traits": {
+        "prudence": 0.77,
+        "tact": 0.257,
+        "inquiry": 0.252,
+        "liveliness": 0.612,
+        "empathy": 0.189
+      },
+      "behavior_counts": {
+        "deliberate": 37,
+        "terse": 59,
+        "probe": 39,
+        "soothe": 32,
+        "banter": 35,
+        "tool_report": 54,
+        "set_boundary": 30,
+        "handoff": 14
+      }
+    },
+    {
+      "persona": "p05",
+      "ocean": {
+        "openness": 0.167,
+        "conscientiousness": 0.449,
+        "extraversion": 0.737,
+        "agreeableness": 0.797,
+        "neuroticism": 0.857
+      },
+      "traits": {
+        "prudence": 0.385,
+        "tact": 0.632,
+        "inquiry": 0.386,
+        "liveliness": 0.534,
+        "empathy": 0.571
+      },
+      "behavior_counts": {
+        "deliberate": 57,
+        "terse": 42,
+        "probe": 37,
+        "soothe": 36,
+        "banter": 59,
+        "tool_report": 31,
+        "set_boundary": 20,
+        "handoff": 18
+      }
+    },
+    {
+      "persona": "p06",
+      "ocean": {
+        "openness": 0.19,
+        "conscientiousness": 0.219,
+        "extraversion": 0.331,
+        "agreeableness": 0.413,
+        "neuroticism": 0.751
+      },
+      "traits": {
+        "prudence": 0.269,
+        "tact": 0.361,
+        "inquiry": 0.343,
+        "liveliness": 0.29,
+        "empathy": 0.35
+      },
+      "behavior_counts": {
+        "deliberate": 38,
+        "terse": 69,
+        "probe": 36,
+        "soothe": 29,
+        "banter": 49,
+        "tool_report": 42,
+        "set_boundary": 17,
+        "handoff": 20
+      }
+    },
+    {
+      "persona": "p07",
+      "ocean": {
+        "openness": 0.125,
+        "conscientiousness": 0.446,
+        "extraversion": 0.466,
+        "agreeableness": 0.123,
+        "neuroticism": 0.806
+      },
+      "traits": {
+        "prudence": 0.417,
+        "tact": 0.17,
+        "inquiry": 0.296,
+        "liveliness": 0.357,
+        "empathy": 0.141
+      },
+      "behavior_counts": {
+        "deliberate": 28,
+        "terse": 84,
+        "probe": 33,
+        "soothe": 25,
+        "banter": 46,
+        "tool_report": 40,
+        "set_boundary": 29,
+        "handoff": 15
+      }
+    },
+    {
+      "persona": "p08",
+      "ocean": {
+        "openness": 0.895,
+        "conscientiousness": 0.549,
+        "extraversion": 0.081,
+        "agreeableness": 0.284,
+        "neuroticism": 0.359
+      },
+      "traits": {
+        "prudence": 0.599,
+        "tact": 0.382,
+        "inquiry": 0.603,
+        "liveliness": 0.328,
+        "empathy": 0.434
+      },
+      "behavior_counts": {
+        "deliberate": 59,
+        "terse": 40,
+        "probe": 43,
+        "soothe": 39,
+        "banter": 47,
+        "tool_report": 38,
+        "set_boundary": 17,
+        "handoff": 17
+      }
+    },
+    {
+      "persona": "p09",
+      "ocean": {
+        "openness": 0.282,
+        "conscientiousness": 0.481,
+        "extraversion": 0.883,
+        "agreeableness": 0.142,
+        "neuroticism": 0.811
+      },
+      "traits": {
+        "prudence": 0.401,
+        "tact": 0.185,
+        "inquiry": 0.48,
+        "liveliness": 0.659,
+        "empathy": 0.167
+      },
+      "behavior_counts": {
+        "deliberate": 20,
+        "terse": 67,
+        "probe": 48,
+        "soothe": 21,
+        "banter": 61,
+        "tool_report": 44,
+        "set_boundary": 23,
+        "handoff": 16
+      }
+    },
+    {
+      "persona": "p10",
+      "ocean": {
+        "openness": 0.713,
+        "conscientiousness": 0.79,
+        "extraversion": 0.48,
+        "agreeableness": 0.768,
+        "neuroticism": 0.785
+      },
+      "traits": {
+        "prudence": 0.677,
+        "tact": 0.659,
+        "inquiry": 0.554,
+        "liveliness": 0.487,
+        "empathy": 0.624
+      },
+      "behavior_counts": {
+        "deliberate": 50,
+        "terse": 31,
+        "probe": 48,
+        "soothe": 40,
+        "banter": 44,
+        "tool_report": 37,
+        "set_boundary": 34,
+        "handoff": 16
+      }
+    },
+    {
+      "persona": "p11",
+      "ocean": {
+        "openness": 0.431,
+        "conscientiousness": 0.122,
+        "extraversion": 0.171,
+        "agreeableness": 0.63,
+        "neuroticism": 0.808
+      },
+      "traits": {
+        "prudence": 0.203,
+        "tact": 0.491,
+        "inquiry": 0.455,
+        "liveliness": 0.226,
+        "empathy": 0.5
+      },
+      "behavior_counts": {
+        "deliberate": 51,
+        "terse": 63,
+        "probe": 27,
+        "soothe": 45,
+        "banter": 45,
+        "tool_report": 33,
+        "set_boundary": 18,
+        "handoff": 18
+      }
+    },
+    {
+      "persona": "p12",
+      "ocean": {
+        "openness": 0.515,
+        "conscientiousness": 0.498,
+        "extraversion": 0.707,
+        "agreeableness": 0.773,
+        "neuroticism": 0.612
+      },
+      "traits": {
+        "prudence": 0.461,
+        "tact": 0.668,
+        "inquiry": 0.561,
+        "liveliness": 0.621,
+        "empathy": 0.651
+      },
+      "behavior_counts": {
+        "deliberate": 31,
+        "terse": 36,
+        "probe": 41,
+        "soothe": 41,
+        "banter": 72,
+        "tool_report": 37,
+        "set_boundary": 22,
+        "handoff": 20
+      }
+    },
+    {
+      "persona": "p13",
+      "ocean": {
+        "openness": 0.904,
+        "conscientiousness": 0.624,
+        "extraversion": 0.128,
+        "agreeableness": 0.393,
+        "neuroticism": 0.766
+      },
+      "traits": {
+        "prudence": 0.59,
+        "tact": 0.385,
+        "inquiry": 0.604,
+        "liveliness": 0.299,
+        "empathy": 0.405
+      },
+      "behavior_counts": {
+        "deliberate": 56,
+        "terse": 45,
+        "probe": 38,
+        "soothe": 37,
+        "banter": 39,
+        "tool_report": 40,
+        "set_boundary": 33,
+        "handoff": 12
+      }
+    },
+    {
+      "persona": "p14",
+      "ocean": {
+        "openness": 0.089,
+        "conscientiousness": 0.671,
+        "extraversion": 0.424,
+        "agreeableness": 0.378,
+        "neuroticism": 0.317
+      },
+      "traits": {
+        "prudence": 0.663,
+        "tact": 0.468,
+        "inquiry": 0.221,
+        "liveliness": 0.396,
+        "empathy": 0.425
+      },
+      "behavior_counts": {
+        "deliberate": 52,
+        "terse": 55,
+        "probe": 29,
+        "soothe": 36,
+        "banter": 39,
+        "tool_report": 36,
+        "set_boundary": 35,
+        "handoff": 18
+      }
+    },
+    {
+      "persona": "p15",
+      "ocean": {
+        "openness": 0.599,
+        "conscientiousness": 0.735,
+        "extraversion": 0.708,
+        "agreeableness": 0.131,
+        "neuroticism": 0.187
+      },
+      "traits": {
+        "prudence": 0.702,
+        "tact": 0.328,
+        "inquiry": 0.559,
+        "liveliness": 0.702,
+        "empathy": 0.348
+      },
+      "behavior_counts": {
+        "deliberate": 38,
+        "terse": 42,
+        "probe": 53,
+        "soothe": 22,
+        "banter": 45,
+        "tool_report": 46,
+        "set_boundary": 26,
+        "handoff": 28
+      }
+    },
+    {
+      "persona": "p16",
+      "ocean": {
+        "openness": 0.243,
+        "conscientiousness": 0.879,
+        "extraversion": 0.947,
+        "agreeableness": 0.165,
+        "neuroticism": 0.703
+      },
+      "traits": {
+        "prudence": 0.709,
+        "tact": 0.263,
+        "inquiry": 0.395,
+        "liveliness": 0.709,
+        "empathy": 0.206
+      },
+      "behavior_counts": {
+        "deliberate": 32,
+        "terse": 69,
+        "probe": 54,
+        "soothe": 15,
+        "banter": 44,
+        "tool_report": 46,
+        "set_boundary": 21,
+        "handoff": 19
+      }
+    },
+    {
+      "persona": "p17",
+      "ocean": {
+        "openness": 0.323,
+        "conscientiousness": 0.106,
+        "extraversion": 0.717,
+        "agreeableness": 0.746,
+        "neuroticism": 0.356
+      },
+      "traits": {
+        "prudence": 0.204,
+        "tact": 0.662,
+        "inquiry": 0.536,
+        "liveliness": 0.627,
+        "empathy": 0.678
+      },
+      "behavior_counts": {
+        "deliberate": 28,
+        "terse": 34,
+        "probe": 42,
+        "soothe": 48,
+        "banter": 65,
+        "tool_report": 39,
+        "set_boundary": 22,
+        "handoff": 22
+      }
+    },
+    {
+      "persona": "p18",
+      "ocean": {
+        "openness": 0.214,
+        "conscientiousness": 0.128,
+        "extraversion": 0.608,
+        "agreeableness": 0.162,
+        "neuroticism": 0.784
+      },
+      "traits": {
+        "prudence": 0.167,
+        "tact": 0.17,
+        "inquiry": 0.445,
+        "liveliness": 0.471,
+        "empathy": 0.181
+      },
+      "behavior_counts": {
+        "deliberate": 22,
+        "terse": 85,
+        "probe": 39,
+        "soothe": 29,
+        "banter": 58,
+        "tool_report": 39,
+        "set_boundary": 15,
+        "handoff": 13
+      }
+    },
+    {
+      "persona": "p19",
+      "ocean": {
+        "openness": 0.56,
+        "conscientiousness": 0.438,
+        "extraversion": 0.918,
+        "agreeableness": 0.237,
+        "neuroticism": 0.616
+      },
+      "traits": {
+        "prudence": 0.394,
+        "tact": 0.286,
+        "inquiry": 0.65,
+        "liveliness": 0.767,
+        "empathy": 0.306
+      },
+      "behavior_counts": {
+        "deliberate": 23,
+        "terse": 46,
+        "probe": 62,
+        "soothe": 16,
+        "banter": 73,
+        "tool_report": 47,
+        "set_boundary": 19,
+        "handoff": 14
+      }
+    },
+    {
+      "persona": "p20",
+      "ocean": {
+        "openness": 0.358,
+        "conscientiousness": 0.853,
+        "extraversion": 0.516,
+        "agreeableness": 0.085,
+        "neuroticism": 0.144
+      },
+      "traits": {
+        "prudence": 0.817,
+        "tact": 0.316,
+        "inquiry": 0.355,
+        "liveliness": 0.535,
+        "empathy": 0.305
+      },
+      "behavior_counts": {
+        "deliberate": 37,
+        "terse": 46,
+        "probe": 48,
+        "soothe": 31,
+        "banter": 37,
+        "tool_report": 48,
+        "set_boundary": 23,
+        "handoff": 30
+      }
+    }
+  ]
+}
