@@ -310,6 +310,8 @@ POST /v1/memory/correct
 - `memory_key` 是宿主（如 Mao 的 `structured_memories.memory_key`）的稳定事实槽位；
 - 删除是软删除 `status=deleted`，召回过滤，不物理丢失；
 - 纠正是 `status=superseded` + 新 active 行，保留 `corrected_from`；
-- 同一 `memory_key` 只保留一条 active。
+- 同一 `memory_key` 只保留一条 active；
+- 迁移可以传 `force=true` 绕过 `is_memorable`，但仍写 `memory_key` / `source=migration`；
+- 同 key 不同文本返回 `CONFLICT`，不会静默覆盖。
 
 

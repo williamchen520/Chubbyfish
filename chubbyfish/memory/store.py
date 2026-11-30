@@ -191,6 +191,18 @@ class PersonalityMemory:
             admission=record,
         )
 
+    def find_by_key(self, session_id: str, memory_key: str) -> Optional[Dict]:
+        if not memory_key:
+            return None
+        with self._lock:
+            self._ensure_loaded()
+            rows = self._cache.get(session_id, [])
+            return next(
+                (row for row in reversed(rows)
+                 if _active(row) and row.get("memory_key") == memory_key),
+                None,
+            )
+
     def find_duplicate(self, session_id: str, text: str, threshold: float = 0.85,
                        window: int = 5) -> Optional[Dict]:
         q = set(_tokens(text))

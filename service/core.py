@@ -381,10 +381,48 @@ class ChubbyService:
         else:
             intensity = _clamp_number(payload.get("affect_intensity", 0.0), 0.0, 1.0, 0.0)
         scenario = str(payload.get("scenario") or "casual_chat")
-        decision = admission.evaluate(
-            self.memory, session_id, text, scenario, intensity, cfg, self._memory_rng()
-        )
-        record = decision["admission"]
+        memory_key = str(payload.get("memory_key") or "") or None
+        existing_key = self.memory.find_by_key(session_id, memory_key) if memory_key else None
+        if existing_key is not None:
+            if existing_key.get("text") == text:
+                self.memory.reinforce(session_id, existing_key, turn)
+                return {
+                    "decision": "STORE",
+                    "stored": False,
+                    "duplicate_of": existing_key.get("turn"),
+                    "memory_id": existing_key.get("memory_id"),
+                    "memory_key": memory_key,
+                }
+            return {
+                "decision": "CONFLICT",
+                "stored": False,
+                "memory_id": existing_key.get("memory_id"),
+                "memory_key": memory_key,
+                "reason": "existing key has different text",
+            }
+        force = bool(payload.get("force"))
+        if force:
+            record = {
+                "decision": "STORE",
+                "forced": True,
+                "forced_reason": str(payload.get("force_reason") or "migration"),
+                "salience": 1.0,
+                "probability": 1.0,
+                "roll": None,
+                "evidence": {},
+            }
+            decision = {
+                "eligible": True,
+                "store": True,
+                "admission": record,
+                "duplicate": None,
+                "evidence": {},
+            }
+        else:
+            decision = admission.evaluate(
+                self.memory, session_id, text, scenario, intensity, cfg, self._memory_rng()
+            )
+            record = decision["admission"]
         if not decision["eligible"]:
             return {"decision": "SKIP", "reason": "not_memorable", "stored": False}
         if not decision["store"]:
@@ -404,10 +442,12 @@ class ChubbyService:
                 "admission": record,
                 "evidence": decision["evidence"],
             }
-        importance = memory_importance(text)
-        memory_key = str(payload.get("memory_key") or "") or None
+        importance = max(
+            memory_importance(text),
+            float(payload.get("importance", 0.0) or 0.0),
+        )
         if record is not None:
-            record["source"] = "memory_admit"
+            record["source"] = str(payload.get("source") or "memory_admit")
             importance = max(importance, 1.0 + 9.0 * float(record.get("salience", 0.0)))
         row = self.memory.add(
             session_id, turn, text,

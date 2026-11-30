@@ -112,6 +112,35 @@ class MemoryApiTest(unittest.TestCase):
         })
         self.assertEqual(recalled["count"], 0)
 
+    def test_force_imports_non_memorable_and_key_conflicts(self):
+        first = self.service.memory_admit({
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "text": "用户偏好简洁回复",
+            "turn": 1,
+            "memory_key": "reply_style",
+            "force": True,
+            "memory_reason": "migration",
+        })
+        self.assertEqual(first["decision"], "STORE")
+        self.assertTrue(first["stored"])
+        same = self.service.memory_admit({
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "text": "用户偏好简洁回复",
+            "turn": 2,
+            "memory_key": "reply_style",
+        })
+        self.assertFalse(same["stored"])
+        conflict = self.service.memory_admit({
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "text": "用户偏好长回复",
+            "turn": 3,
+            "memory_key": "reply_style",
+        })
+        self.assertEqual(conflict["decision"], "CONFLICT")
+
     def test_delete_by_key(self):
         first = self.service.memory_admit({
             "session_id": "s1",
