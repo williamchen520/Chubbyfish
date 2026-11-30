@@ -99,6 +99,7 @@ class StepOutput:
     scenario_meta: Dict[str, Any] = field(default_factory=dict)
     mode: Optional[str] = None
     states: Dict[str, float] = field(default_factory=dict)
+    weights_version: Optional[str] = None
 
     def as_dict(self) -> Dict[str, Any]:
         return {
@@ -119,6 +120,7 @@ class StepOutput:
             "scenario_meta": dict(self.scenario_meta),
             "mode": self.mode,
             "states": dict(self.states),
+            "weights_version": self.weights_version,
         }
 
 

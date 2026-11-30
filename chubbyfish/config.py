@@ -343,6 +343,17 @@ def _consistency_check(cfg: Config) -> None:
                 for behavior in row:
                     if behavior not in order:
                         errors.append(f"adaptive.modes[{mode}].delta has unknown behaviour {behavior!r}")
+        weights = adaptive.get("weights") or {}
+        active = adaptive.get("active_weights")
+        if weights and active and active not in weights:
+            errors.append(f"adaptive.active_weights={active!r} is not one of {sorted(weights)}")
+        for name, entry in weights.items():
+            for state, row in (entry.get("feedback") or {}).items():
+                if state not in states:
+                    errors.append(f"adaptive.weights[{name}] references unknown state {state!r}")
+                for channel in row:
+                    if channel not in ("explicit", "task", "text"):
+                        errors.append(f"adaptive.weights[{name}] has unknown channel {channel!r}")
 
     if errors:
         raise ConfigError("config inconsistent:\n  " + "\n  ".join(errors))

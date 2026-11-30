@@ -88,6 +88,20 @@ class ServiceTest(unittest.TestCase):
             session = result["session_id"]
         self.assertEqual(result["mode"], "defensive")
 
+    def test_weights_endpoint_lists_both_sets(self):
+        result = self.service.weights("chubby_ab")
+        self.assertEqual(result["active"], "policy")
+        self.assertEqual(result["sets"]["policy"]["version"], "ab-1.5-v1")
+        self.assertEqual(result["sets"]["model"]["version"], "sim-48p-v1")
+
+    def test_decision_reports_weight_version(self):
+        result = self.service.decide({
+            "personality": "chubby_ab",
+            "scenario": "casual_chat",
+            "weights": "model",
+        })
+        self.assertEqual(result["weights_version"], "sim-48p-v1")
+
     def test_missing_input_is_rejected(self):
         with self.assertRaises(ServiceError):
             self.service.decide({"personality": "chubby_calm"})
@@ -101,6 +115,13 @@ class ServiceTest(unittest.TestCase):
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/v1/health", timeout=5) as response:
                 health = json.loads(response.read())
             self.assertTrue(health["ok"])
+
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/v1/weights?personality=chubby_ab", timeout=5
+            ) as response:
+                weights = json.loads(response.read())
+            self.assertEqual(weights["active"], "policy")
+            self.assertIn("model", weights["sets"])
 
             body = json.dumps({"personality": "chubby_calm", "text": "谢谢你"}).encode()
             request = urllib.request.Request(

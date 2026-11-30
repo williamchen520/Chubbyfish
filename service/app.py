@@ -84,6 +84,18 @@ class ChubbyService:
             })
         return out
 
+    def weights(self, personality_id: str = DEFAULT_PERSONALITY) -> Dict[str, Any]:
+        cfg = self.config(personality_id)
+        block = (cfg.adaptive_cfg.get("weights") or {})
+        return {
+            "personality": personality_id,
+            "active": cfg.adaptive_cfg.get("active_weights", "policy" if block else "codemap"),
+            "sets": {
+                name: {"version": entry.get("version"), "source": entry.get("source")}
+                for name, entry in block.items()
+            },
+        }
+
     def _lock(self, session_id: str) -> threading.Lock:
         with self._guard:
             return self._locks.setdefault(session_id, threading.Lock())
@@ -125,6 +137,7 @@ class ChubbyService:
                 seed=payload.get("seed"),
                 audit_path=self.audit_path,
                 run_id=session_id,
+                weights=payload.get("weights"),
             )
             try:
                 if existing:
@@ -249,6 +262,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, {"ok": True, "version": __version__, "sessions": self.service.store.count()})
             elif parsed.path == "/v1/personalities":
                 self._send(200, {"personalities": self.service.personalities()})
+            elif parsed.path == "/v1/weights":
+                query = parse_qs(parsed.query)
+                personality = (query.get("personality") or [DEFAULT_PERSONALITY])[0]
+                self._send(200, self.service.weights(personality))
             elif parsed.path == "/v1/audit":
                 query = parse_qs(parsed.query)
                 run_id = (query.get("run_id") or [None])[0]

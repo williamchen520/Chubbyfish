@@ -238,6 +238,26 @@
       "additionalProperties": false,
       "properties": {
         "enabled": {"type": "boolean"},
+        "active_weights": {"type": "string"},
+        "weights": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["feedback"],
+            "additionalProperties": false,
+            "properties": {
+              "version": {"type": "string"},
+              "source": {"type": "string"},
+              "feedback": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": {"type": "number", "minimum": -2, "maximum": 2}
+                }
+              }
+            }
+          }
+        },
         "gain": {"type": "number", "minimum": 0, "maximum": 1},
         "text_smoothing": {"type": "number", "minimum": 0, "maximum": 1},
         "setpoint_shift_rate": {"type": "number", "minimum": 0, "maximum": 1},

@@ -92,12 +92,14 @@ class PersonalityEngine:
         audit_path: Optional[str | Path] = None,
         run_id: Optional[str] = None,
         audit: Optional[bool] = None,
+        weights: Optional[str] = None,
     ) -> None:
         self.cfg = config
         self.trait_model = TraitModel(config.raw["personality"])
         adaptive_cfg = config.raw.get("adaptive", {})
+        self.weights_key = weights
         self.adaptive: Optional[AdaptiveModel] = (
-            AdaptiveModel(adaptive_cfg, self.trait_model.initial_values)
+            AdaptiveModel(adaptive_cfg, self.trait_model.initial_values, weights)
             if adaptive_cfg.get("enabled") else None
         )
         self.affect_model = AffectModel(config.affect_cfg)
@@ -155,7 +157,8 @@ class PersonalityEngine:
     def reset(self, seed: Optional[int] = None) -> None:
         self.trait_model.reset()
         if self.adaptive is not None:
-            self.adaptive = AdaptiveModel(self.cfg.adaptive_cfg, self.trait_model.initial_values)
+            self.adaptive = AdaptiveModel(self.cfg.adaptive_cfg, self.trait_model.initial_values,
+                                          self.weights_key)
         self.affect_state = self.affect_model.initial()
         self.last_behavior = None
         self._prev_probs = None
@@ -286,6 +289,7 @@ class PersonalityEngine:
             scenario_meta=dict(inp.scenario_meta or {}),
             mode=self.adaptive.mode if self.adaptive is not None else None,
             states=dict(self.adaptive.states) if self.adaptive is not None else {},
+            weights_version=self.adaptive.weights_version if self.adaptive is not None else None,
         )
 
     @staticmethod
@@ -399,4 +403,5 @@ class PersonalityEngine:
             "run_id": self.run_id,
             "seed": self.seed,
             "adaptive": self.adaptive is not None,
+            "weights_version": self.adaptive.weights_version if self.adaptive is not None else None,
         }

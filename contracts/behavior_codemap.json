@@ -790,6 +790,81 @@
           }
         }
       }
-    }
+    },
+    "weights": {
+      "model": {
+        "version": "sim-48p-v1",
+        "source": "simulation calibration",
+        "feedback": {
+          "trust": {
+            "explicit": 0.2,
+            "task": 0.6,
+            "text": 0.2
+          },
+          "rapport": {
+            "explicit": 0.6,
+            "task": 0.1,
+            "text": 0.3
+          },
+          "patience": {
+            "explicit": 0.2,
+            "task": 0.2,
+            "text": 0.6
+          },
+          "fatigue": {
+            "explicit": -0.1,
+            "task": -0.2,
+            "text": -0.7
+          },
+          "safety": {
+            "explicit": 0.5,
+            "task": 0.2,
+            "text": 0.3
+          },
+          "engagement": {
+            "explicit": 0.2,
+            "task": 0.3,
+            "text": 0.5
+          }
+        }
+      },
+      "policy": {
+        "version": "sim-48p-v1",
+        "source": "same as model until an A/B result is promoted",
+        "feedback": {
+          "trust": {
+            "explicit": 0.2,
+            "task": 0.6,
+            "text": 0.2
+          },
+          "rapport": {
+            "explicit": 0.6,
+            "task": 0.1,
+            "text": 0.3
+          },
+          "patience": {
+            "explicit": 0.2,
+            "task": 0.2,
+            "text": 0.6
+          },
+          "fatigue": {
+            "explicit": -0.1,
+            "task": -0.2,
+            "text": -0.7
+          },
+          "safety": {
+            "explicit": 0.5,
+            "task": 0.2,
+            "text": 0.3
+          },
+          "engagement": {
+            "explicit": 0.2,
+            "task": 0.3,
+            "text": 0.5
+          }
+        }
+      }
+    },
+    "active_weights": "policy"
   }
 }

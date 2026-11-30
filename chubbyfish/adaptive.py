@@ -28,7 +28,8 @@ def _clamp(value: float, bounds: List[float]) -> float:
 
 
 class AdaptiveModel:
-    def __init__(self, cfg: Dict[str, Any], traits: Dict[str, float]) -> None:
+    def __init__(self, cfg: Dict[str, Any], traits: Dict[str, float],
+                 weights_key: Optional[str] = None) -> None:
         self.cfg = cfg
         self.traits = dict(traits)
         self.states_cfg: Dict[str, Dict[str, Any]] = cfg["states"]
@@ -37,7 +38,23 @@ class AdaptiveModel:
                           for name, spec in self.states_cfg.items()}
         self.initial_setpoints = dict(self.setpoints)
         self.peaks = dict(self.states)
-        self.weights: Dict[str, Dict[str, float]] = cfg["feedback_weights"]
+
+        weights = cfg.get("weights") or {}
+        requested = weights_key or cfg.get("active_weights")
+        if weights:
+            if requested not in weights:
+                requested = "policy" if "policy" in weights else "model"
+            entry = weights[requested]
+            self.weights = entry["feedback"]
+            self.weights_version = str(entry.get("version", "unversioned"))
+            self.weights_source = str(entry.get("source", ""))
+            self.weights_key = requested
+        else:
+            self.weights = cfg["feedback_weights"]
+            self.weights_version = "codemap"
+            self.weights_source = "codemap"
+            self.weights_key = "codemap"
+        self.modes: Dict[str, Dict[str, Any]] = cfg["modes"]
         self.modes: Dict[str, Dict[str, Any]] = cfg["modes"]
         self.gain = float(cfg.get("gain", 0.12))
         self.text_smoothing = float(cfg.get("text_smoothing", 0.5))
@@ -199,4 +216,7 @@ class AdaptiveModel:
             "cooldown": self.cooldown,
             "states": {k: round(v, 4) for k, v in self.states.items()},
             "setpoints": {k: round(v, 4) for k, v in self.setpoints.items()},
+            "weights_key": self.weights_key,
+            "weights_version": self.weights_version,
+            "weights_source": self.weights_source,
         }

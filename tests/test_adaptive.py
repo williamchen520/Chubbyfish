@@ -6,6 +6,7 @@ from chubbyfish.engine import PersonalityEngine
 from chubbyfish.types import StepInput
 
 CFG = load_config(contracts_dir() / "personalities" / "chubby_adaptive.json")
+CFG_AB = load_config(contracts_dir() / "personalities" / "chubby_ab.json")
 
 
 def model():
@@ -70,6 +71,26 @@ class AdaptiveModelTest(unittest.TestCase):
         for name in m.states:
             self.assertAlmostEqual(restored.states[name], m.states[name], places=6)
             self.assertAlmostEqual(restored.setpoints[name], m.setpoints[name], places=6)
+
+
+class WeightSelectionTest(unittest.TestCase):
+    def test_policy_is_default(self):
+        model = AdaptiveModel(CFG_AB.adaptive_cfg, CFG_AB.initial_traits())
+        self.assertEqual(model.weights_key, "policy")
+        self.assertEqual(model.weights_version, "ab-1.5-v1")
+        self.assertAlmostEqual(model.weights["trust"]["explicit"], 0.3, places=3)
+
+    def test_model_can_be_selected(self):
+        model = AdaptiveModel(CFG_AB.adaptive_cfg, CFG_AB.initial_traits(), weights_key="model")
+        self.assertEqual(model.weights_key, "model")
+        self.assertEqual(model.weights_version, "sim-48p-v1")
+        self.assertAlmostEqual(model.weights["trust"]["explicit"], 0.2, places=3)
+
+    def test_engine_reports_weights_version(self):
+        engine = PersonalityEngine(CFG_AB, seed=1, audit=False, weights="model")
+        out = engine.step(StepInput("casual_chat", turn=0))
+        self.assertEqual(out.weights_version, "sim-48p-v1")
+        engine.close()
 
 
 class AdaptiveEngineTest(unittest.TestCase):
