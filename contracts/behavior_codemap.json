@@ -902,5 +902,19 @@
       "enabled": false,
       "forbidden": {}
     }
+  },
+  "memory": {
+    "activation": {
+      "enabled": true,
+      "decay": 0.5,
+      "noise": 0.25,
+      "threshold": -0.75,
+      "scale": 0.25,
+      "semantic_weight": 1.0,
+      "importance_weight": 0.15,
+      "working": 1.0,
+      "archival": -0.5,
+      "max_accesses": 20
+    }
   }
 }

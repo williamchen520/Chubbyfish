@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from . import activation
 from .crypto import decrypt_text, encrypt_text
 from .redact import redact_text
 
@@ -122,6 +124,8 @@ class PersonalityMemory:
                 if not line.strip():
                     continue
                 row = json.loads(line)
+                if "access_turns" not in row:
+                    row["access_turns"] = [int(row.get("turn", 0))]
                 groups.setdefault(str(row.get("session_id")), []).append(_decode_row(row))
         self._cache = groups
         self._stamp = stamp
@@ -166,6 +170,7 @@ class PersonalityMemory:
         row = {"session_id": session_id, "turn": turn, "text": text,
                "behavior": behavior, "tags": tags or [],
                "importance": round(float(importance if importance is not None else memory_importance(text)), 2),
+               "access_turns": [int(turn)],
                "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         with self._lock:
             self._ensure_loaded()
@@ -214,6 +219,55 @@ class PersonalityMemory:
             scored.append((score, row.get("turn", 0), row))
         scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
         return [row for _, _, row in scored[:k]]
+
+    def recall_activated(self, session_id: str, query: str, current_turn: int,
+                         k: int = 3, activation_cfg: Optional[Dict] = None,
+                         rng: Optional[random.Random] = None) -> List[Dict]:
+        """Probabilistic ACT-R recall; low emission is a latent memory, not a delete."""
+        if not query:
+            return []
+        cfg = dict(activation_cfg or {})
+        if not cfg.get("enabled", True):
+            return self.recall(session_id, query, k=k, current_turn=current_turn)
+        with self._lock:
+            self._ensure_loaded()
+            rows = list(self._cache.get(session_id, []))
+        if not rows:
+            return []
+        q = set(_tokens(query))
+        rng = rng or random.Random()
+        selected = []
+        for row in rows:
+            t = set(_tokens(row.get("text", "")))
+            overlap = len(q & t)
+            union = len(q | t) or 1
+            relevance = overlap / union
+            if relevance <= 0:
+                continue
+            access_turns = row.get("access_turns") or [row.get("turn", 0)]
+            info = activation.activation_score(
+                access_turns, current_turn, relevance,
+                float(row.get("importance", 5.0)), cfg, rng,
+            )
+            if rng.random() < float(info["probability"]):
+                selected.append((float(info["activation"]), row, info))
+        selected.sort(key=lambda item: item[0], reverse=True)
+        selected = selected[:k]
+        if not selected:
+            return []
+
+        cap = int(cfg.get("max_accesses", 20))
+        with self._lock:
+            for _, row, _ in selected:
+                turns = row.setdefault("access_turns", [])
+                turns.append(int(current_turn))
+                if len(turns) > cap:
+                    row["access_turns"] = turns[-cap:]
+            self._flush()
+        return [
+            {**dict(row), "activation": info["activation"], "activation_level": info["level"]}
+            for _, row, info in selected
+        ]
 
     def prune(self, days: int) -> int:
         """Drop rows older than `days`; rows without a timestamp are kept."""

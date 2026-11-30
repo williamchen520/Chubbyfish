@@ -256,7 +256,14 @@ class PersonalityEngine:
 
         recalled = []
         if self.memory is not None and inp.context_summary:
-            recalled = self.memory.recall(self.run_id, inp.context_summary, k=3, current_turn=inp.turn)
+            memory_cfg = cfg.memory_cfg.get("activation", {})
+            if memory_cfg.get("enabled", False):
+                recalled = self.memory.recall_activated(
+                    self.run_id, inp.context_summary, current_turn=inp.turn,
+                    k=3, activation_cfg=memory_cfg, rng=self.rng,
+                )
+            else:
+                recalled = self.memory.recall(self.run_id, inp.context_summary, k=3, current_turn=inp.turn)
 
         if self.adaptive is not None:
             self.adaptive.observe(inp.feedback)
@@ -377,6 +384,14 @@ class PersonalityEngine:
             "appraisal": appraisal.as_dict(),
             "sequence": sequence,
             "memory_recalled": len(recalled),
+            "memory_activation": [
+                {
+                    "turn": row.get("turn"),
+                    "activation": row.get("activation"),
+                    "level": row.get("activation_level"),
+                }
+                for row in recalled
+            ],
             "alerts": alerts,
         }
         self.audit.write(record)

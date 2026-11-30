@@ -169,6 +169,10 @@ class Config:
     def temperature_schedule_cfg(self) -> Dict[str, Any]:
         return self.raw.get("temperature_schedule", {"enabled": True})
 
+    @property
+    def memory_cfg(self) -> Dict[str, Any]:
+        return self.raw.get("memory", {"activation": {"enabled": False}})
+
     # -- lookups ----------------------------------------------------------
     def scenario(self, name: str) -> Dict[str, Any]:
         try:

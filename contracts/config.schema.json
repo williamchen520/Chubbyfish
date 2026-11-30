@@ -986,6 +986,60 @@
           }
         }
       }
+    },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "activation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "decay": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "noise": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "threshold": {
+              "type": "number"
+            },
+            "scale": {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 2
+            },
+            "semantic_weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "importance_weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "working": {
+              "type": "number"
+            },
+            "archival": {
+              "type": "number"
+            },
+            "max_accesses": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        }
+      }
     }
   }
 }

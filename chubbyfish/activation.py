@@ -1,0 +1,74 @@
+"""ACT-R-style activation: memories decay, get reinforced, and are recalled
+probabilistically when a cue matches.
+
+This is deliberately separate from the personality traits. Recall changes what
+the character knows; it never edits `theta`, trait bounds or the adaptive state.
+
+    B_i = ln(sum_j age_j^-d)
+    A_i = B_i + w_sem * relevance + w_imp * (importance-5)/5 + noise
+    P(recall) = sigmoid((A_i - tau) / scale)
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from typing import Dict, Iterable, List, Sequence
+
+
+def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
+    return max(low, min(high, value))
+
+
+def base_activation(access_turns: Sequence[int], current_turn: int, decay: float) -> float:
+    ages = [max(0.5, float(current_turn) - float(turn) + 0.5) for turn in access_turns]
+    if not ages:
+        ages = [max(0.5, float(current_turn) + 0.5)]
+    d = max(0.0, float(decay))
+    return math.log(sum(age ** (-d) for age in ages))
+
+
+def recall_probability(activation: float, threshold: float, scale: float) -> float:
+    s = max(1e-3, float(scale))
+    return 1.0 / (1.0 + math.exp(-(float(activation) - float(threshold)) / s))
+
+
+def level(activation: float, working: float = 1.0, archival: float = -0.5) -> str:
+    if activation >= float(working):
+        return "working"
+    if activation >= float(archival):
+        return "archival"
+    return "cold"
+
+
+def activation_score(
+    access_turns: Sequence[int],
+    current_turn: int,
+    relevance: float,
+    importance: float,
+    cfg: Dict,
+    rng: random.Random | None = None,
+) -> Dict[str, float | str]:
+    base = base_activation(access_turns, current_turn, float(cfg.get("decay", 0.5)))
+    semantic = float(cfg.get("semantic_weight", 1.0)) * _clamp(relevance)
+    importance_term = float(cfg.get("importance_weight", 0.15)) * ((float(importance) - 5.0) / 5.0)
+    noise = 0.0
+    if rng is not None and float(cfg.get("noise", 0.25)) > 0:
+        noise = rng.gauss(0.0, float(cfg.get("noise", 0.25)))
+    score = base + semantic + importance_term + noise
+    probability = recall_probability(
+        score, float(cfg.get("threshold", 0.35)), float(cfg.get("scale", 0.25))
+    )
+    return {
+        "activation": round(score, 4),
+        "base": round(base, 4),
+        "semantic": round(semantic, 4),
+        "importance": round(importance_term, 4),
+        "noise": round(noise, 4),
+        "probability": round(probability, 4),
+        "level": level(
+            score,
+            float(cfg.get("working", 1.0)),
+            float(cfg.get("archival", -0.5)),
+        ),
+    }
