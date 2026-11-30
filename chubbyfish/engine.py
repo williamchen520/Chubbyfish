@@ -80,6 +80,12 @@ def allowed_mask(cfg: Config, tool_available: bool, scenario: Optional[str] = No
     return [name not in removed for name in cfg.behaviors]
 
 
+def rare_choice_alert(probability: float, threshold: float) -> Optional[str]:
+    if probability < float(threshold):
+        return f"rare_choice(p={probability:.3f},threshold={float(threshold):.2f})"
+    return None
+
+
 def score_features(
     cfg: Config,
     backend: PolicyBackend,
@@ -311,6 +317,10 @@ class PersonalityEngine:
         style = self.affect_model.style_modifiers(self.affect_state)
 
         alerts = self._check_invariants(probs, traits, allowed)
+        rare_threshold = float(cfg.audit_cfg.get("rare_prob_threshold", 0.08))
+        rare = rare_choice_alert(probs[idx], rare_threshold)
+        if rare:
+            alerts.append(rare)
         jump = 0.0
         if self._prev_probs is not None:
             jump = sampler.tvd(self._prev_probs, probs)

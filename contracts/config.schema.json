@@ -396,6 +396,11 @@
         },
         "include_context_summary": {
           "type": "boolean"
+        },
+        "rare_prob_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },

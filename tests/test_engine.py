@@ -5,7 +5,7 @@ from pathlib import Path
 
 from chubbyfish.audit import AuditLogger
 from chubbyfish.config import ConfigError, contracts_dir, load_config
-from chubbyfish.engine import PersonalityEngine
+from chubbyfish.engine import PersonalityEngine, rare_choice_alert
 from chubbyfish.memory import PersonalityMemory
 from chubbyfish.traits import TraitModel
 from chubbyfish.types import TRAITS, EmotionEvent, StepInput
@@ -52,6 +52,22 @@ class EngineTest(unittest.TestCase):
             out = engine.step(StepInput("casual_chat", turn=0, tool_available=True))
         self.assertEqual(out.eliminated_by, {})
         self.assertEqual(out.elimination_steps, [])
+
+    def test_rare_choice_alert(self):
+        self.assertIsNone(rare_choice_alert(0.2, 0.08))
+        alert = rare_choice_alert(0.05, 0.08)
+        self.assertIn("rare_choice", alert)
+
+    def test_rare_choice_is_audited(self):
+        codemap = json.loads((contracts_dir() / "behavior_codemap.json").read_text(encoding="utf-8"))
+        codemap.setdefault("audit", {})["rare_prob_threshold"] = 0.99
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "codemap.json"
+            path.write_text(json.dumps(codemap, ensure_ascii=False), encoding="utf-8")
+            cfg = load_config(contracts_dir() / "personalities" / "chubby_calm.json", path)
+            with PersonalityEngine(cfg, seed=5, audit=False) as engine:
+                out = engine.step(StepInput("casual_chat", turn=0))
+        self.assertTrue(any(a.startswith("rare_choice") for a in out.alerts), out.alerts)
 
     def test_safety_and_scenario_aspects_are_ordered(self):
         codemap = json.loads((contracts_dir() / "behavior_codemap.json").read_text(encoding="utf-8"))

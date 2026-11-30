@@ -425,7 +425,8 @@
   "audit": {
     "enabled": true,
     "path": "out/audit.jsonl",
-    "include_context_summary": true
+    "include_context_summary": true,
+    "rare_prob_threshold": 0.08
   },
   "ocean_to_cf5": {
     "prudence": {
