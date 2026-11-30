@@ -1,0 +1,20 @@
+﻿{
+  "static_recovery": {
+    "W_corr": 0.8937,
+    "W_rmse": 0.315,
+    "holdout_accuracy_fit": 0.5181,
+    "holdout_accuracy_true": 0.516
+  },
+  "drift_recovery": {
+    "window_corr": 0.9293,
+    "window_rmse": 0.1186,
+    "start_error": 0.137,
+    "endpoint_error": 0.3005,
+    "true_endpoint_shift": 0.8
+  },
+  "likelihood": {
+    "mean_ll_static": -1.7298,
+    "mean_ll_true_drift": -1.7202,
+    "nats_lost_per_step": 0.0096
+  }
+}

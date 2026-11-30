@@ -6,7 +6,7 @@
 
 本仓库是提交给 DSH / DSH Nest 的**调研 + 可运行原型**。它同时包含：
 
-- `docs/01`–`05`：文献与开源调研、许可证清单、MLP 策略头方案、评估与仿真方案、接入与运行时；
+- `docs/01`–`06`：文献与开源调研、许可证清单、MLP 策略头方案、评估与仿真方案、接入与运行时、人格统计模型；
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
@@ -60,6 +60,7 @@ chubbyfish/              组件实现
 service/                    HTTP sidecar：/decide /explain /personalities /audit
 integrations/               LLM 适配器 + 端到端对话 demo
 dsh-plugin/                 DSH Host 插件（工具模式适配器）
+research/stat_model/        人格状态空间模型的仿真与参数恢复
 train/                     数据集生成 + MLP 离线训练
 harness/                   A/B 实验、指标、报告
 tests/                     单元测试
@@ -161,6 +162,7 @@ POST /v1/decide
 | ② A 类 Prompt 注入 vs B 类前置策略层 | `docs/01` 第 4 节 + `docs/02` 的 A/B/C 标注 |
 | ③ 微型 MLP 的常规方案、输入输出、训练数据、参数量 | `docs/03`，附可训练代码与实测指标 |
 | ④ 评估指标与仿真验证 | `docs/04` + `harness/`；真实模型试点见 `out/llm_ab.md`（DeepSeek，n≈50） |
+| ⑤ 人格的统计模型 | `docs/06`：LST-R / TSO / DSEM / OU 盘点，C-SSM 三层状态空间，仿真恢复见 `research/stat_model/recover.py` |
 | 契约模板 | `contracts/personality_spec.md`、`behavior_codemap.json`、`config.schema.json` |
 | Harness 测试脚本 | `harness/run_ab.py` |
 
