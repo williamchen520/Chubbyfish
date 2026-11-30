@@ -41,6 +41,38 @@ def level(activation: float, working: float = 1.0, archival: float = -0.5) -> st
     return "cold"
 
 
+def edge_weight(
+    tokens_a: Sequence[str],
+    tokens_b: Sequence[str],
+    same_behavior: bool,
+    turn_gap: int,
+    cfg: Dict,
+) -> float:
+    a, b = set(tokens_a), set(tokens_b)
+    if not a or not b:
+        return 0.0
+    overlap = len(a & b) / len(a | b)
+    if same_behavior:
+        overlap = max(overlap, float(cfg.get("same_behavior_bonus", 0.1)))
+    window = max(1.0, float(cfg.get("time_window", 20)))
+    temporal = 1.0 / (1.0 + max(0, int(turn_gap)) / window)
+    return round(overlap * temporal, 4)
+
+
+def boosted(info: Dict, boost: float, cfg: Dict) -> Dict:
+    score = float(info["activation"]) + max(0.0, float(boost))
+    updated = dict(info)
+    updated["activation"] = round(score, 4)
+    updated["probability"] = round(
+        recall_probability(score, float(cfg.get("threshold", 0.35)), float(cfg.get("scale", 0.25))), 4
+    )
+    updated["level"] = level(
+        score, float(cfg.get("working", 1.0)), float(cfg.get("archival", -0.5))
+    )
+    updated["spread_boost"] = round(max(0.0, float(boost)), 4)
+    return updated
+
+
 def activation_score(
     access_turns: Sequence[int],
     current_turn: int,

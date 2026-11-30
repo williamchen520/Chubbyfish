@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from chubbyfish.activation import activation_score, base_activation, level, recall_probability
+from chubbyfish.activation import activation_score, base_activation, edge_weight, level, recall_probability
 from chubbyfish.memory import PersonalityMemory
 
 CFG = {"decay": 0.5, "noise": 0.0, "threshold": -5.0, "scale": 0.25,
@@ -24,6 +24,13 @@ class ActivationTest(unittest.TestCase):
         self.assertEqual(level(2.0), "working")
         self.assertEqual(level(0.2), "archival")
         self.assertEqual(level(-1.0), "cold")
+
+    def test_edge_weight_rewards_shared_tokens_and_recency(self):
+        cfg = {"time_window": 10, "same_behavior_bonus": 0.1}
+        close = edge_weight(["资料", "网站"], ["网站", "好用"], False, 1, cfg)
+        far = edge_weight(["资料", "网站"], ["网站", "好用"], False, 100, cfg)
+        self.assertGreater(close, far)
+        self.assertGreater(close, 0.0)
 
     def test_score_has_components(self):
         info = activation_score([5], 5, 1.0, 9.0, CFG, random.Random(1))
@@ -58,6 +65,31 @@ class ActivatedMemoryTest(unittest.TestCase):
             memory.add("s1", 0, "答应帮你查资料", "deliberate")
             self.assertEqual(memory.recall_activated("s1", "资料", 1, activation_cfg=cfg), [])
             self.assertEqual(memory.size("s1"), 1)
+
+    def test_spreading_activation_pulls_neighbor(self):
+        cfg = dict(CFG)
+        cfg["spread"] = {"enabled": True, "gain": 5.0, "max_neighbors": 5,
+                         "min_edge": 0.05, "time_window": 20}
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl")
+            memory.add("s1", 2, "资料网站很好用", "probe")
+            memory.add("s1", 1, "那个网站是上次的", "probe")
+            recalled = memory.recall_activated("s1", "资料", 2, activation_cfg=cfg, rng=random.Random(3))
+            texts = [row["text"] for row in recalled]
+            self.assertIn("资料网站很好用", texts)
+            self.assertIn("那个网站是上次的", texts)
+            neighbor = next(row for row in recalled if row["text"] == "那个网站是上次的")
+            self.assertEqual(neighbor["spread_from"], 2)
+
+    def test_spreading_can_be_disabled(self):
+        cfg = dict(CFG)
+        cfg["spread"] = {"enabled": False}
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl")
+            memory.add("s1", 0, "资料网站很好用", "probe")
+            memory.add("s1", 1, "那个网站是上次的", "probe")
+            recalled = memory.recall_activated("s1", "资料", 2, activation_cfg=cfg, rng=random.Random(3))
+            self.assertNotIn("那个网站是上次的", [row["text"] for row in recalled])
 
 
 if __name__ == "__main__":

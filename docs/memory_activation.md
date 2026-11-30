@@ -47,7 +47,36 @@ P(recall_i) = sigmoid( (A_i - τ) / scale )
 - 下一次 `B_i` 因多了一个较新的 `age` 而升高；
 - 同一轮重复召回会重复追加，生产上由请求粒度控制。
 
-## 5. 配置
+## 5. 扩散激活
+
+一条线索命中的种子记忆，会把激活临时传给与它共享词面/行为的邻近记忆：
+
+```
+edge = Jaccard(tokens) * (1 / (1 + turn_gap / time_window))
+boost = gain * max(0, seed_activation) * edge
+A_neighbor' = A_neighbor + boost
+```
+
+- 只在种子激活 `> 0` 时扩散；
+- 只扩散一跳，最多 `max_neighbors` 条；
+- 邻近记忆即使对原查询 `relevance=0` 也可以被拉起；
+- 扩散是临时的，不写入 `access_turns`；只有最终真的被召回才强化；
+- 审计里 `spread_from` 记录是哪条种子的 turn。
+
+配置：
+
+```json
+"spread": {
+  "enabled": true,
+  "gain": 2.0,
+  "max_neighbors": 5,
+  "min_edge": 0.1,
+  "time_window": 20,
+  "same_behavior_bonus": 0.1
+}
+```
+
+## 6. 配置
 
 ```json
 "memory": {
@@ -62,13 +91,21 @@ P(recall_i) = sigmoid( (A_i - τ) / scale )
     "working": 1.0,
     "archival": -0.5,
     "max_accesses": 20
+  },
+  "spread": {
+    "enabled": true,
+    "gain": 2.0,
+    "max_neighbors": 5,
+    "min_edge": 0.1,
+    "time_window": 20,
+    "same_behavior_bonus": 0.1
   }
 }
 ```
 
 关闭后回退到旧版 `relevance + importance + recency` 排序。
 
-## 6. 审计
+## 7. 审计
 
 审计记录：
 
@@ -81,7 +118,7 @@ P(recall_i) = sigmoid( (A_i - τ) / scale )
 
 `StepOutput.memories` 里保留文本，供 `chat_directive` 的 `【相关记忆】` 使用；审计只记非文本字段。
 
-## 7. 设计契约
+## 8. 设计契约
 
 1. 记忆永不因低激活被删除；删除只由保留期/容量上限触发；
 2. 召回是概率的，允许返回空；
@@ -90,7 +127,7 @@ P(recall_i) = sigmoid( (A_i - τ) / scale )
 5. 旧明文记忆仍可读，新记忆加密落盘；
 6. 任何召回都要能解释为 `base + semantic + importance + noise`。
 
-## 8. 和普通向量 RAG 的区别
+## 9. 和普通向量 RAG 的区别
 
 | 普通 RAG | 本实现 |
 |---|---|
@@ -100,7 +137,7 @@ P(recall_i) = sigmoid( (A_i - τ) / scale )
 | 低分可能被删 | 低分只是 latent |
 | 人格与记忆混在 prompt | 记忆回路与人格回路分开 |
 
-## 9. 后续
+## 10. 后续
 
 - 用真实日志校准 `d / τ / scale`；
 - 记忆之间做扩散激活（Synapse 方向）；

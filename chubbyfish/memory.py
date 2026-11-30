@@ -236,37 +236,79 @@ class PersonalityMemory:
             return []
         q = set(_tokens(query))
         rng = rng or random.Random()
-        selected = []
+        candidates = []
         for row in rows:
-            t = set(_tokens(row.get("text", "")))
+            tokens = _tokens(row.get("text", ""))
+            t = set(tokens)
             overlap = len(q & t)
             union = len(q | t) or 1
             relevance = overlap / union
-            if relevance <= 0:
-                continue
             access_turns = row.get("access_turns") or [row.get("turn", 0)]
             info = activation.activation_score(
                 access_turns, current_turn, relevance,
                 float(row.get("importance", 5.0)), cfg, rng,
             )
-            if rng.random() < float(info["probability"]):
-                selected.append((float(info["activation"]), row, info))
-        selected.sort(key=lambda item: item[0], reverse=True)
+            candidates.append({"row": row, "tokens": tokens, "info": info, "relevance": relevance})
+
+        selected = [
+            {**item, "spread_from": None}
+            for item in candidates
+            if item["relevance"] > 0 and rng.random() < float(item["info"]["probability"])
+        ]
+        seeds = list(selected)
+        spread_cfg = cfg.get("spread", {})
+        if spread_cfg.get("enabled", False) and seeds:
+            gain = float(spread_cfg.get("gain", 2.0))
+            min_edge = float(spread_cfg.get("min_edge", 0.1))
+            chosen = {id(item["row"]) for item in selected}
+            boosted_items = []
+            for item in candidates:
+                if id(item["row"]) in chosen:
+                    continue
+                best = (0.0, 0.0, None)
+                for seed in seeds:
+                    seed_activation = max(0.0, float(seed["info"]["activation"]))
+                    if seed_activation <= 0:
+                        continue
+                    edge = activation.edge_weight(
+                        item["tokens"], seed["tokens"],
+                        item["row"].get("behavior") == seed["row"].get("behavior"),
+                        abs(int(item["row"].get("turn", 0)) - int(seed["row"].get("turn", 0))),
+                        spread_cfg,
+                    )
+                    if edge > best[0]:
+                        best = (edge, seed_activation, seed)
+                edge, seed_activation, seed = best
+                if seed is None or edge < min_edge:
+                    continue
+                info = activation.boosted(item["info"], gain * seed_activation * edge, cfg)
+                info["spread_from"] = seed["row"].get("turn")
+                boosted_items.append({**item, "info": info, "spread_from": seed["row"].get("turn")})
+            boosted_items.sort(key=lambda item: float(item["info"]["activation"]), reverse=True)
+            selected.extend(boosted_items[: int(spread_cfg.get("max_neighbors", 5))])
+
+        selected.sort(key=lambda item: float(item["info"]["activation"]), reverse=True)
         selected = selected[:k]
         if not selected:
             return []
 
         cap = int(cfg.get("max_accesses", 20))
         with self._lock:
-            for _, row, _ in selected:
+            for item in selected:
+                row = item["row"]
                 turns = row.setdefault("access_turns", [])
                 turns.append(int(current_turn))
                 if len(turns) > cap:
                     row["access_turns"] = turns[-cap:]
             self._flush()
         return [
-            {**dict(row), "activation": info["activation"], "activation_level": info["level"]}
-            for _, row, info in selected
+            {
+                **dict(item["row"]),
+                "activation": item["info"]["activation"],
+                "activation_level": item["info"]["level"],
+                "spread_from": item.get("spread_from"),
+            }
+            for item in selected
         ]
 
     def prune(self, days: int) -> int:

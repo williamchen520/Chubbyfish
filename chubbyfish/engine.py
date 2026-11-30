@@ -256,7 +256,9 @@ class PersonalityEngine:
 
         recalled = []
         if self.memory is not None and inp.context_summary:
-            memory_cfg = cfg.memory_cfg.get("activation", {})
+            memory_block = cfg.memory_cfg
+            memory_cfg = dict(memory_block.get("activation", {}))
+            memory_cfg["spread"] = memory_block.get("spread", {})
             if memory_cfg.get("enabled", False):
                 recalled = self.memory.recall_activated(
                     self.run_id, inp.context_summary, current_turn=inp.turn,
@@ -389,6 +391,7 @@ class PersonalityEngine:
                     "turn": row.get("turn"),
                     "activation": row.get("activation"),
                     "level": row.get("activation_level"),
+                    "spread_from": row.get("spread_from"),
                 }
                 for row in recalled
             ],

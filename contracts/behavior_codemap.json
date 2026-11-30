@@ -915,6 +915,14 @@
       "working": 1.0,
       "archival": -0.5,
       "max_accesses": 20
+    },
+    "spread": {
+      "enabled": true,
+      "gain": 2.0,
+      "max_neighbors": 5,
+      "min_edge": 0.1,
+      "time_window": 20,
+      "same_behavior_bonus": 0.1
     }
   }
 }
