@@ -103,6 +103,31 @@ class ServiceTest(unittest.TestCase):
         })
         self.assertEqual(result["weights_version"], "sim-48p-v1")
 
+    def test_feedback_is_clamped_and_non_finite_is_dropped(self):
+        result = self.service.decide({
+            "personality": "chubby_adaptive",
+            "scenario": "user_hostility",
+            "feedback": {"explicit": 5.0, "text": float("nan")},
+        })
+        rows = self.service.audit(result["session_id"], limit=5)
+        self.assertEqual(rows[0]["feedback"]["explicit"], 1.0)
+        self.assertNotIn("text", rows[0]["feedback"])
+
+    def test_directive_includes_recalled_memory(self):
+        first = self.service.decide({
+            "personality": "chubby_adaptive",
+            "text": "我答应过帮你查资料",
+            "context_summary": "我答应过帮你查资料",
+        })
+        second = self.service.decide({
+            "session_id": first["session_id"],
+            "personality": "chubby_adaptive",
+            "text": "那个资料查到了吗",
+            "context_summary": "那个资料查到了吗",
+        })
+        self.assertIn("【相关记忆】", second["directive"])
+        self.assertIn("答应过帮你查资料", second["directive"])
+
     def test_missing_input_is_rejected(self):
         with self.assertRaises(ServiceError):
             self.service.decide({"personality": "chubby_calm"})

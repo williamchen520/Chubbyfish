@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -40,6 +41,16 @@ from chubbyfish.types import EmotionEvent, StepInput
 from .store import SessionStore
 
 DEFAULT_PERSONALITY = "chubby_calm"
+
+
+def _unit_feedback(value: Any) -> Optional[float]:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    return max(-1.0, min(1.0, number))
 
 
 class ServiceError(Exception):
@@ -126,11 +137,13 @@ class ChubbyService:
             EmotionEvent(str(e["type"]), float(e.get("intensity", 1.0)))
             for e in payload.get("events", [])
         ]
-        feedback = {
-            str(k): float(v)
-            for k, v in (payload.get("feedback") or {}).items()
-            if k in ("explicit", "task", "text")
-        }
+        feedback: Dict[str, float] = {}
+        for key, value in (payload.get("feedback") or {}).items():
+            if key not in ("explicit", "task", "text"):
+                continue
+            unit = _unit_feedback(value)
+            if unit is not None:
+                feedback[str(key)] = unit
         backend = payload.get("backend", "table")
         if backend not in ("table", "mlp"):
             raise ServiceError(f"unknown backend {backend!r}")
@@ -183,7 +196,7 @@ class ChubbyService:
         })
         result["behavior_label"] = cfg.raw["behaviors"]["definitions"][out.behavior].get("label", out.behavior)
         result["directive"] = render_directive(
-            out, cfg, str(payload.get("context_summary", ""))
+            out, cfg, str(payload.get("context_summary", "")), out.memories
         )
         return result
 

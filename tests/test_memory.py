@@ -35,5 +35,32 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(self.memory.recall("s1", "天气怎么样"), [])
 
 
+    def test_per_session_cap_trims_oldest(self):
+        memory = PersonalityMemory(Path(self.tmp.name) / "memory.jsonl", max_per_session=3)
+        for i in range(5):
+            memory.add("s1", i, f"第{i}条记忆", "probe")
+        self.assertEqual(memory.size("s1"), 3)
+        recalled = memory.recall("s1", "第4条记忆", k=5)
+        self.assertIn("第4条", recalled[0]["text"])
+        self.assertNotIn("第0条", [row["text"] for row in recalled])
+
+    def test_cap_keeps_other_sessions(self):
+        memory = PersonalityMemory(Path(self.tmp.name) / "memory.jsonl", max_per_session=2)
+        memory.add("s1", 0, "第一条", "probe")
+        memory.add("s2", 0, "别人的记忆", "probe")
+        for i in range(4):
+            memory.add("s1", i + 1, f"第{i}条", "probe")
+        self.assertEqual(memory.size("s1"), 2)
+        self.assertEqual(memory.size("s2"), 1)
+
+    def test_cache_sees_external_append(self):
+        memory = PersonalityMemory(Path(self.tmp.name) / "memory.jsonl")
+        memory.add("s1", 1, "答应帮你查资料", "deliberate")
+        self.assertEqual(memory.size("s1"), 1)
+        other = PersonalityMemory(Path(self.tmp.name) / "memory.jsonl")
+        other.add("s1", 2, "资料找到了", "probe")
+        self.assertEqual(memory.size("s1"), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
