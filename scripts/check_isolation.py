@@ -3,19 +3,37 @@
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+BLOCKED_DIRS = ("dsh-whale-girl-live2d", "dsh-chatting-pet", "dsh-dafeiyu")
+
 
 def check() -> list[str]:
     problems = []
 
+    ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    for blocked in BLOCKED_DIRS:
+        if f"/{blocked}/" not in ignore:
+            problems.append(f".gitignore missing /{blocked}/")
+        if (ROOT / blocked).exists():
+            tracked = subprocess.run(
+                ["git", "ls-files", "--", blocked],
+                cwd=ROOT, capture_output=True, text=True,
+            ).stdout.strip()
+            if tracked:
+                problems.append(f"tracked files under {blocked}: {tracked.splitlines()[0]}")
+
     # The upstream bundle itself must never be vendored.
     for path in ROOT.rglob("lib/index.js"):
-        if "node_modules" not in path.parts:
-            problems.append(f"vendored upstream bundle: {path.relative_to(ROOT)}")
+        if "node_modules" in path.parts:
+            continue
+        if any(part in BLOCKED_DIRS for part in path.parts):
+            continue
+        problems.append(f"vendored upstream bundle: {path.relative_to(ROOT)}")
 
     anchor = ROOT / "integrations" / "chatting-pet" / "chubby-anchor.mjs"
     if not anchor.exists():

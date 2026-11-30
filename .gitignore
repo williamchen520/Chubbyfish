@@ -15,6 +15,11 @@ out/*.db
 # Local secrets
 configs/llm.local.json
 
+# Vendored upstream clones (technical validation only, never commit)
+/dsh-whale-girl-live2d/
+/dsh-chatting-pet/
+/dsh-dafeiyu/
+
 # OS / editor
 .DS_Store
 Thumbs.db
