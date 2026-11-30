@@ -1,13 +1,14 @@
 # 历史 rare choices
 
 - 阈值：p < 0.08
-- 总轮次：202；rare：21（10.40%）
-- 来源：{'live_audit.jsonl': 30, 'plugin_audit.jsonl': 92, 'demo_audit.jsonl': 42, 'dialogue_audit.jsonl': 38}
+- 总轮次：206；可评审：206；上游安全拒答（排除）：0
+- rare：22（10.68%）
+- 来源：{'live_audit.jsonl': 30, 'plugin_audit.jsonl': 96, 'demo_audit.jsonl': 42, 'dialogue_audit.jsonl': 38}
 
 | 场景 | 行为 | 次数 |
 |---|---|---:|
 | casual_chat | set_boundary | 5 |
-| casual_chat | terse | 2 |
+| casual_chat | terse | 3 |
 | casual_chat | tool_report | 2 |
 | user_praise | tool_report | 2 |
 | ambiguous_request | handoff | 2 |
@@ -36,6 +37,7 @@
 | plugin_audit.jsonl | pet:noflag | 0 | user_praise | tool_report | 0.0338 |
 | plugin_audit.jsonl | pet:tokencheck | 0 | casual_chat | set_boundary | 0.0394 |
 | plugin_audit.jsonl | appraisal-check | 0 | user_hostility | terse | 0.0565 |
+| plugin_audit.jsonl | pet:main | 49 | casual_chat | terse | 0.0551 |
 | demo_audit.jsonl | r20261130_120317_4f0f | 6 | user_praise | terse | 0.0591 |
 | demo_audit.jsonl | r20261130_122000_f014 | 3 | ambiguous_request | handoff | 0.0653 |
 | demo_audit.jsonl | r20261130_122000_f014 | 6 | user_praise | terse | 0.0556 |

@@ -14,6 +14,29 @@ import json
 from collections import Counter
 from pathlib import Path
 
+# Upstream provider safety refusals are not our routing/sampling defects. They
+# stay in the raw audit log, but must not enter the rare-choice review queue.
+SAFETY_KEYS = (
+    "error", "provider_error", "upstream_error", "failure_reason",
+    "failure", "status", "alert", "alerts", "message",
+)
+SAFETY_MARKERS = (
+    "content safety", "refused to answer", "safety review", "safety refusal",
+    "content policy", "upstream_safety", "安全审核", "内容安全", "拒答",
+)
+
+
+def is_upstream_safety_refusal(row: dict) -> bool:
+    if row.get("upstream_safety") is True:
+        return True
+    for key in SAFETY_KEYS:
+        if key not in row:
+            continue
+        text = json.dumps(row[key], ensure_ascii=False).lower()
+        if any(marker.lower() in text for marker in SAFETY_MARKERS):
+            return True
+    return False
+
 
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -26,7 +49,10 @@ def main() -> int:
     args = ap.parse_args()
 
     total = 0
+    eligible = 0
+    excluded = 0
     rare = []
+    skipped = []
     sources = {}
     for path in args.audit:
         p = Path(path)
@@ -37,6 +63,16 @@ def main() -> int:
         sources[p.name] = len(rows)
         total += len(rows)
         for row in rows:
+            if is_upstream_safety_refusal(row):
+                excluded += 1
+                skipped.append({
+                    "source": p.name,
+                    "run_id": row.get("run_id"),
+                    "turn": row.get("turn"),
+                    "reason": "upstream safety refusal",
+                })
+                continue
+            eligible += 1
             probability = (row.get("probs") or {}).get(row.get("sampled"))
             if isinstance(probability, (int, float)) and probability < args.threshold:
                 rare.append({
@@ -54,7 +90,8 @@ def main() -> int:
         "# 历史 rare choices",
         "",
         f"- 阈值：p < {args.threshold}",
-        f"- 总轮次：{total}；rare：{len(rare)}（{len(rare) / max(1, total):.2%}）",
+        f"- 总轮次：{total}；可评审：{eligible}；上游安全拒答（排除）：{excluded}",
+        f"- rare：{len(rare)}（{len(rare) / max(1, eligible):.2%}）",
         f"- 来源：{sources}",
         "",
         "| 场景 | 行为 | 次数 |",
@@ -72,13 +109,20 @@ def main() -> int:
     out.with_suffix(".json").write_text(json.dumps({
         "threshold": args.threshold,
         "total": total,
+        "eligible": eligible,
+        "excluded_upstream_safety": excluded,
         "rare": len(rare),
         "sources": sources,
         "by_scenario": {f"{s}/{b}": c for (s, b), c in by_scenario.items()},
         "records": rare,
+        "excluded_samples": skipped,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(json.dumps({"total": total, "rare": len(rare), "sources": sources}, ensure_ascii=False, indent=2))
+    print(json.dumps({
+        "total": total, "eligible": eligible,
+        "excluded_upstream_safety": excluded,
+        "rare": len(rare), "sources": sources,
+    }, ensure_ascii=False, indent=2))
     return 0
 
 

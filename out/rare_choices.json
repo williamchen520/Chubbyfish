@@ -1,15 +1,17 @@
 {
   "threshold": 0.08,
-  "total": 202,
-  "rare": 21,
+  "total": 206,
+  "eligible": 206,
+  "excluded_upstream_safety": 0,
+  "rare": 22,
   "sources": {
     "live_audit.jsonl": 30,
-    "plugin_audit.jsonl": 92,
+    "plugin_audit.jsonl": 96,
     "demo_audit.jsonl": 42,
     "dialogue_audit.jsonl": 38
   },
   "by_scenario": {
-    "casual_chat/terse": 2,
+    "casual_chat/terse": 3,
     "casual_chat/set_boundary": 5,
     "casual_chat/tool_report": 2,
     "user_praise/tool_report": 2,
@@ -159,6 +161,15 @@
       "context": ""
     },
     {
+      "source": "plugin_audit.jsonl",
+      "run_id": "pet:main",
+      "turn": 49,
+      "scenario": "casual_chat",
+      "behavior": "terse",
+      "p": 0.0551,
+      "context": "我把你的性格引擎重新做了"
+    },
+    {
       "source": "demo_audit.jsonl",
       "run_id": "r20261130_120317_4f0f",
       "turn": 6,
@@ -212,5 +223,6 @@
       "p": 0.0312,
       "context": "（工具返回：明天晴，18-26℃，东南风 2 级）"
     }
-  ]
+  ],
+  "excluded_samples": []
 }
