@@ -90,6 +90,7 @@ A_neighbor' = A_neighbor + boost
 ```powershell
 python scripts/consolidate_memory.py --session main --dry-run
 python scripts/consolidate_memory.py --session main --apply
+python scripts/consolidate_memory.py --session main --apply --llm   # 用配置的 LLM 归纳
 
 # 每日扫一遍所有会话，只出报告
 python scripts/consolidation_sweep.py --dry-run

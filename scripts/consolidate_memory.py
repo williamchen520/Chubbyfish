@@ -20,6 +20,21 @@ if str(ROOT) not in sys.path:
 
 from chubbyfish.config import contracts_dir, load_config
 from chubbyfish.memory import PersonalityMemory
+from integrations.llm import client_from_env, llm_status
+
+
+def make_summarizer():
+    client = client_from_env()
+    def summarize(entity, texts):
+        reply = client.complete([
+            {"role": "system", "content": (
+                "把同一实体的多条记忆归纳成一句角色会记住的话。保留承诺、边界、偏好；"
+                "不要编造，不要解释，不超过 80 字。"
+            )},
+            {"role": "user", "content": f"实体：{entity}\n事实：\n" + "\n".join(f"- {t}" for t in texts)},
+        ], temperature=0.2)
+        return reply.strip().strip('"')
+    return summarize
 
 
 def main() -> int:
@@ -28,9 +43,13 @@ def main() -> int:
     ap.add_argument("--session", required=True)
     ap.add_argument("--current-turn", type=int, default=0)
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--llm", action="store_true", help="use the configured LLM to summarize each cluster")
     args = ap.parse_args()
 
     cfg = load_config(contracts_dir() / "personalities" / "chubby_ab.json")
+    if args.llm and not llm_status()["ready"]:
+        print(json.dumps(llm_status(), ensure_ascii=False, indent=2))
+        return 2
     consolidation = cfg.memory_cfg.get("consolidation", {})
     memory = PersonalityMemory(args.memory)
     current = args.current_turn or (memory.max_turn(args.session) + 1)
@@ -43,7 +62,10 @@ def main() -> int:
     if not args.apply:
         print(json.dumps({"dry_run": True, "current_turn": current, "groups": preview}, ensure_ascii=False, indent=2))
         return 0
-    result = memory.consolidate(args.session, current, consolidation)
+    result = memory.consolidate(
+        args.session, current, consolidation,
+        summarizer=make_summarizer() if args.llm else None,
+    )
     print(json.dumps({"dry_run": False, "current_turn": current, "result": result}, ensure_ascii=False, indent=2))
     return 0
 

@@ -35,6 +35,19 @@ class ConsolidationTest(unittest.TestCase):
             self.assertEqual(len(sources), 2)
             self.assertEqual(memory.consolidate("s1", 3, CFG)["created"], 0)
 
+    def test_custom_summarizer_is_used(self):
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl")
+            memory.add("s1", 0, "答应帮你查资料", "deliberate")
+            memory.add("s1", 1, "资料在邮箱里", "probe")
+            result = memory.consolidate(
+                "s1", 2, CFG,
+                summarizer=lambda entity, texts: f"主人托我查「{entity}」",
+            )
+            self.assertEqual(result["created"], 1)
+            summary = [row for row in memory._cache["s1"] if row.get("kind") == "consolidated"][0]
+            self.assertEqual(summary["text"], "主人托我查「资料」")
+
     def test_recall_keeps_source_but_penalized(self):
         with tempfile.TemporaryDirectory() as td:
             memory = PersonalityMemory(Path(td) / "memory.jsonl")

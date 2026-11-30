@@ -1,0 +1,6 @@
+{
+  "sessions": 6,
+  "with_candidates": 1,
+  "apply": false,
+  "out": "out\\consolidation_sweep.md"
+}

@@ -380,8 +380,12 @@ class PersonalityMemory:
         return groups
 
     def consolidate(self, session_id: str, current_turn: int,
-                    cfg: Optional[Dict] = None) -> Dict:
-        """Merge clusters into a higher-level fact and lower the source rows' activation."""
+                    cfg: Optional[Dict] = None, summarizer=None) -> Dict:
+        """Merge clusters into a higher-level fact and lower the source rows' activation.
+
+        `summarizer(entity, texts) -> str` is optional; without it the template
+        `关于「实体」：事实1；事实2` is used.
+        """
         cfg = dict(cfg or {})
         groups = self.plan_consolidation(session_id, current_turn, cfg)
         if not groups:
@@ -396,8 +400,16 @@ class PersonalityMemory:
                     text = str(row.get("text", ""))
                     if text and text not in texts:
                         texts.append(text)
-                summary = f"关于「{group['entity']}」：" + "；".join(texts)
+                template = f"关于「{group['entity']}」：" + "；".join(texts)
                 max_chars = int(cfg.get("max_summary_chars", 240))
+                summary = ""
+                if summarizer is not None:
+                    try:
+                        summary = str(summarizer(group["entity"], texts)).strip()
+                    except Exception:
+                        summary = ""
+                if not summary:
+                    summary = template
                 summary = summary[:max_chars]
                 behaviors = [row.get("behavior", "deliberate") for row in group["rows"]]
                 behavior = max(set(behaviors), key=behaviors.count)
