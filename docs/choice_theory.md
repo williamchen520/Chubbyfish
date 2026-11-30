@@ -1,0 +1,144 @@
+# 选择理论：从 Thurstone 到 Luce，再到我们的 softmax
+
+> 目的：核对这 13 篇的出处，判断哪些能直接用、哪些只能借概念，并把它们接到 C-SSM 的算法设计上。
+>
+> 结论先说：我们的 `a_t ~ Cat(softmax(logits))` 不是拍脑袋，它是 **Luce / McFadden 的随机效用选择模型**；Thurstone 和 Bradley–Terry 是它的历史源头。但前景理论、DFT、贝叶斯采样不能直接套，只能借局部思想。
+
+## 0. 先纠三处出处
+
+| 你写的 | 核对后 | 说明 |
+|---|---|---|
+| Sanborn, A. N., & Chater, N. (2024). 131(3), 501–534 | **Zhu, J.-Q., Sundh, J., Spicer, J., Chater, N., & Sanborn, A. N. (2024).** *Psychological Review*, **131(2), 456–493**. DOI 10.1037/rev0000427 | 作者顺序、期号、页码都不对 |
+| Hatz, T., et al. (2025). BTRT, Psychometrika | **Baldassarre, A., Dusseldorp, E., D’Ambrosio, A., de Rooij, M., & Conversano, C. (2023/2025).** *Psychometrika*, **88(4), 1443–1465**. DOI 10.1007/s11336-022-09882-6 | 作者不是 Hatz；2025 是在线/印次差异 |
+| Busemeyer & Townsend (1993), 432–450 | 页码应为 **432–459** | 卷期正确 |
+
+另外：
+
+- “Sutton & Barto”是教科书，不是那篇实证论文；Daw et al. (2011) 才是 model-based/model-free 的人体实验；
+- Busemeyer & Rieskamp 是另一篇综述，不要和 1993 的 DFT 混引。
+
+## 1. 统一框架：随机效用
+
+这些理论共享一个骨架：
+
+```
+U_a = V_a + ε_a
+P(a) = P(U_a ≥ U_b, ∀b)
+```
+
+差别只在 **ε 的分布**：
+
+| 误差假设 | 模型 | 选择概率 |
+|---|---|---|
+| 正态 | Thurstone 1927 | 正态 CDF 的积分（probit 类） |
+| 逻辑 | Bradley–Terry 1952（二选一） | `sigmoid(V_a - V_b)` |
+| Gumbel | McFadden 1974 条件 Logit | `exp(V_a)/Σexp(V_b)` |
+| 选择公理 | Luce 1959 | `v(a)/Σv(b)`，令 `v=exp(V)` 即 softmax |
+
+我们的实现：
+
+```
+V_a = β_scenario + W(θ+δ) + W_state(s−s*) + V·e + ΔW_mode
+P(a) = softmax(V_a / τ)
+```
+
+其中 `τ` 是采样温度。**这就是带状态项的 conditional logit**，不是另起炉灶。
+
+## 2. 逐篇映射
+
+| # | 文献 | 核心 | 与本项目的关系 | 怎么用 |
+|---|---|---|---|---|
+| 1 | Thurstone 1927 | 比较判断；主观印象是带噪声的随机变量 | 随机效用的源头 | 写 related work 的起点；不必改代码 |
+| 2 | Bradley–Terry 1952 | 成对比较，`P(A>B)=σ(u_A−u_B)` | 二选一特例；可用于偏好标注/评估 | 做 A/B 偏好数据时用它估参数 |
+| 3 | Luce 1959 | 选择概率正比于价值强度 | 我们 softmax 的直接前身 | 把 `logits` 解释为 `log v`；审计里写清楚 |
+| 4 | Kahneman & Tversky 1979 | 价值函数 + 概率权重；损失厌恶 | **不能直接套**：我们没有“结果/概率” | 只借“参照点”思想，不做全前景理论 |
+| 5 | Tversky & Kahneman 1992 | 累积前景理论 | 同上 | 若以后建模风险反馈，再考虑 |
+| 6 | Tversky 1972 EBA | 按特征逐条淘汰 | 我们的 `allowed` 掩码是硬淘汰特例 | 把掩码审计写成“淘汰了哪个 aspect” |
+| 7 | Daw et al. 2011 | model-free + model-based 价值，softmax 选择 | 我们的 `policy_W/model_W` **不是**这组二分 | 不要混引；可借“双系统仲裁”做叙事 |
+| 8 | Wilson et al. 2014 | 定向探索 + 随机探索 | 对应采样温度/探索率 | 把 `τ` 暴露成可调参数并记录 |
+| 9 | McFadden 1974 | 条件 Logit；固定效用 + Gumbel 噪声 | **我们就是它** | 论文里直接引；审计输出 utility |
+| 10 | Busemeyer & Townsend 1993 | 偏好随时间累积/扩散 | 我们的 AR(1)/OU 是简化动态 | 可加“偏好速度/累积”原型，不冒充 DFT |
+| 11 | Vul et al. 2014 | 从后验采样，少量样本即可决策 | 我们的 softmax 采样不是后验采样 | 可解释为“近似 posterior over actions” |
+| 12 | Zhu et al. 2024 | 自相关贝叶斯采样；行为有序列相关 | 我们的滞回/OU 也产生序列相关 | 用 lag-1 autocorrelation 对比，不声称同构 |
+| 13 | BTRT 2023/2025 | 用协变量树建模个体偏好差异 | 我们的 `W(θ)` 是参数化异质性 | 作为成对比较的 baseline |
+
+## 3. 可落地的设计
+
+### 3.1 把 logits 正式命名为 utility
+
+- 审计里增加 `utilities`（现在只有 `logits`），并在文档写明 `logits = log v`；
+- `explain` 输出每一项对 utility 的贡献（已有部分），加一句“这是 conditional logit”。
+
+### 3.2 选择集：硬掩码 = EBA 的退化版
+
+现在的 `allowed/masked` 是确定性淘汰：
+- 工具不可用 → 淘汰 `tool_report`；
+- 安全策略 → 淘汰越界行为。
+
+可以再走一步：
+- 记录“淘汰 aspect”（工具/安全/场景）；
+- 对模糊场景允许**按 aspect 顺序**逐步淘汰，而不是一次全掩；
+- 这能解释“为什么只剩两个选项”，也让审计更像 EBA。
+
+### 3.3 参照点：只借前景理论的一小块
+
+不要做完整 CPT。可以加一个可选的 **reference utility**：
+
+```
+V'_a = V_a - λ * max(0, r - V_a)
+```
+
+- `r` 是“预期/中性姿态”的效用；
+- `λ` 是损失厌恶系数；
+- 只在负反馈场景启用；
+- 这样能表达“低于预期比高于预期更敏感”，但不需要概率权重。
+
+### 3.4 探索：温度是显式参数
+
+- 把 `τ` 从采样配置里暴露出来，记录每轮温度；
+- 支持 `τ` 随疲劳/安全状态变化（疲劳↑ → 更随机或更保守，取决于设定）；
+- 对应 Wilson 的 random exploration，但不要声称是同一机制。
+
+### 3.5 动态：先测序列相关，再谈 DFT
+
+- 我们已有 OU/AR(1) 状态和模式滞回；
+- 先加指标：行为序列的 lag-1 autocorrelation、run length、切换率；
+- 如果人类数据也有类似自相关，再考虑 DFT 式的偏好累积；
+- 不要把 AR(1) 直接叫 DFT。
+
+### 3.6 异质性：BTRT 作为 baseline
+
+- 我们现在用 `W(θ)` 让不同人格有不同映射；
+- 如果有成对偏好数据（A/B 选哪个更自然），可以：
+  - 用 BTL 估每个行为的效用；
+  - 用 BTRT 看“人格协变量是否解释偏好差异”；
+  - 与我们的 `W(θ)` 比 NLL/BIC；
+- 这比只报 top-1 准确率更接近心理测量传统。
+
+## 4. 不要过度声明
+
+- 我们**不是**前景理论模型：没有结果、概率和损失；
+- 我们**不是** DFT：没有偏好累积到阈值的过程；
+- 我们**不是**贝叶斯采样器：softmax 是从 utility 采样，不是从后验采样；
+- 我们**不是** model-free/model-based 双系统：`policy_W/model_W` 是“生成权重/审计权重”，不是大脑的两套价值系统；
+- 我们**是**带状态项的 conditional logit / random utility model，这一点可以明确写。
+
+## 5. 可直接放进论文的句子
+
+> We model posture selection as a conditional logit model (McFadden, 1974) rooted in Luce’s choice axiom (1959): each posture receives a utility that is linear in traits, relationship state, and affect, plus Gumbel noise; the resulting softmax is the policy. Thurstone’s (1927) random-utility formulation and Bradley–Terry (1952) are the historical special cases. Unlike prospect theory or decision field theory, we do not model outcomes or preference accumulation; the contribution is an auditable, state-dependent utility model for LLM posture control.
+
+## 6. 引用核对清单
+
+- Thurstone 1927, *Psychological Review*, 34(4), 273–286.
+- Bradley & Terry 1952, *Biometrika*, 39(3/4), 324–345.
+- Luce 1959, *Individual Choice Behavior*, Wiley.
+- Kahneman & Tversky 1979, *Econometrica*, 47(2), 263–291.
+- Tversky & Kahneman 1992, *Journal of Risk and Uncertainty*, 5(4), 297–323.
+- Tversky 1972, *Psychological Review*, 79(4), 281–299.
+- Daw et al. 2011, *Neuron*, 69(6), 1204–1215.
+- Wilson et al. 2014, *Cognition*, 130(3), 378–399.
+- McFadden 1974, in *Frontiers in Econometrics*.
+- Busemeyer & Townsend 1993, *Psychological Review*, 100(3), **432–459**.
+- Vul et al. 2014, *Cognitive Science*, 38(4), 599–637.
+- **Zhu, Sundh, Spicer, Chater & Sanborn 2024**, *Psychological Review*, **131(2), 456–493**.
+- **Baldassarre, Dusseldorp, D’Ambrosio, de Rooij & Conversano 2023/2025**, *Psychometrika*, **88(4), 1443–1465**.

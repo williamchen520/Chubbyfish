@@ -38,3 +38,4 @@ python scripts/check.py      # compile + Python + Node + patch check
 ## 延伸阅读
 
 - [别人的算法与借鉴](related_work.md)：CharacterGLM / RoleLLM / InCharacter / CharacterEval / DPC / Personality Sliders / Generative Agents 的代码级拆解，以及借/不借清单。
+- [选择理论的算法位置](choice_theory.md)：Thurstone / Bradley–Terry / Luce / McFadden / 前景理论 / DFT / 贝叶斯采样的核对与映射，说明我们的 softmax 是 conditional logit，以及哪些只能借概念。
