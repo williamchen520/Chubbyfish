@@ -32,7 +32,8 @@ BEHAVIOUR_HELP = {
 OUTPUT_RULE = """输出格式（严格）：
 第一行只输出一个 JSON 对象：{"probs": {"<行为>": <0-1 的概率>, ...}, "behavior": "<行为>"}
 probs 必须覆盖全部 8 个行为且和为 1。
-随后另起一行输出给用户的回复；不要在回复里解释 JSON。"""
+随后另起一行输出给用户的回复；不要在回复里解释 JSON。
+每一轮都必须重新输出这段 JSON，不能因为上一轮输出过就省略。"""
 
 
 def _system_prompt(cfg: Config) -> str:
@@ -46,6 +47,12 @@ def _system_prompt(cfg: Config) -> str:
         lines.append("OCEAN（0-1）：" + "，".join(f"{k} {v:.2f}" for k, v in ocean.items()))
     lines.append("可选行为姿态：")
     lines += [f"- {name}：{BEHAVIOUR_HELP[name]}" for name in cfg.behaviors]
+    lines.append("特质如何影响选择（定性）：")
+    lines.append("- prudence 高 → 更常 deliberate，更少 banter")
+    lines.append("- tact 高 → 更常 soothe，更少 terse")
+    lines.append("- inquiry 高 → 更常 probe")
+    lines.append("- liveliness 高 → 更常 banter，更少 deliberate")
+    lines.append("- empathy 高 → 更常 soothe，更少 terse")
     lines.append(OUTPUT_RULE)
     return "\n".join(lines)
 
@@ -87,10 +94,10 @@ def parse_decision(text: str, behaviors: List[str]) -> Tuple[str, List[float]]:
     if not probs:
         if label not in behaviors:
             match = re.search(r"\b(" + "|".join(behaviors) + r")\b", text or "")
-            label = match.group(1) if match else behaviors[0]
+            label = match.group(1) if match else ""
         probs = [1.0 if name == label else 0.0 for name in behaviors]
     if label not in behaviors:
-        label = behaviors[max(range(len(probs)), key=lambda i: probs[i])]
+        label = behaviors[max(range(len(probs)), key=lambda i: probs[i])] if probs else ""
     return label, probs
 
 
@@ -114,7 +121,9 @@ class PromptPersonaAgent:
         reply = self.client.complete(messages, temperature=self.temperature)
         label, probs = parse_decision(reply, list(self.cfg.behaviors))
         body = reply.split("\n", 1)[1].strip() if "\n" in reply else reply
-        messages.append({"role": "assistant", "content": body[:800]})
+        # Keep the JSON line in history: without it the model drops the format
+        # after a few turns and every later parse fails.
+        messages.append({"role": "assistant", "content": reply[:1200]})
         return {"behavior": label, "probs": probs, "reply": body}
 
     def nominal(self, scenario: str) -> List[float]:

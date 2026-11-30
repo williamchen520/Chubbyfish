@@ -1,0 +1,24 @@
+{
+  "rows": 2880,
+  "personas": 48,
+  "turns_per_persona": 60,
+  "calibration": {
+    "W_corr": 0.8023,
+    "W_rmse": 0.33,
+    "holdout_accuracy_fit": 0.3889,
+    "holdout_accuracy_truth": 0.3993,
+    "chance": 0.125,
+    "per_trait_W_corr": {
+      "prudence": 0.937,
+      "tact": 0.948,
+      "inquiry": 0.857,
+      "liveliness": 0.917,
+      "empathy": 0.852
+    }
+  },
+  "audit_mode": {
+    "theta_corr_truth_W": 0.4492,
+    "theta_rmse_truth_W": 0.348,
+    "theta_corr_estimated_W": 0.6797
+  }
+}

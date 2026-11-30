@@ -34,9 +34,11 @@ def softmax(z):
     return e / e.sum(axis=-1, keepdims=True)
 
 
-def load_logs(path: Path, affect_names):
+def load_logs(path: Path, affect_names, max_turns: int = 0):
     with path.open(encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
+    if max_turns:
+        rows = [r for r in rows if int(r["turn"]) < max_turns]
     personas = sorted({r["persona"] for r in rows})
     scenarios = sorted({r["scenario"] for r in rows})
     behaviors = sorted({r["behavior"] for r in rows})
@@ -108,12 +110,13 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--logs", default="out/persona_logs.csv")
     ap.add_argument("--out", default="out/persona_estimate.json")
+    ap.add_argument("--max-turns", type=int, default=0, help="power control: keep turns < N")
     args = ap.parse_args()
 
     cfg = load_config(contracts_dir() / "personalities" / "chubby_calm.json")
     affect_names = list(cfg.modulation["affect_features"])
     X, pidx, sidx, acts, personas, scenarios, behaviors, traits = load_logs(
-        Path(args.logs), affect_names
+        Path(args.logs), affect_names, args.max_turns
     )
     gain = float(cfg.modulation.get("trait_gain", 1.0))
     W_truth = np.array([[cfg.modulation["trait_matrix"][t].get(b, 0.0) for b in behaviors]

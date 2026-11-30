@@ -1,0 +1,33 @@
+{
+  "rows_used": 2880,
+  "rows_dropped": 0,
+  "personas": 48,
+  "turns_per_persona": 60.0,
+  "label_counts": {
+    "deliberate": 38,
+    "terse": 178,
+    "probe": 578,
+    "soothe": 557,
+    "banter": 657,
+    "tool_report": 369,
+    "set_boundary": 369,
+    "handoff": 134
+  },
+  "majority_baseline": 0.2281,
+  "holdout_accuracy": 0.715,
+  "W_corr": 0.5069,
+  "W_sign_agreement": 0.45,
+  "per_trait_W_corr": {
+    "prudence": 0.277,
+    "tact": 0.65,
+    "inquiry": 0.037,
+    "liveliness": 0.709,
+    "empathy": 0.9
+  },
+  "theta_corr": 0.3985,
+  "theta_rmse": 0.6493,
+  "reference": {
+    "simulated_W_corr": 0.8777,
+    "simulated_theta_corr": 0.876
+  }
+}
