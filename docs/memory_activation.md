@@ -253,3 +253,46 @@ p = floor + (ceil-floor) * sigmoid(steep*(s-mid))
 
 没有第二个 audit 文件；同一 `run_id/turn` 可复算。
 
+## 13. Memory broker API
+
+给宿主单独调用，不必只从 `/v1/decide` 的 directive 里间接拿记忆。
+
+```http
+POST /v1/memory/recall
+{"session_id":"s1","text":"资料查到了吗","k":5,"turn":12}
+```
+
+返回：
+
+```json
+{
+  "session_id": "s1",
+  "count": 2,
+  "memories": [
+    {"text":"答应帮你查资料","activation":0.83,"activation_level":"working"}
+  ]
+}
+```
+
+```http
+POST /v1/memory/admit
+{"session_id":"s1","text":"记住，我不喜欢被催","turn":12}
+```
+
+返回：
+
+```json
+{
+  "decision": "STORE",
+  "stored": true,
+  "admission": {"forced": true, "forced_reason": "explicit_remember"},
+  "evidence": {...}
+}
+```
+
+- `admit` 和 engine 共用 `chubbyfish/admission.py`，规则一致；
+- 重复条目只 `reinforce`，返回 `duplicate_of`；
+- `recall` 默认走 ACT-R，`k` 上限 20；
+- 宿主可以只注入 Chubbyfish 召回，Mao/livingmemory 作为 fallback。
+
+

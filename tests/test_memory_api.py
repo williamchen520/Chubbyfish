@@ -1,0 +1,92 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from service.core import ChubbyService
+
+
+class MemoryApiTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.service = ChubbyService(
+            db_path=root / "sessions.db",
+            audit_path=root / "audit.jsonl",
+            memory_path=root / "memory.jsonl",
+            rate_limit_per_minute=0,
+            global_per_minute=0,
+            auth_token="test-token",
+        )
+        cfg = self.service.config("chubby_calm")
+        cfg.raw["memory"]["activation"]["enabled"] = False
+
+    def tearDown(self):
+        self.service.store.close()
+        self.tmp.cleanup()
+
+    def test_admit_forced_memory_then_recall(self):
+        result = self.service.memory_admit({
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "text": "记住，我不喜欢被催",
+            "turn": 1,
+        })
+        self.assertEqual(result["decision"], "STORE")
+        self.assertTrue(result["stored"])
+        self.assertEqual(result["admission"]["forced_reason"], "explicit_remember")
+
+        recalled = self.service.memory_recall({
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "text": "被催",
+            "turn": 2,
+        })
+        self.assertGreaterEqual(recalled["count"], 1)
+        self.assertIn("被催", recalled["memories"][0]["text"])
+
+    def test_duplicate_reinforces_instead_of_adding(self):
+        payload = {
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "text": "记住，我不喜欢被催",
+            "turn": 1,
+        }
+        self.assertTrue(self.service.memory_admit(payload)["stored"])
+        second = self.service.memory_admit({**payload, "turn": 2})
+        self.assertEqual(second["decision"], "STORE")
+        self.assertFalse(second["stored"])
+        self.assertEqual(second["duplicate_of"], 1)
+        self.assertEqual(self.service.memory.size("s1"), 1)
+
+    def test_non_memorable_is_skipped(self):
+        result = self.service.memory_admit({
+            "session_id": "s1",
+            "text": "今天天气不错",
+            "turn": 1,
+        })
+        self.assertEqual(result["decision"], "SKIP")
+        self.assertFalse(result["stored"])
+
+    def test_missing_fields_are_rejected(self):
+        with self.assertRaises(Exception):
+            self.service.memory_recall({"session_id": "s1"})
+        with self.assertRaises(Exception):
+            self.service.memory_admit({"text": "记住"})
+
+    def test_decide_persists_extended_engine_state(self):
+        self.service.decide({
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "text": "帮我查资料",
+            "context_summary": "帮我查资料",
+        })
+        stored = self.service.store.get("s1")
+        self.assertIsNotNone(stored)
+        state = stored["state"]
+        self.assertIn("goals", state)
+        self.assertIn("last_appraisal", state)
+        self.assertIn("state_particles", state)
+
+
+if __name__ == "__main__":
+    unittest.main()

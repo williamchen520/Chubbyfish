@@ -6,6 +6,7 @@ import hmac
 import json
 import math
 import os
+import random
 import re
 import secrets
 import threading
@@ -17,11 +18,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from chubbyfish import __version__
+from chubbyfish import admission
 from chubbyfish.audit import AuditLogger
 from chubbyfish.config import Config, ConfigError, contracts_dir, load_config
 from chubbyfish.engine import PersonalityEngine
 from chubbyfish.explain import ExplainUnavailable, explain_table
-from chubbyfish.memory import PersonalityMemory
+from chubbyfish.memory import PersonalityMemory, memory_importance
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, StepInput
@@ -326,6 +328,103 @@ class ChubbyService:
             out, cfg, str(payload.get("context_summary", "")), out.memories
         )
         return result
+
+    # -- memory broker ---------------------------------------------------
+    def memory_recall(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "")
+        text = str(payload.get("text") or "")
+        if not session_id or not text:
+            raise ServiceError("memory recall requires session_id and text")
+        self._check_rate(session_id)
+        existing = self.store.get(session_id)
+        personality = (existing["personality"] if existing else payload.get("personality")) or DEFAULT_PERSONALITY
+        cfg = self.config(personality)
+        block = cfg.memory_cfg
+        activation = dict(block.get("activation", {}))
+        activation["spread"] = block.get("spread", {})
+        activation["consolidation"] = block.get("consolidation", {})
+        turn = int(payload.get("turn", self.memory.max_turn(session_id) + 1))
+        limit = max(1, min(20, int(payload.get("k", 5))))
+        if activation.get("enabled", False):
+            rows = self.memory.recall_activated(
+                session_id, text, turn, k=limit, activation_cfg=activation
+            )
+        else:
+            rows = self.memory.recall(session_id, text, k=limit, current_turn=turn)
+        return {
+            "session_id": session_id,
+            "personality": personality,
+            "turn": turn,
+            "count": len(rows),
+            "memories": rows,
+        }
+
+    def memory_admit(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "")
+        text = str(payload.get("text") or "")
+        if not session_id or not text:
+            raise ServiceError("memory admit requires session_id and text")
+        self._check_rate(session_id)
+        existing = self.store.get(session_id)
+        requested = payload.get("personality")
+        if existing and requested and requested != existing["personality"]:
+            raise ServiceError(
+                f"session {session_id!r} is bound to {existing['personality']!r}, got {requested!r}", 409
+            )
+        personality = existing["personality"] if existing else (requested or DEFAULT_PERSONALITY)
+        cfg = self.config(personality)
+        turn = int(payload.get("turn", self.memory.max_turn(session_id) + 1))
+        affect = payload.get("affect") if isinstance(payload.get("affect"), dict) else {}
+        if affect:
+            intensity = max(abs(float(affect.get("valence", 0.0))), abs(float(affect.get("arousal", 0.0))))
+            intensity = max(0.0, min(1.0, intensity))
+        else:
+            intensity = _clamp_number(payload.get("affect_intensity", 0.0), 0.0, 1.0, 0.0)
+        scenario = str(payload.get("scenario") or "casual_chat")
+        decision = admission.evaluate(
+            self.memory, session_id, text, scenario, intensity, cfg, self._memory_rng()
+        )
+        record = decision["admission"]
+        if not decision["eligible"]:
+            return {"decision": "SKIP", "reason": "not_memorable", "stored": False}
+        if not decision["store"]:
+            return {
+                "decision": "SKIP",
+                "stored": False,
+                "admission": record,
+                "evidence": decision["evidence"],
+            }
+        duplicate = decision["duplicate"]
+        if duplicate is not None:
+            self.memory.reinforce(session_id, duplicate, turn)
+            return {
+                "decision": "STORE",
+                "stored": False,
+                "duplicate_of": duplicate.get("turn"),
+                "admission": record,
+                "evidence": decision["evidence"],
+            }
+        importance = memory_importance(text)
+        if record is not None:
+            record["source"] = "memory_admit"
+            importance = max(importance, 1.0 + 9.0 * float(record.get("salience", 0.0)))
+        self.memory.add(
+            session_id, turn, text,
+            str(payload.get("behavior") or "deliberate"),
+            tags=["manual"] if not payload.get("tags") else list(payload.get("tags") or []),
+            importance=importance,
+            admission=record,
+        )
+        return {
+            "decision": "STORE",
+            "stored": True,
+            "turn": turn,
+            "admission": record,
+            "evidence": decision["evidence"],
+        }
+
+    def _memory_rng(self):
+        return random.Random()
 
     # -- explain ---------------------------------------------------------
     def explain(self, payload: Dict[str, Any]) -> Dict[str, Any]:

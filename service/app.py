@@ -10,6 +10,8 @@ Endpoints (all JSON, bind 127.0.0.1 by default):
                           "events"?, "tool_available"?, "tool_result"?}
     POST /v1/explain     same inputs as /decide; exact decomposition (table only)
     GET  /v1/audit?run_id=<session>&limit=50
+POST /v1/memory/recall {"session_id", "text", "k"?, "turn"?}
+POST /v1/memory/admit  {"session_id", "text", "scenario"?, "affect"?}
     POST /v1/reset       {"session_id"}
     POST /v1/rotate      {"grace_hours"?} -> new bearer token; old token stays valid during grace
 
@@ -134,6 +136,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.decide(payload))
             elif self.path == "/v1/explain":
                 self._send(200, self.service.explain(payload))
+            elif self.path == "/v1/memory/recall":
+                self._send(200, self.service.memory_recall(payload))
+            elif self.path == "/v1/memory/admit":
+                self._send(200, self.service.memory_admit(payload))
             elif self.path == "/v1/reset":
                 self._send(200, self.service.reset(str(payload.get("session_id", ""))))
             elif self.path == "/v1/rotate":
