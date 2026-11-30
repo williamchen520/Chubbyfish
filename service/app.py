@@ -142,6 +142,7 @@ class ChubbyService:
         global_per_minute: int = 600,
         auth_token: Optional[str] = None,
         token_path: Optional[str | Path] = None,
+        retention_days: int = 180,
     ) -> None:
         self.contracts = Path(contracts) if contracts else contracts_dir()
         self._configs: Dict[str, Config] = {}
@@ -159,6 +160,10 @@ class ChubbyService:
         self._rate_lock = threading.Lock()
         self.token_path = Path(token_path) if token_path else DEFAULT_TOKEN_PATH
         self.auth_token = _load_or_create_token(auth_token, self.token_path)
+        if retention_days > 0:
+            self.memory.prune(retention_days)
+            AuditLogger.prune(self.audit_path, retention_days)
+            AuditLogger.prune(Path(str(self.audit_path) + ".1"), retention_days)
 
     # -- config ----------------------------------------------------------
     def config(self, personality_id: str) -> Config:
@@ -476,6 +481,8 @@ def main() -> int:
     ap.add_argument("--token", default=None, help="bearer token (default: env or ~/.dsh/chubbyfish/sidecar.token)")
     ap.add_argument("--token-file", default=None, help="path to the bearer token file")
     ap.add_argument("--no-auth", action="store_true", help="disable bearer-token auth (local debugging only)")
+    ap.add_argument("--retention-days", type=int, default=180,
+                    help="drop audit/memory rows older than this many days (0 disables)")
     args = ap.parse_args()
 
     service = ChubbyService(
@@ -486,6 +493,7 @@ def main() -> int:
         global_per_minute=args.global_rate_limit,
         auth_token="" if args.no_auth else args.token,
         token_path=args.token_file,
+        retention_days=args.retention_days,
     )
     server = make_server(service, args.host, args.port)
     print(f"Chubbyfish {__version__} listening on http://{args.host}:{args.port}")

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -136,3 +137,43 @@ class AuditLogger:
                         break
         rows.reverse()
         return rows
+
+    @staticmethod
+    def prune(path: str | Path, days: int) -> int:
+        """Drop audit rows older than `days`; unparsable rows are kept."""
+        if days <= 0:
+            return 0
+        p = Path(path)
+        if not p.exists():
+            return 0
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        kept = []
+        removed = 0
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                kept.append(line)
+                continue
+            stamp = row.get("timestamp")
+            if not stamp:
+                kept.append(line)
+                continue
+            try:
+                when = datetime.fromisoformat(str(stamp))
+            except ValueError:
+                kept.append(line)
+                continue
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=timezone.utc)
+            if when < cutoff:
+                removed += 1
+            else:
+                kept.append(line)
+        if removed:
+            temporary = p.with_name(p.name + ".tmp")
+            temporary.write_text("\n".join(kept) + ("\n" if kept else ""), encoding="utf-8")
+            os.replace(temporary, p)
+        return removed

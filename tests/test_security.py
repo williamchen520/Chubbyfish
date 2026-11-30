@@ -139,6 +139,17 @@ class SecurityTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             SessionStore(path)
 
+    def test_audit_retention_prunes_old_rows(self):
+        path = Path(self.tmp.name) / "retention.jsonl"
+        path.write_text(
+            json.dumps({"timestamp": "2000-01-01T00:00:00+00:00", "i": 1}) + "\n"
+            + json.dumps({"timestamp": "2999-01-01T00:00:00+00:00", "i": 2}) + "\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(AuditLogger.prune(path, 30), 1)
+        rows = AuditLogger.read(path)
+        self.assertEqual([row["i"] for row in rows], [2])
+
     def test_auth_required_for_api_but_health_stays_open(self):
         root = Path(self.tmp.name) / "auth"
         service = ChubbyService(

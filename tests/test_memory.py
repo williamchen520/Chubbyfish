@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -61,6 +62,20 @@ class MemoryTest(unittest.TestCase):
         self.assertFalse(is_memorable("你会喜欢这个人格模型"))
         self.assertFalse(is_memorable("今天好累啊"))
         self.assertFalse(is_memorable(""))
+
+    def test_retention_prunes_old_rows(self):
+        path = Path(self.tmp.name) / "retention.jsonl"
+        memory = PersonalityMemory(path)
+        memory.add("s1", 2, "新的约定", "probe")
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({
+                "session_id": "s1", "turn": 1, "text": "旧约定",
+                "behavior": "probe", "ts": "2000-01-01T00:00:00+00:00",
+            }) + "\n")
+        self.assertEqual(memory.prune(30), 1)
+        texts = [row["text"] for row in memory.recall("s1", "约定", k=10)]
+        self.assertNotIn("旧约定", texts)
+        self.assertIn("新的约定", texts)
 
     def test_cache_sees_external_append(self):
         memory = PersonalityMemory(Path(self.tmp.name) / "memory.jsonl")

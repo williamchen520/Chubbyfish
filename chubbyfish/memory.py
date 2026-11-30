@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -85,7 +86,8 @@ class PersonalityMemory:
         if not text:
             return
         row = {"session_id": session_id, "turn": turn, "text": text,
-               "behavior": behavior, "tags": tags or []}
+               "behavior": behavior, "tags": tags or [],
+               "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         with self._lock:
             self._ensure_loaded()
             with self.path.open("a", encoding="utf-8") as fh:
@@ -116,6 +118,40 @@ class PersonalityMemory:
             scored.append((score, row.get("turn", 0), row))
         scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
         return [row for score, _, row in scored[:k] if score > 0]
+
+    def prune(self, days: int) -> int:
+        """Drop rows older than `days`; rows without a timestamp are kept."""
+        if days <= 0:
+            return 0
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        removed = 0
+        with self._lock:
+            self._ensure_loaded()
+            for session_id, rows in list(self._cache.items()):
+                keep = []
+                for row in rows:
+                    stamp = row.get("ts")
+                    if not stamp:
+                        keep.append(row)
+                        continue
+                    try:
+                        when = datetime.fromisoformat(str(stamp))
+                    except ValueError:
+                        keep.append(row)
+                        continue
+                    if when.tzinfo is None:
+                        when = when.replace(tzinfo=timezone.utc)
+                    if when < cutoff:
+                        removed += 1
+                    else:
+                        keep.append(row)
+                if keep:
+                    self._cache[session_id] = keep
+                else:
+                    del self._cache[session_id]
+            if removed:
+                self._flush()
+        return removed
 
     def size(self, session_id: Optional[str] = None) -> int:
         with self._lock:
