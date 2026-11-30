@@ -18,7 +18,28 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from .crypto import decrypt_text, encrypt_text
 from .redact import redact_text
+
+
+def _decode_row(row: Dict) -> Dict:
+    text = row.get("text")
+    if isinstance(text, str):
+        decoded = decrypt_text(text)
+        if decoded != text:
+            row = dict(row)
+            row["text"] = decoded
+    return row
+
+
+def _encode_row(row: Dict) -> Dict:
+    text = row.get("text")
+    if isinstance(text, str):
+        encoded = encrypt_text(text)
+        if encoded != text:
+            row = dict(row)
+            row["text"] = encoded
+    return row
 
 
 def _tokens(text: str) -> List[str]:
@@ -101,14 +122,14 @@ class PersonalityMemory:
                 if not line.strip():
                     continue
                 row = json.loads(line)
-                groups.setdefault(str(row.get("session_id")), []).append(row)
+                groups.setdefault(str(row.get("session_id")), []).append(_decode_row(row))
         self._cache = groups
         self._stamp = stamp
 
     def _flush(self) -> None:
         rows = []
         for session_rows in (self._cache or {}).values():
-            rows.extend(session_rows)
+            rows.extend(_encode_row(row) for row in session_rows)
         self.path.write_text(
             "\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + ("\n" if rows else ""),
             encoding="utf-8",
@@ -149,7 +170,7 @@ class PersonalityMemory:
         with self._lock:
             self._ensure_loaded()
             with self.path.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+                fh.write(json.dumps(_encode_row(row), ensure_ascii=False) + "\n")
             rows = self._cache.setdefault(session_id, [])
             rows.append(row)
             if len(rows) > self.max_per_session:

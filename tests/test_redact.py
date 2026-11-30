@@ -44,7 +44,10 @@ class RedactTest(unittest.TestCase):
             memory.add("s1", 0, "答应过发到 a@b.com", "probe")
             stored = (Path(td) / "memory.jsonl").read_text(encoding="utf-8")
             self.assertNotIn("a@b.com", stored)
-            self.assertIn("[redacted:email]", stored)
+            from chubbyfish.crypto import decrypt_text
+
+            row = json.loads(stored.strip())
+            self.assertIn("[redacted:email]", decrypt_text(row["text"]))
 
 
 if __name__ == "__main__":

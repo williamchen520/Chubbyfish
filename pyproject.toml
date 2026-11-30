@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "williamchen520" }]
-dependencies = []
+dependencies = ["cryptography>=42"]
 
 [project.optional-dependencies]
 mlp = ["numpy>=1.24"]

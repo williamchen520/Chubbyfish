@@ -15,6 +15,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from .crypto import decrypt_text, encrypt_text
+
 ZERO_HASH = "0" * 64
 
 
@@ -90,6 +92,8 @@ class AuditLogger:
             **record,
         }
         payload["prev_hash"] = self._last_hash
+        if isinstance(payload.get("context_summary"), str):
+            payload["context_summary"] = encrypt_text(payload["context_summary"])
         payload["hash"] = _digest(payload)
         self._last_hash = payload["hash"]
         self._fh.write(json.dumps(payload, ensure_ascii=False) + "\n")
@@ -107,7 +111,7 @@ class AuditLogger:
         self.close()
 
     @staticmethod
-    def read(path: str | Path) -> list:
+    def _read_raw(path: str | Path) -> list:
         rows = []
         p = Path(path)
         if not p.exists():
@@ -118,6 +122,20 @@ class AuditLogger:
                 if line:
                     rows.append(json.loads(line))
         return rows
+
+    @staticmethod
+    def _decode_row(row: Dict[str, Any]) -> Dict[str, Any]:
+        value = row.get("context_summary")
+        if isinstance(value, str):
+            decoded = decrypt_text(value)
+            if decoded != value:
+                row = dict(row)
+                row["context_summary"] = decoded
+        return row
+
+    @staticmethod
+    def read(path: str | Path) -> list:
+        return [AuditLogger._decode_row(row) for row in AuditLogger._read_raw(path)]
 
     @staticmethod
     def tail(path: str | Path, limit: int = 50) -> list:
@@ -164,6 +182,7 @@ class AuditLogger:
                         row = json.loads(raw.decode("utf-8"))
                     except (UnicodeDecodeError, json.JSONDecodeError):
                         continue
+                    row = AuditLogger._decode_row(row)
                     if predicate is not None and not predicate(row):
                         continue
                     rows.append(row)
@@ -175,7 +194,7 @@ class AuditLogger:
     @staticmethod
     def verify_chain(path: str | Path) -> Dict[str, Any]:
         """Verify the hash chain; legacy rows without `hash` are counted but skipped."""
-        rows = AuditLogger.read(path)
+        rows = AuditLogger._read_raw(path)
         previous: Optional[str] = None
         hashed = 0
         legacy = 0

@@ -16,6 +16,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: install crypto
+        run: python -m pip install "cryptography>=42"
+
       - name: compile
         run: python -m compileall -q chubbyfish service tests scripts
 
