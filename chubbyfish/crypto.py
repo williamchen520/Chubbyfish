@@ -86,6 +86,28 @@ def is_encrypted(value: object) -> bool:
     return isinstance(value, str) and value.startswith(PREFIX)
 
 
+def encrypt_text_with(value: str, key: bytes) -> str:
+    if value is None or value == "":
+        return value
+    if is_encrypted(value):
+        return value
+    if Fernet is None:
+        raise CryptoError("cryptography is not installed")
+    token = Fernet(key).encrypt(str(value).encode("utf-8")).decode("ascii")
+    return PREFIX + token
+
+
+def decrypt_text_with(value: str, key: bytes) -> str:
+    if not is_encrypted(value):
+        return value
+    if Fernet is None:
+        raise CryptoError("cryptography is not installed")
+    try:
+        return Fernet(key).decrypt(value[len(PREFIX):].encode("ascii")).decode("utf-8")
+    except InvalidToken as exc:
+        raise CryptoError("data key does not match this ciphertext") from exc
+
+
 def encrypt_text(value: str) -> str:
     if value is None or value == "":
         return value
@@ -94,10 +116,7 @@ def encrypt_text(value: str) -> str:
     key = load_key(create=True)
     if key is None:
         return value
-    if Fernet is None:
-        raise CryptoError("cryptography is not installed")
-    token = Fernet(key).encrypt(str(value).encode("utf-8")).decode("ascii")
-    return PREFIX + token
+    return encrypt_text_with(value, key)
 
 
 def decrypt_text(value: str) -> str:
@@ -106,9 +125,12 @@ def decrypt_text(value: str) -> str:
     key = load_key(create=False)
     if key is None:
         return value
-    if Fernet is None:
-        raise CryptoError("cryptography is not installed")
-    try:
-        return Fernet(key).decrypt(value[len(PREFIX):].encode("ascii")).decode("utf-8")
-    except InvalidToken as exc:
-        raise CryptoError("data key does not match this ciphertext") from exc
+    return decrypt_text_with(value, key)
+
+
+def save_key(key: bytes, path: Optional[Path] = None) -> Path:
+    target = path or _key_path()
+    _write_key(target, key)
+    if target == _key_path():
+        reset_cache()
+    return target
