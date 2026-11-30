@@ -1,0 +1,32 @@
+{
+  "samples": 3000,
+  "lexicon": {
+    "coverage": 0.067,
+    "corr_with_valence": 0.1833,
+    "sign_accuracy": 0.8806
+  },
+  "appraisal_correlations": {
+    "joy": 0.2294,
+    "anger": 0.0506,
+    "sadness": 0.0584,
+    "anxiety": 0.0504
+  },
+  "calibration": [
+    {
+      "score_mean": -0.0167,
+      "valence_mean": -0.1677
+    },
+    {
+      "score_mean": 0.0,
+      "valence_mean": -0.0084
+    },
+    {
+      "score_mean": 0.0,
+      "valence_mean": 0.0387
+    },
+    {
+      "score_mean": 0.1187,
+      "valence_mean": 0.1812
+    }
+  ]
+}

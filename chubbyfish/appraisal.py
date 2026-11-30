@@ -69,6 +69,7 @@ def appraise(
     states: Dict[str, float] | None,
     traits: Dict[str, float],
     scenario: str,
+    arousal: float = 0.3,
 ) -> Appraisal:
     state = dict(DEFAULT_STATES)
     state.update(states or {})
@@ -98,10 +99,11 @@ def appraise(
         uncertainty = 0.4
 
     empathy = float(traits.get("empathy", 0.5))
+    arousal_n = _clamp(float(arousal))
     joy = max(0.0, valence) * (0.5 + 0.5 * empathy)
-    anger = max(0.0, -valence) * norm_violation * agency * (0.5 + 0.5 * control)
-    sadness = max(0.0, -valence) * (1.0 - control) * (0.5 + 0.5 * empathy)
-    anxiety = max(0.0, -valence) * uncertainty * (1.0 - control)
+    anger = max(0.0, -valence) * norm_violation * agency * (0.5 + 0.5 * control) * (0.5 + 0.5 * arousal_n)
+    sadness = max(0.0, -valence) * (1.0 - control) * (0.5 + 0.5 * empathy) * (0.5 + 0.5 * (1.0 - arousal_n))
+    anxiety = max(0.0, -valence) * uncertainty * (1.0 - control) * (0.5 + 0.5 * arousal_n)
     fatigue = _clamp((state["fatigue"] - 0.35) * 1.2)
 
     emotions = {

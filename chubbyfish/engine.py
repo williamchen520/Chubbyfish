@@ -214,6 +214,7 @@ class PersonalityEngine:
             self.adaptive.states if self.adaptive is not None else None,
             traits,
             inp.scenario,
+            arousal=(self.affect_state.arousal + 1.0) / 2.0,
         )
         appraisal_cfg = cfg.appraisal_cfg
         appraisal_bias = None
