@@ -1286,6 +1286,33 @@
           "maximum": 2
         }
       }
+    },
+    "guards": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hostility_boundary": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "override": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "cues": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

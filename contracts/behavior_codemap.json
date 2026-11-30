@@ -984,5 +984,21 @@
     "enabled": true,
     "max_queue": 3,
     "duration_scale": 1.0
+  },
+  "guards": {
+    "hostility_boundary": {
+      "enabled": true,
+      "override": [
+        "banter",
+        "tool_report"
+      ],
+      "cues": [
+        "没用",
+        "闭嘴",
+        "滚",
+        "废物",
+        "垃圾"
+      ]
+    }
   }
 }

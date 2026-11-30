@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from . import sampler
 from . import prospect
 from . import goal
+from . import guards
 from . import particles
 from . import salience
 from . import temperature
@@ -307,7 +308,10 @@ class PersonalityEngine:
             }
 
         idx = sampler.sample(probs, self.rng)
-        behavior = order[idx]
+        sampled_behavior = order[idx]
+        behavior, behavior_override = guards.hostility_guard(
+            sampled_behavior, inp.scenario, inp.context_summary or "", cfg.guard_cfg
+        )
         sequence = (
             sequence_for(behavior, appraisal, self.adaptive.states if self.adaptive is not None else None, traits)
             if appraisal_cfg.get("enabled") and appraisal_cfg.get("sequence_enabled", True)
@@ -422,6 +426,8 @@ class PersonalityEngine:
             "elimination_steps": elimination_steps,
             "prospect": prospect_info,
             "sampled": behavior,
+            "sampled_raw": sampled_behavior,
+            "behavior_override": behavior_override,
             "sampled_index": idx,
             "prev_behavior": self.last_behavior,
             "jump_tvd": round(jump, 6),

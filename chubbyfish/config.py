@@ -182,6 +182,10 @@ class Config:
         return self.raw.get("visual", {"enabled": True, "max_queue": 3, "duration_scale": 1.0})
 
     @property
+    def guard_cfg(self) -> Dict[str, Any]:
+        return self.raw.get("guards", {"hostility_boundary": {"enabled": True}})
+
+    @property
     def memory_cfg(self) -> Dict[str, Any]:
         return self.raw.get("memory", {"activation": {"enabled": False}})
 
