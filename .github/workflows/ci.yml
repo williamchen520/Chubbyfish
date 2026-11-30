@@ -19,6 +19,9 @@ jobs:
       - name: install crypto
         run: python -m pip install "cryptography>=42"
 
+      - name: secret scan
+        run: python scripts/check.py --secrets-only
+
       - name: compile
         run: python -m compileall -q chubbyfish service tests scripts
 
