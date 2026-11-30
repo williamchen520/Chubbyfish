@@ -33,26 +33,51 @@ def _now() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds")
 
 
-def allowed_mask(cfg: Config, tool_available: bool) -> List[bool]:
-    order = cfg.behaviors
-    allowed = [True] * len(order)
-    if not tool_available and "tool_report" in order:
-        allowed[order.index("tool_report")] = False
-    return allowed
+def elimination_steps(
+    cfg: Config,
+    tool_available: bool,
+    scenario: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    """EBA-style hard elimination, applied aspect by aspect.
 
-
-def elimination(cfg: Config, tool_available: bool) -> tuple[Dict[str, Dict[str, str]], List[Dict[str, Any]]]:
-    """EBA-style hard elimination: which aspect removed which branch, and why."""
-    removed: Dict[str, Dict[str, str]] = {}
+    Order matters: tool first, then safety, then scenario. A branch removed by
+    an earlier aspect keeps that reason; later aspects cannot overwrite it.
+    """
     steps: List[Dict[str, Any]] = []
     if not tool_available and "tool_report" in cfg.behaviors:
-        removed["tool_report"] = {"aspect": "tool", "reason": "tool unavailable"}
-        steps.append({
-            "aspect": "tool",
-            "removed": ["tool_report"],
-            "reason": "tool unavailable",
-        })
+        steps.append({"aspect": "tool", "removed": ["tool_report"], "reason": "tool unavailable"})
+
+    masking = cfg.raw.get("masking", {})
+    safety = masking.get("safety", {})
+    if safety.get("enabled"):
+        forbidden = [b for b in safety.get("forbidden", []) if b in cfg.behaviors]
+        if forbidden:
+            steps.append({"aspect": "safety", "removed": forbidden, "reason": "safety policy"})
+
+    scenario_block = masking.get("scenario", {})
+    if scenario_block.get("enabled") and scenario:
+        forbidden = [b for b in scenario_block.get("forbidden", {}).get(scenario, []) if b in cfg.behaviors]
+        if forbidden:
+            steps.append({"aspect": "scenario", "removed": forbidden, "reason": f"not allowed in {scenario}"})
+    return steps
+
+
+def elimination(
+    cfg: Config,
+    tool_available: bool,
+    scenario: Optional[str] = None,
+) -> tuple[Dict[str, Dict[str, str]], List[Dict[str, Any]]]:
+    removed: Dict[str, Dict[str, str]] = {}
+    steps = elimination_steps(cfg, tool_available, scenario)
+    for step in steps:
+        for behavior in step["removed"]:
+            removed.setdefault(behavior, {"aspect": step["aspect"], "reason": step["reason"]})
     return removed, steps
+
+
+def allowed_mask(cfg: Config, tool_available: bool, scenario: Optional[str] = None) -> List[bool]:
+    removed, _ = elimination(cfg, tool_available, scenario)
+    return [name not in removed for name in cfg.behaviors]
 
 
 def score_features(
@@ -67,7 +92,7 @@ def score_features(
     Kept as a free function so the MLP teacher, the dataset generator and the
     live engine cannot drift apart.
     """
-    allowed = allowed_mask(cfg, tool_available)
+    allowed = allowed_mask(cfg, tool_available, feats.scenario)
     logits = backend.logits(feats, cfg)
     if len(logits) != len(cfg.behaviors):
         raise EngineError(
@@ -296,7 +321,8 @@ class PersonalityEngine:
                 alerts.append(f"behavior_jump(tvd={jump:.3f})")
 
         audit_id = f"{self.run_id}-{self.turn:05d}-{uuid.uuid4().hex[:6]}"
-        eliminated_by, elimination_steps = elimination(cfg, inp.tool_available)
+        eliminated_by, steps = elimination(cfg, inp.tool_available, inp.scenario)
+        elimination_steps = steps
         prospect_info = None
         if cfg.prospect_cfg.get("enabled"):
             reference = prospect.reference_utilities(cfg, inp.scenario)

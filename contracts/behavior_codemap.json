@@ -891,5 +891,15 @@
     "engagement_gain": 0.1,
     "min": 0.6,
     "max": 1.4
+  },
+  "masking": {
+    "safety": {
+      "enabled": false,
+      "forbidden": []
+    },
+    "scenario": {
+      "enabled": false,
+      "forbidden": {}
+    }
   }
 }

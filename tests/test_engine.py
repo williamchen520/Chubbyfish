@@ -53,6 +53,22 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(out.eliminated_by, {})
         self.assertEqual(out.elimination_steps, [])
 
+    def test_safety_and_scenario_aspects_are_ordered(self):
+        codemap = json.loads((contracts_dir() / "behavior_codemap.json").read_text(encoding="utf-8"))
+        codemap["masking"] = {
+            "safety": {"enabled": True, "forbidden": ["banter"]},
+            "scenario": {"enabled": True, "forbidden": {"casual_chat": ["probe"]}},
+        }
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "codemap.json"
+            path.write_text(json.dumps(codemap, ensure_ascii=False), encoding="utf-8")
+            cfg = load_config(contracts_dir() / "personalities" / "chubby_calm.json", path)
+            with PersonalityEngine(cfg, seed=3, audit=False) as engine:
+                out = engine.step(StepInput("casual_chat", turn=0))
+        self.assertEqual(out.eliminated_by["banter"]["aspect"], "safety")
+        self.assertEqual(out.eliminated_by["probe"]["aspect"], "scenario")
+        self.assertEqual([s["aspect"] for s in out.elimination_steps], ["safety", "scenario"])
+
     def test_no_emotion_leaves_traits_untouched(self):
         with PersonalityEngine(CFG, seed=3, audit=False) as engine:
             before = engine.trait_model.values

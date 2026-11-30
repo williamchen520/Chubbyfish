@@ -75,9 +75,9 @@ P(a) = softmax(V_a / τ)
 ### 3.2 选择集：硬掩码 = EBA 的退化版（已实现）
 
 - 审计记录 `eliminated_by`：每个被淘汰分支对应 `{aspect, reason}`；
-- 审计记录 `elimination_steps`：按 aspect 列出的淘汰步骤，例如 `tool` 移除 `tool_report`；
+- 审计记录 `elimination_steps`：按 aspect 顺序列出淘汰步骤，顺序是 **tool → safety → scenario**；
 - `/v1/explain` 的 `last_decision` 会带回这两项；
-- 现在只有 `tool` 一个 aspect；后续可加 `safety`、`scenario`，并允许分步淘汰。
+- `masking.safety` 与 `masking.scenario` 已实现但默认关闭；可分别配置 `forbidden` 列表与 `scenario -> forbidden` 映射。
 
 ### 3.3 参照点：只借前景理论的一小块（已实现）
 
