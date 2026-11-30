@@ -32,6 +32,15 @@ node preview-animation.mjs
 node preview-animation.mjs --json
 ```
 
+## 上游正式协议
+
+PR [#106](https://github.com/QCYTSN/dsh-dafeiyu/pull/106) 已推进到正式 `PERSONA` 消息：
+
+- `protocol.js` 增加 `persona` kind 与 `animation.state` 校验；
+- `personaAnimate` 默认 `false`，开启后 helper 只在 `IDLE` 时播放 `ttlMs` 短脉冲；
+- `soothe/banter/set_boundary` 仍只走气泡；
+- 本目录的 `animation-map.mjs` 是不装补丁时的影子预览，两者映射保持一致。
+
 ## 用法
 
 ```powershell
