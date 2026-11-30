@@ -61,6 +61,7 @@ def main() -> int:
     python = sys.executable
     if not scan_secrets():
         failures.append("secret scan")
+    run("isolation check", [python, "scripts/check_isolation.py"])
     run("compileall", [python, "-m", "compileall", "-q", "chubbyfish", "service", "tests", "scripts"])
     run("unittest", [python, "-m", "unittest", "discover", "-s", "tests"])
 

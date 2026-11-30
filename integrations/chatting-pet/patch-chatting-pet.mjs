@@ -1,4 +1,10 @@
 /**
+ * Compatibility shim, not upstream source.
+ *
+ * This edits the user's installed copy of dsh-chatting-pet (MIT) and keeps an
+ * index.js.bak. It does not vendor or redistribute the upstream bundle.
+ * See ISOLATION.md.
+ *
  * Patch an installed dsh-chatting-pet bundle with the extracted anchor module.
  *
  *   node patch-chatting-pet.mjs --package <dir> --dry-run

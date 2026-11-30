@@ -16,3 +16,8 @@
 
 - Python（PSF License）
 - numpy（BSD-3-Clause），仅路线 B 需要
+
+## 桌宠集成
+
+- `dsh-chatting-pet`（MIT）：**不 vendor 源码**。`integrations/chatting-pet/` 只包含独立适配器与兼容 shim；shim 在用户本机修改已安装包，保留 `.bak`，不重新分发修改后的 `lib/index.js`。详见 [`integrations/chatting-pet/ISOLATION.md`](integrations/chatting-pet/ISOLATION.md)。
+- `dsh-dafeiyu`（MIT）：仅通过 fork 分支 / PR 提供补丁，不在本仓库复制其源码。

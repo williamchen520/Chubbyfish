@@ -1,0 +1,58 @@
+"""CI guard for the upstream-pet isolation boundary."""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def check() -> list[str]:
+    problems = []
+
+    # The upstream bundle itself must never be vendored.
+    for path in ROOT.rglob("lib/index.js"):
+        if "node_modules" not in path.parts:
+            problems.append(f"vendored upstream bundle: {path.relative_to(ROOT)}")
+
+    anchor = ROOT / "integrations" / "chatting-pet" / "chubby-anchor.mjs"
+    if not anchor.exists():
+        problems.append("missing integrations/chatting-pet/chubby-anchor.mjs")
+    else:
+        for line in anchor.read_text(encoding="utf-8").splitlines():
+            match = re.match(r'import\s+.*from\s+"([^"]+)"', line)
+            if match and not match.group(1).startswith("node:"):
+                problems.append(f"anchor imports non-builtin module: {match.group(1)}")
+
+    patch = ROOT / "integrations" / "chatting-pet" / "patch-chatting-pet.mjs"
+    if patch.exists():
+        text = patch.read_text(encoding="utf-8")
+        if "index.js.bak" not in text and ".bak" not in text:
+            problems.append("patch script no longer keeps a backup")
+        if "ISOLATION.md" not in text:
+            problems.append("patch script does not point at ISOLATION.md")
+    else:
+        problems.append("missing patch-chatting-pet.mjs")
+
+    notice = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    if "dsh-chatting-pet" not in notice or "ISOLATION.md" not in notice:
+        problems.append("THIRD_PARTY_NOTICES missing chatting-pet isolation entry")
+
+    return problems
+
+
+def main() -> int:
+    problems = check()
+    print("\n== isolation check ==")
+    if problems:
+        for problem in problems:
+            print("FAIL:", problem)
+        return 1
+    print("upstream-pet boundary intact")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
