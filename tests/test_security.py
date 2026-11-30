@@ -79,6 +79,17 @@ class SecurityTest(unittest.TestCase):
             AuditLogger.MAX_BYTES = old
         self.assertTrue((path.parent / "tail.jsonl.1").exists())
 
+    def test_audit_finds_old_run_beyond_tail_window(self):
+        path = Path(self.tmp.name) / "old-run.jsonl"
+        rows = [{"run_id": "old", "i": i} for i in range(5)]
+        rows += [{"run_id": "other", "i": i} for i in range(5000)]
+        path.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+        found = AuditLogger.tail_matching(
+            path, 10, lambda row: row.get("run_id") == "old"
+        )
+        self.assertEqual(len(found), 5)
+        self.assertTrue(all(row["run_id"] == "old" for row in found))
+
     def test_auto_feedback_requires_flag(self):
         first = self.service.decide({
             "session_id": "pet:no-flag",

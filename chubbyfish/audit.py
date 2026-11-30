@@ -87,28 +87,52 @@ class AuditLogger:
     @staticmethod
     def tail(path: str | Path, limit: int = 50) -> list:
         """Read only the last `limit` JSONL rows, without loading the whole file."""
+        return AuditLogger.tail_matching(path, limit, None)
+
+    @staticmethod
+    def tail_matching(path: str | Path, limit: int = 50, predicate=None,
+                      max_scan_bytes: int = 64 * 1024 * 1024) -> list:
+        """Read backwards until `limit` rows match `predicate` (or the scan cap).
+
+        `/v1/audit?run_id=` must find an old session even when thousands of
+        other sessions were appended later; a fixed "last N lines" window
+        silently loses it. This scans in chunks from EOF and stops as soon as
+        enough matching rows are collected.
+        """
         p = Path(path)
         if not p.exists() or limit <= 0:
             return []
+        rows = []
         with p.open("rb") as fh:
             fh.seek(0, os.SEEK_END)
             size = fh.tell()
-            chunk = 4096
-            data = b""
             pos = size
-            while pos > 0 and data.count(b"\n") <= limit:
+            chunk = 64 * 1024
+            buffer = b""
+            scanned = 0
+            while pos > 0 and len(rows) < limit and scanned < max_scan_bytes:
                 step = min(chunk, pos)
                 pos -= step
+                scanned += step
                 fh.seek(pos)
-                data = fh.read(step) + data
-                chunk = min(chunk * 2, 1024 * 1024)
-        lines = [line for line in data.decode("utf-8", "replace").splitlines() if line.strip()]
-        if pos > 0 and lines:
-            lines = lines[1:]  # first line may be a partial row
-        rows = []
-        for line in lines[-max(1, limit):]:
-            try:
-                rows.append(json.loads(line))
-            except json.JSONDecodeError:
-                continue
+                block = fh.read(step) + buffer
+                lines = block.split(b"\n")
+                if pos > 0:
+                    buffer = lines[0]
+                    lines = lines[1:]
+                else:
+                    buffer = b""
+                for raw in reversed(lines):
+                    if not raw.strip():
+                        continue
+                    try:
+                        row = json.loads(raw.decode("utf-8"))
+                    except (UnicodeDecodeError, json.JSONDecodeError):
+                        continue
+                    if predicate is not None and not predicate(row):
+                        continue
+                    rows.append(row)
+                    if len(rows) >= limit:
+                        break
+        rows.reverse()
         return rows

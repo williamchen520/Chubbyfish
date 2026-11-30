@@ -354,9 +354,8 @@ class ChubbyService:
     # -- audit / reset ---------------------------------------------------
     def audit(self, run_id: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
         bounded = max(1, min(limit, 500))
-        rows = AuditLogger.tail(self.audit_path, max(bounded * 50, 2000))
-        if run_id:
-            rows = [r for r in rows if r.get("run_id") == run_id]
+        predicate = (lambda row: row.get("run_id") == run_id) if run_id else None
+        rows = AuditLogger.tail_matching(self.audit_path, bounded, predicate)
         return rows[-bounded:]
 
     def reset(self, session_id: str) -> Dict[str, Any]:
