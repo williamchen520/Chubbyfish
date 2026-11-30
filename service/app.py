@@ -12,6 +12,8 @@ Endpoints (all JSON, bind 127.0.0.1 by default):
     GET  /v1/audit?run_id=<session>&limit=50
 POST /v1/memory/recall {"session_id", "text", "k"?, "turn"?}
 POST /v1/memory/admit  {"session_id", "text", "scenario"?, "affect"?}
+POST /v1/memory/delete {"session_id", "memory_key"|"memory_id"|"text"}
+POST /v1/memory/correct {"session_id", "memory_key", "text"}
     POST /v1/reset       {"session_id"}
     POST /v1/rotate      {"grace_hours"?} -> new bearer token; old token stays valid during grace
 
@@ -140,6 +142,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.memory_recall(payload))
             elif self.path == "/v1/memory/admit":
                 self._send(200, self.service.memory_admit(payload))
+            elif self.path == "/v1/memory/delete":
+                self._send(200, self.service.memory_delete(payload))
+            elif self.path == "/v1/memory/correct":
+                self._send(200, self.service.memory_correct(payload))
             elif self.path == "/v1/reset":
                 self._send(200, self.service.reset(str(payload.get("session_id", ""))))
             elif self.path == "/v1/rotate":

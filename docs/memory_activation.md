@@ -295,4 +295,21 @@ POST /v1/memory/admit
 - `recall` 默认走 ACT-R，`k` 上限 20；
 - 宿主可以只注入 Chubbyfish 召回，Mao/livingmemory 作为 fallback。
 
+### 13.1 删除与纠正
+
+```http
+POST /v1/memory/delete
+{"session_id":"s1","memory_key":"preferred_drink"}
+```
+
+```http
+POST /v1/memory/correct
+{"session_id":"s1","memory_key":"preferred_drink","text":"记住，我现在喜欢茶","turn":2}
+```
+
+- `memory_key` 是宿主（如 Mao 的 `structured_memories.memory_key`）的稳定事实槽位；
+- 删除是软删除 `status=deleted`，召回过滤，不物理丢失；
+- 纠正是 `status=superseded` + 新 active 行，保留 `corrected_from`；
+- 同一 `memory_key` 只保留一条 active。
+
 

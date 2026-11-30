@@ -6,6 +6,7 @@ import json
 import os
 import random
 import threading
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -34,6 +35,10 @@ def _encode_row(row: Dict) -> Dict:
             row = dict(row)
             row["text"] = encoded
     return row
+
+
+def _active(row: Dict) -> bool:
+    return str(row.get("status", "active")) == "active"
 
 
 class PersonalityMemory:
@@ -104,15 +109,21 @@ class PersonalityMemory:
     def add(self, session_id: str, turn: int, text: str, behavior: str,
             tags: Optional[List[str]] = None,
             importance: Optional[float] = None,
-            admission: Optional[Dict] = None) -> None:
+            admission: Optional[Dict] = None,
+            memory_key: Optional[str] = None,
+            memory_id: Optional[str] = None) -> Optional[Dict]:
         if not text:
-            return
+            return None
         text = redact_text(text)
         row = {"session_id": session_id, "turn": turn, "text": text,
                "behavior": behavior, "tags": tags or [],
                "importance": round(float(importance if importance is not None else memory_importance(text)), 2),
                "access_turns": [int(turn)],
+               "memory_id": memory_id or uuid.uuid4().hex,
+               "status": "active",
                "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        if memory_key:
+            row["memory_key"] = str(memory_key)
         if admission:
             row["admission"] = admission
         with self._lock:
@@ -128,6 +139,57 @@ class PersonalityMemory:
                 self._flush()
             else:
                 self._stamp = self._current_stamp()
+        return row
+
+    def delete(self, session_id: str, memory_key: Optional[str] = None,
+               memory_id: Optional[str] = None, text: Optional[str] = None) -> Optional[Dict]:
+        with self._lock:
+            self._ensure_loaded()
+            rows = self._cache.get(session_id, [])
+            target = None
+            for row in reversed(rows):
+                if not _active(row):
+                    continue
+                if memory_id and row.get("memory_id") == memory_id:
+                    target = row
+                    break
+                if memory_key and row.get("memory_key") == memory_key:
+                    target = row
+                    break
+                if text and row.get("text") == text:
+                    target = row
+                    break
+            if target is None:
+                return None
+            target["status"] = "deleted"
+            target["deleted_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            self._flush()
+            return target
+
+    def correct(self, session_id: str, memory_key: str, text: str, turn: int,
+                behavior: str = "deliberate",
+                admission: Optional[Dict] = None) -> Optional[Dict]:
+        with self._lock:
+            self._ensure_loaded()
+            rows = self._cache.get(session_id, [])
+            target = next(
+                (row for row in reversed(rows)
+                 if _active(row) and row.get("memory_key") == memory_key),
+                None,
+            )
+            if target is None:
+                return None
+            target["status"] = "superseded"
+            target["superseded_by"] = int(turn)
+            self._flush()
+        record = dict(admission or {})
+        record["source"] = "correction"
+        record["corrected_from"] = target.get("memory_id")
+        return self.add(
+            session_id, turn, text, behavior,
+            memory_key=memory_key,
+            admission=record,
+        )
 
     def find_duplicate(self, session_id: str, text: str, threshold: float = 0.85,
                        window: int = 5) -> Optional[Dict]:
@@ -140,6 +202,8 @@ class PersonalityMemory:
         best = None
         best_score = 0.0
         for row in rows:
+            if not _active(row):
+                continue
             t = set(_tokens(row.get("text", "")))
             union = len(q | t) or 1
             score = len(q & t) / union
@@ -167,6 +231,8 @@ class PersonalityMemory:
         best = 0.0
         repeats = 0
         for row in rows:
+            if not _active(row):
+                continue
             t = set(_tokens(row.get("text", "")))
             if not t:
                 continue
@@ -188,6 +254,8 @@ class PersonalityMemory:
         q = set(_tokens(query))
         scored = []
         for row in rows:
+            if not _active(row):
+                continue
             t = set(_tokens(row.get("text", "")))
             overlap = len(q & t)
             union = len(q | t) or 1

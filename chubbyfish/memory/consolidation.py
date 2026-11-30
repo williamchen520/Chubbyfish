@@ -16,6 +16,7 @@ def plan(rows: List[Dict], cfg: Optional[Dict] = None) -> List[Dict]:
         row for row in rows
         if not row.get("consolidated_into")
         and row.get("kind") != "consolidated"
+        and str(row.get("status", "active")) == "active"
         and not str(row.get("text", "")).startswith("【你脑子里的记忆】")
     ]
     buckets: Dict[str, List[Dict]] = {}

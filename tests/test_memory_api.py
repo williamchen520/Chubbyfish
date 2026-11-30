@@ -87,6 +87,53 @@ class MemoryApiTest(unittest.TestCase):
         self.assertIn("last_appraisal", state)
         self.assertIn("state_particles", state)
 
+    def test_correct_supersedes_old_memory(self):
+        first = self.service.memory_admit({
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "text": "记住，我喜欢咖啡",
+            "turn": 1,
+            "memory_key": "preferred_drink",
+        })
+        self.assertTrue(first["stored"])
+        corrected = self.service.memory_correct({
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "memory_key": "preferred_drink",
+            "text": "记住，我现在喜欢茶",
+            "turn": 2,
+        })
+        self.assertEqual(corrected["decision"], "CORRECTED")
+        recalled = self.service.memory_recall({
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "text": "咖啡",
+            "turn": 3,
+        })
+        self.assertEqual(recalled["count"], 0)
+
+    def test_delete_by_key(self):
+        first = self.service.memory_admit({
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "text": "记住，我不喜欢被催",
+            "turn": 1,
+            "memory_key": "no_rush",
+        })
+        self.assertTrue(first["stored"])
+        deleted = self.service.memory_delete({
+            "session_id": "s1",
+            "memory_key": "no_rush",
+        })
+        self.assertTrue(deleted["deleted"])
+        recalled = self.service.memory_recall({
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "text": "被催",
+            "turn": 2,
+        })
+        self.assertEqual(recalled["count"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

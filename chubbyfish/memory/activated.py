@@ -28,6 +28,8 @@ def recall(memory, session_id: str, query: str, current_turn: int,
     rng = rng or random.Random()
     candidates = []
     for row in rows:
+        if str(row.get("status", "active")) != "active":
+            continue
         tokens = _tokens(row.get("text", ""))
         t = set(tokens)
         overlap = len(q & t)

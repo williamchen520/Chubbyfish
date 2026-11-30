@@ -405,22 +405,76 @@ class ChubbyService:
                 "evidence": decision["evidence"],
             }
         importance = memory_importance(text)
+        memory_key = str(payload.get("memory_key") or "") or None
         if record is not None:
             record["source"] = "memory_admit"
             importance = max(importance, 1.0 + 9.0 * float(record.get("salience", 0.0)))
-        self.memory.add(
+        row = self.memory.add(
             session_id, turn, text,
             str(payload.get("behavior") or "deliberate"),
             tags=["manual"] if not payload.get("tags") else list(payload.get("tags") or []),
             importance=importance,
             admission=record,
+            memory_key=memory_key,
         )
         return {
             "decision": "STORE",
             "stored": True,
             "turn": turn,
+            "memory_id": row.get("memory_id") if row else None,
+            "memory_key": memory_key,
             "admission": record,
             "evidence": decision["evidence"],
+        }
+
+    def memory_delete(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "")
+        if not session_id:
+            raise ServiceError("memory delete requires session_id")
+        self._check_rate(session_id)
+        removed = self.memory.delete(
+            session_id,
+            memory_key=str(payload.get("memory_key") or "") or None,
+            memory_id=str(payload.get("memory_id") or "") or None,
+            text=str(payload.get("text") or "") or None,
+        )
+        return {
+            "decision": "DELETED" if removed else "NOT_FOUND",
+            "deleted": removed is not None,
+            "memory_id": removed.get("memory_id") if removed else None,
+            "memory_key": removed.get("memory_key") if removed else None,
+        }
+
+    def memory_correct(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "")
+        memory_key = str(payload.get("memory_key") or "")
+        text = str(payload.get("text") or "")
+        if not session_id or not memory_key or not text:
+            raise ServiceError("memory correct requires session_id, memory_key and text")
+        self._check_rate(session_id)
+        turn = int(payload.get("turn", self.memory.max_turn(session_id) + 1))
+        record = {
+            "decision": "STORE",
+            "forced": True,
+            "forced_reason": "correction",
+            "salience": 1.0,
+            "probability": 1.0,
+            "roll": None,
+            "source": "correction",
+        }
+        row = self.memory.correct(
+            session_id, memory_key, text, turn,
+            behavior=str(payload.get("behavior") or "deliberate"),
+            admission=record,
+        )
+        if row is None:
+            raise ServiceError(f"memory_key {memory_key!r} not found", 404)
+        return {
+            "decision": "CORRECTED",
+            "memory_id": row.get("memory_id"),
+            "memory_key": memory_key,
+            "turn": turn,
+            "admission": record,
         }
 
     def _memory_rng(self):
