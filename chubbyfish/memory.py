@@ -42,6 +42,37 @@ def is_memorable(text: str) -> bool:
     return bool(value) and any(cue in value for cue in MEMORY_CUES)
 
 
+BOUNDARY_CUES = ("不要", "不能", "不准", "别忘", "别催", "别这样", "别再说", "别生气", "拒绝", "边界")
+PROMISE_CUES = ("答应", "承诺", "保证", "说好", "约定", "以后")
+CONFLICT_CUES = ("吵", "生气", "不喜欢", "讨厌", "冲突", "上次")
+PREFERENCE_CUES = ("喜欢", "偏好", "习惯", "讨厌")
+
+
+def memory_importance(text: str) -> float:
+    """1-10, mirroring the four categories this store keeps.
+
+    Boundaries outrank promises, promises outrank conflicts, conflicts outrank
+    preferences. The score only breaks ties after lexical relevance, so it can
+    never drag an unrelated high-importance line into the prompt.
+    """
+    value = text or ""
+    if any(cue in value for cue in BOUNDARY_CUES):
+        return 9.0
+    if any(cue in value for cue in PROMISE_CUES):
+        return 8.0
+    if any(cue in value for cue in CONFLICT_CUES):
+        return 7.0
+    if any(cue in value for cue in PREFERENCE_CUES):
+        return 5.0
+    return 2.0
+
+
+# Borrowed from Generative Agents, but relevance-dominant: the memory has to be
+# about the current turn before importance or recency get a vote.
+RECALL_WEIGHTS = {"relevance": 0.5, "importance": 0.3, "recency": 0.2}
+RECENCY_DECAY = 0.99
+
+
 class PersonalityMemory:
     def __init__(self, path: str | Path = "out/personality_memory.jsonl",
                  max_per_session: int = 200, max_total_rows: int = 5000) -> None:
@@ -106,12 +137,14 @@ class PersonalityMemory:
         return removed
 
     def add(self, session_id: str, turn: int, text: str, behavior: str,
-            tags: Optional[List[str]] = None) -> None:
+            tags: Optional[List[str]] = None,
+            importance: Optional[float] = None) -> None:
         if not text:
             return
         text = redact_text(text)
         row = {"session_id": session_id, "turn": turn, "text": text,
                "behavior": behavior, "tags": tags or [],
+               "importance": round(float(importance if importance is not None else memory_importance(text)), 2),
                "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         with self._lock:
             self._ensure_loaded()
@@ -127,7 +160,8 @@ class PersonalityMemory:
             else:
                 self._stamp = self._current_stamp()
 
-    def recall(self, session_id: str, query: str, k: int = 3) -> List[Dict]:
+    def recall(self, session_id: str, query: str, k: int = 3,
+               current_turn: Optional[int] = None) -> List[Dict]:
         if not query:
             return []
         with self._lock:
@@ -141,10 +175,24 @@ class PersonalityMemory:
             t = set(_tokens(row.get("text", "")))
             overlap = len(q & t)
             union = len(q | t) or 1
-            score = overlap / union
+            relevance = overlap / union
+            if relevance <= 0:
+                continue
+            importance = float(row.get("importance", memory_importance(row.get("text", "")))) / 10.0
+            importance = max(0.0, min(1.0, importance))
+            if current_turn is None:
+                recency = 1.0
+            else:
+                gap = max(0, int(current_turn) - int(row.get("turn", 0)))
+                recency = RECENCY_DECAY ** gap
+            score = (
+                RECALL_WEIGHTS["relevance"] * relevance
+                + RECALL_WEIGHTS["importance"] * importance
+                + RECALL_WEIGHTS["recency"] * recency
+            )
             scored.append((score, row.get("turn", 0), row))
         scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
-        return [row for score, _, row in scored[:k] if score > 0]
+        return [row for _, _, row in scored[:k]]
 
     def prune(self, days: int) -> int:
         """Drop rows older than `days`; rows without a timestamp are kept."""

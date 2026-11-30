@@ -196,7 +196,7 @@ score = 0.5 * relevance + 0.3 * importance + 0.2 * recency
 
 | 优先级 | 改什么 | 借谁 | 预期收益 | 风险 |
 |---|---|---|---|---|
-| P0 | 记忆检索加 importance + recency 衰减 | Generative Agents | 边界/承诺更容易被召回 | 权重需标定 |
+| P0 | 记忆检索加 importance + recency 衰减 | Generative Agents | **已做**：`relevance 0.5 / importance 0.3 / recency 0.2`，`0.99**turn_gap`，边界 9 / 承诺 8 / 冲突 7 / 偏好 5 | 权重需标定 |
 | P0 | 评估加 boundary / memory 维度 | CharacterEval / CharacterBench | 避免“人设好但边界崩” | judge 成本 |
 | P1 | 角色档案补“属性/行为/禁忌”四段 | CharacterGLM / RoleLLM | 提示更稳，换角色更快 | 档案变长 |
 | P1 | 加“中期压力”状态 | DPC | 长对话疲劳/耐心更细 | 状态维度增加 |

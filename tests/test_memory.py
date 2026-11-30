@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from chubbyfish.memory import PersonalityMemory, is_memorable
+from chubbyfish.memory import PersonalityMemory, is_memorable, memory_importance
 
 
 class MemoryTest(unittest.TestCase):
@@ -54,7 +54,25 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(memory.size("s1"), 2)
         self.assertEqual(memory.size("s2"), 1)
 
-    def test_memorable_filter(self):
+    def test_importance_tiers(self):
+        self.assertGreater(memory_importance("不要催我"), memory_importance("我答应帮你"))
+        self.assertGreater(memory_importance("我答应帮你"), memory_importance("上次吵过"))
+        self.assertGreater(memory_importance("上次吵过"), memory_importance("我喜欢咖啡"))
+        self.assertEqual(memory_importance("今天天气不错"), 2.0)
+
+    def test_importance_breaks_relevance_tie(self):
+        self.memory.add("s1", 1, "记住：我喜欢咖啡", "banter")
+        self.memory.add("s1", 2, "记住：不要催我", "set_boundary")
+        recalled = self.memory.recall("s1", "记住", k=2, current_turn=2)
+        self.assertIn("不要催", recalled[0]["text"])
+
+    def test_recency_breaks_tie(self):
+        self.memory.add("s1", 1, "记住：边界A", "set_boundary")
+        self.memory.add("s1", 10, "记住：边界B", "set_boundary")
+        recalled = self.memory.recall("s1", "记住", k=2, current_turn=10)
+        self.assertIn("边界B", recalled[0]["text"])
+
+
         self.assertTrue(is_memorable("我答应过帮你查资料"))
         self.assertTrue(is_memorable("我不喜欢被催"))
         self.assertTrue(is_memorable("别催我"))

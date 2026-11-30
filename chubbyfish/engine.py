@@ -203,7 +203,7 @@ class PersonalityEngine:
 
         recalled = []
         if self.memory is not None and inp.context_summary:
-            recalled = self.memory.recall(self.run_id, inp.context_summary, k=3)
+            recalled = self.memory.recall(self.run_id, inp.context_summary, k=3, current_turn=inp.turn)
 
         if self.adaptive is not None:
             self.adaptive.observe(inp.feedback)
