@@ -1,0 +1,409 @@
+"""Business layer: sessions, decide/explain/audit, token auth state."""
+
+from __future__ import annotations
+
+import hmac
+import json
+import math
+import os
+import re
+import secrets
+import threading
+import time
+import uuid
+from collections import deque
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from chubbyfish import __version__
+from chubbyfish.audit import AuditLogger
+from chubbyfish.config import Config, ConfigError, contracts_dir, load_config
+from chubbyfish.engine import PersonalityEngine
+from chubbyfish.explain import ExplainUnavailable, explain_table
+from chubbyfish.memory import PersonalityMemory
+from chubbyfish.prompting import render_chat_anchor, render_directive
+from chubbyfish.router import ScenarioRouter
+from chubbyfish.types import EmotionEvent, StepInput
+from .store import SessionStore
+from .tokens import (
+    DEFAULT_TOKEN_PATH,
+    _load_or_create_token,
+    _load_previous,
+    _save_token_state,
+    _write_secret,
+)
+
+DEFAULT_PERSONALITY = "chubby_calm"
+from .tokens import (  # noqa: E402
+    DEFAULT_TOKEN_PATH,
+    _load_or_create_token,
+    _load_previous,
+    _save_token_state,
+    _write_secret,
+)
+
+_PERSONALITY_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def _clamp_number(value: Any, low: float, high: float, default: float) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return default
+    if not math.isfinite(number):
+        return default
+    return max(low, min(high, number))
+
+
+def _clamp_dt(value: Any) -> float:
+    return _clamp_number(value, 0.1, 10.0, 1.0)
+
+
+def _clamp_intensity(value: Any) -> float:
+    return _clamp_number(value, 0.0, 2.0, 1.0)
+
+
+def _unit_feedback(value: Any) -> Optional[float]:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    return max(-1.0, min(1.0, number))
+
+
+_POSITIVE_WORDS = (
+    "聪明", "谢谢", "喜欢你", "好喜欢", "厉害", "棒", "可爱", "辛苦", "乖", "爱你",
+    "么么", "好棒", "开心", "人才", "温柔", "好听", "谢啦",
+)
+_NEGATIVE_WORDS = (
+    "不喜欢", "笨", "蠢", "滚", "烦", "讨厌", "闭嘴", "没用", "生气", "凶", "坏",
+    "垃圾", "难听",
+)
+
+
+def _text_feedback(text: str) -> float:
+    positive = sum(1 for word in _POSITIVE_WORDS if word in text)
+    negative = sum(1 for word in _NEGATIVE_WORDS if word in text)
+    if positive == 0 and negative == 0:
+        return 0.0
+    return max(-1.0, min(1.0, (positive - negative) / 2))
+
+
+class ServiceError(Exception):
+    def __init__(self, message: str, status: int = 400) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+class ChubbyService:
+    def __init__(
+        self,
+        contracts: Optional[str | Path] = None,
+        db_path: str | Path = "out/sessions.db",
+        audit_path: Optional[str | Path] = None,
+        memory_path: Optional[str | Path] = None,
+        rate_limit_per_minute: int = 60,
+        global_per_minute: int = 600,
+        auth_token: Optional[str] = None,
+        token_path: Optional[str | Path] = None,
+        retention_days: int = 180,
+        memory_max_rows: int = 5000,
+    ) -> None:
+        self.contracts = Path(contracts) if contracts else contracts_dir()
+        self._configs: Dict[str, Config] = {}
+        self.store = SessionStore(db_path)
+        self.audit_path = Path(audit_path) if audit_path else self.contracts.parent / "out" / "audit.jsonl"
+        self.memory = PersonalityMemory(
+            memory_path or self.contracts.parent / "out" / "personality_memory.jsonl",
+            max_total_rows=memory_max_rows,
+        )
+        self._locks: Dict[str, threading.Lock] = {}
+        self._guard = threading.Lock()
+        self.rate_limit_per_minute = max(0, int(rate_limit_per_minute))
+        self.global_per_minute = max(0, int(global_per_minute))
+        self._rate: Dict[str, deque] = {}
+        self._rate_global: deque = deque()
+        self._rate_lock = threading.Lock()
+        self.token_path = Path(token_path) if token_path else DEFAULT_TOKEN_PATH
+        self.auth_token = _load_or_create_token(auth_token, self.token_path)
+        self._previous_tokens = _load_previous(self.token_path)
+        self._token_lock = threading.Lock()
+        if retention_days > 0:
+            self.memory.prune(retention_days)
+            AuditLogger.prune(self.audit_path, retention_days)
+            for index in range(1, AuditLogger.KEEP_GENERATIONS + 1):
+                AuditLogger.prune(Path(f"{self.audit_path}.{index}"), retention_days)
+
+    # -- config ----------------------------------------------------------
+    def config(self, personality_id: str) -> Config:
+        if not _PERSONALITY_RE.fullmatch(str(personality_id)):
+            raise ServiceError(f"invalid personality id {personality_id!r}", 400)
+        if personality_id not in self._configs:
+            path = self.contracts / "personalities" / f"{personality_id}.json"
+            if not path.exists():
+                raise ServiceError(f"unknown personality {personality_id!r}", 404)
+            self._configs[personality_id] = load_config(path, self.contracts / "behavior_codemap.json")
+        return self._configs[personality_id]
+
+    def authorized(self, token: str) -> bool:
+        if not self.auth_token:
+            return True
+        if hmac.compare_digest(token, self.auth_token):
+            return True
+        now = datetime.now(timezone.utc)
+        with self._token_lock:
+            active = []
+            for item in self._previous_tokens:
+                try:
+                    when = datetime.fromisoformat(item["expires_at"])
+                except (KeyError, ValueError):
+                    continue
+                if when.tzinfo is None:
+                    when = when.replace(tzinfo=timezone.utc)
+                if when > now:
+                    active.append(item)
+                    if hmac.compare_digest(token, item.get("token", "")):
+                        return True
+            self._previous_tokens = active
+        return False
+
+    def rotate_token(self, grace_hours: float = 24.0) -> Dict[str, Any]:
+        if not self.auth_token:
+            raise ServiceError("auth is disabled", 409)
+        grace = max(0.0, min(168.0, float(grace_hours)))
+        with self._token_lock:
+            new_token = secrets.token_urlsafe(24)
+            expires = datetime.now(timezone.utc) + timedelta(hours=grace)
+            previous = [{"token": self.auth_token, "expires_at": expires.isoformat()}]
+            previous.extend(self._previous_tokens)
+            try:
+                _write_secret(self.token_path, new_token)
+                _save_token_state(self.token_path, new_token, previous)
+            except OSError as exc:
+                raise ServiceError(f"could not persist rotated token: {exc}", 500) from exc
+            self.auth_token = new_token
+            self._previous_tokens = previous
+            return {
+                "ok": True,
+                "token": new_token,
+                "previous_expires_at": expires.isoformat(),
+                "grace_hours": grace,
+            }
+
+    def personalities(self) -> List[Dict[str, Any]]:
+        out = []
+        for path in sorted((self.contracts / "personalities").glob("*.json")):
+            cfg = self.config(path.stem)
+            out.append({
+                "id": cfg.personality_id,
+                "label": cfg.personality_label,
+                "traits": cfg.initial_traits(),
+                "scenarios": list(cfg.scenario_ids),
+                "behaviors": list(cfg.behaviors),
+                "config_digest": cfg.digest,
+            })
+        return out
+
+    def weights(self, personality_id: str = DEFAULT_PERSONALITY) -> Dict[str, Any]:
+        cfg = self.config(personality_id)
+        block = (cfg.adaptive_cfg.get("weights") or {})
+        return {
+            "personality": personality_id,
+            "active": cfg.adaptive_cfg.get("active_weights", "policy" if block else "codemap"),
+            "sets": {
+                name: {"version": entry.get("version"), "source": entry.get("source")}
+                for name, entry in block.items()
+            },
+        }
+
+    def _lock(self, session_id: str) -> threading.Lock:
+        with self._guard:
+            return self._locks.setdefault(session_id, threading.Lock())
+
+    def _check_rate(self, session_id: str) -> None:
+        if self.rate_limit_per_minute <= 0 and self.global_per_minute <= 0:
+            return
+        now = time.monotonic()
+        cutoff = now - 60.0
+        with self._rate_lock:
+            while self._rate_global and self._rate_global[0] < cutoff:
+                self._rate_global.popleft()
+            if self.global_per_minute > 0 and len(self._rate_global) >= self.global_per_minute:
+                raise ServiceError("global rate limit exceeded", 429)
+            bucket = self._rate.setdefault(session_id, deque())
+            while bucket and bucket[0] < cutoff:
+                bucket.popleft()
+            if self.rate_limit_per_minute > 0 and len(bucket) >= self.rate_limit_per_minute:
+                raise ServiceError("session rate limit exceeded", 429)
+            bucket.append(now)
+            self._rate_global.append(now)
+
+    # -- decide ----------------------------------------------------------
+    def decide(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or uuid.uuid4().hex[:16])
+        self._check_rate(session_id)
+        existing = self.store.get(session_id)
+        requested = payload.get("personality")
+        if existing and requested and requested != existing["personality"]:
+            raise ServiceError(
+                f"session {session_id!r} is bound to {existing['personality']!r}, got {requested!r}", 409
+            )
+        personality = existing["personality"] if existing else (requested or DEFAULT_PERSONALITY)
+        cfg = self.config(personality)
+
+        text = payload.get("text")
+        scenario = payload.get("scenario")
+        if not text and not scenario:
+            raise ServiceError("provide either 'text' or 'scenario'")
+
+        events = [
+            EmotionEvent(str(e["type"]), _clamp_intensity(e.get("intensity", 1.0)))
+            for e in payload.get("events", [])
+        ]
+        feedback: Dict[str, float] = {}
+        for key, value in (payload.get("feedback") or {}).items():
+            if key not in ("explicit", "task", "text"):
+                continue
+            unit = _unit_feedback(value)
+            if unit is not None:
+                feedback[str(key)] = unit
+        if (not feedback and payload.get("auto_feedback") is True and text
+                and len(str(text)) <= 160 and not str(text).lstrip().startswith("【")):
+            inferred = _text_feedback(str(text))
+            if inferred:
+                feedback["text"] = inferred
+        backend = payload.get("backend", "table")
+        if backend not in ("table", "mlp"):
+            raise ServiceError(f"unknown backend {backend!r}")
+
+        with self._lock(session_id):
+            engine = PersonalityEngine(
+                cfg,
+                backend=backend,
+                seed=payload.get("seed"),
+                audit_path=self.audit_path,
+                run_id=session_id,
+                weights=payload.get("weights"),
+                memory=self.memory,
+            )
+            try:
+                if existing:
+                    engine.restore_state(existing["state"])
+                if scenario:
+                    out = engine.step(StepInput(
+                        scenario=str(scenario),
+                        turn=engine.turn,
+                        events=events,
+                        context_summary=str(payload.get("context_summary", "")),
+                        tool_available=bool(payload.get("tool_available", True)),
+                        dt_turns=_clamp_dt(payload.get("dt_turns", 1.0)),
+                        scenario_meta={"matched": "explicit", "confidence": 1.0},
+                        feedback=feedback or None,
+                    ))
+                else:
+                    out = engine.step_message(
+                        str(text),
+                        events=events,
+                        tool_available=bool(payload.get("tool_available", True)),
+                        tool_result=bool(payload.get("tool_result", False)),
+                        context_summary=str(payload.get("context_summary", "")),
+                        dt_turns=_clamp_dt(payload.get("dt_turns", 1.0)),
+                        feedback=feedback or None,
+                    )
+                state = engine.export_state()
+            finally:
+                engine.close()
+
+        self.store.upsert(session_id, personality, state)
+        result = out.as_dict()
+        result.update({
+            "session_id": session_id,
+            "personality": personality,
+            "route": result.pop("scenario_meta", {}),
+            "config_digest": cfg.digest,
+        })
+        result["behavior_label"] = cfg.raw["behaviors"]["definitions"][out.behavior].get("label", out.behavior)
+        result["directive"] = render_directive(
+            out, cfg, str(payload.get("context_summary", "")), out.memories
+        )
+        result["chat_directive"] = render_chat_anchor(
+            out, cfg, str(payload.get("context_summary", "")), out.memories
+        )
+        return result
+
+    # -- explain ---------------------------------------------------------
+    def explain(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = payload.get("session_id")
+        existing = self.store.get(str(session_id)) if session_id else None
+        personality = (existing["personality"] if existing else payload.get("personality")) or DEFAULT_PERSONALITY
+        cfg = self.config(personality)
+        if payload.get("backend", "table") != "table":
+            raise ServiceError("explain is only exact for the table backend", 409)
+
+        state = existing["state"] if existing else {}
+        traits = state.get("traits") or cfg.initial_traits()
+        affect = state.get("affect") or {}
+        valence = float(affect.get("valence", cfg.affect_cfg["reference"]["valence"]))
+        arousal = float(affect.get("arousal", cfg.affect_cfg["reference"]["arousal"]))
+
+        scenario = payload.get("scenario")
+        if not scenario:
+            text = payload.get("text")
+            if not text:
+                raise ServiceError("provide 'scenario' or 'text'")
+            route = ScenarioRouter(cfg).route(
+                str(text),
+                tool_result=bool(payload.get("tool_result", False)),
+                prev_scenario=state.get("prev_scenario"),
+            )
+            scenario = route.scenario
+            route_meta = route.as_dict()
+        else:
+            route_meta = {"matched": "explicit", "confidence": 1.0}
+
+        explanation = explain_table(
+            cfg, traits=traits, scenario=str(scenario),
+            valence=valence, arousal=arousal,
+            first_turn=bool(payload.get("first_turn", False)),
+        )
+        explanation["route"] = route_meta
+        explanation["personality"] = personality
+        explanation["decomposition"] = "base + trait + affect + context; adaptive/appraisal bias is not included"
+        if session_id:
+            last = AuditLogger.tail_matching(
+                self.audit_path, 1, lambda row: row.get("run_id") == str(session_id)
+            )
+            if last:
+                row = last[-1]
+                actual = row.get("utilities") or row.get("logits") or {}
+                ordered = sorted(actual.items(), key=lambda item: item[1], reverse=True)
+                explanation["last_decision"] = {
+                    "turn": row.get("turn"),
+                    "scenario": row.get("scenario"),
+                    "sampled": row.get("sampled"),
+                    "utilities": actual,
+                    "eliminated_by": row.get("eliminated_by") or {},
+                    "elimination_steps": row.get("elimination_steps") or [],
+                    "utility_gap": (
+                        round(ordered[0][1] - ordered[1][1], 6) if len(ordered) > 1 else 0.0
+                    ),
+                }
+        return explanation
+
+    # -- audit / reset ---------------------------------------------------
+    def audit(self, run_id: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
+        bounded = max(1, min(limit, 500))
+        predicate = (lambda row: row.get("run_id") == run_id) if run_id else None
+        rows = AuditLogger.tail_matching(self.audit_path, bounded, predicate)
+        return rows[-bounded:]
+
+    def reset(self, session_id: str) -> Dict[str, Any]:
+        deleted = self.store.delete(session_id)
+        return {"session_id": session_id, "deleted": deleted}
+
+
+# -- HTTP layer ----------------------------------------------------------
+

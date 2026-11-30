@@ -1,0 +1,150 @@
+"""ACT-R activation recall and multi-hop spreading (storage-agnostic)."""
+
+from __future__ import annotations
+
+import math
+import random
+from typing import Dict, List, Optional
+
+from .. import activation
+from .tokens import _tokens
+
+
+def recall(memory, session_id: str, query: str, current_turn: int,
+           k: int = 3, activation_cfg: Optional[Dict] = None,
+           rng: Optional[random.Random] = None) -> List[Dict]:
+    """Probabilistic ACT-R recall; low emission is a latent memory, not a delete."""
+    if not query:
+        return []
+    cfg = dict(activation_cfg or {})
+    if not cfg.get("enabled", True):
+        return memory.recall(session_id, query, k=k, current_turn=current_turn)
+    with memory._lock:
+        memory._ensure_loaded()
+        rows = list(memory._cache.get(session_id, []))
+    if not rows:
+        return []
+    q = set(_tokens(query))
+    rng = rng or random.Random()
+    candidates = []
+    for row in rows:
+        tokens = _tokens(row.get("text", ""))
+        t = set(tokens)
+        overlap = len(q & t)
+        union = len(q | t) or 1
+        relevance = overlap / union
+        access_turns = row.get("access_turns") or [row.get("turn", 0)]
+        info = activation.activation_score(
+            access_turns, current_turn, relevance,
+            float(row.get("importance", 5.0)), cfg, rng,
+        )
+        if row.get("consolidated_into"):
+            info = activation.offset(
+                info,
+                -float(cfg.get("consolidation", {}).get("penalty", 0.75)),
+                cfg,
+            )
+        candidates.append({"row": row, "tokens": tokens, "info": info, "relevance": relevance})
+
+    selected = [
+        {**item, "spread_from": None}
+        for item in candidates
+        if item["relevance"] > 0 and rng.random() < float(item["info"]["probability"])
+    ]
+    seeds = list(selected)
+    spread_cfg = cfg.get("spread", {})
+    if spread_cfg.get("enabled", False) and seeds:
+        gain = float(spread_cfg.get("gain", 2.0))
+        min_edge = float(spread_cfg.get("min_edge", 0.1))
+        min_activation = float(spread_cfg.get("min_activation", 0.05))
+        hop_decay = float(spread_cfg.get("hop_decay", 0.5))
+        max_hops = max(1, int(spread_cfg.get("max_hops", 1)))
+        beam = max(1, int(spread_cfg.get("beam", 8)))
+        chosen = {id(item["row"]) for item in selected}
+        frontier = []
+        for seed in seeds:
+            seed_activation = max(0.0, float(seed["info"]["activation"]))
+            if seed_activation > 0:
+                frontier.append((seed_activation, seed, []))
+        visited = set(chosen)
+        propagated = {}
+        for _ in range(max_hops):
+            if not frontier:
+                break
+            next_frontier = []
+            for parent_activation, parent, path in frontier:
+                edges = []
+                for item in candidates:
+                    if id(item["row"]) in visited:
+                        continue
+                    edge = activation.edge_weight(
+                        item["tokens"], parent["tokens"],
+                        item["row"].get("behavior") == parent["row"].get("behavior"),
+                        abs(int(item["row"].get("turn", 0)) - int(parent["row"].get("turn", 0))),
+                        spread_cfg,
+                    )
+                    if edge >= min_edge:
+                        edges.append((edge, item))
+                degree = max(1, len(edges))
+                for edge, item in edges:
+                    contribution = (
+                        parent_activation * gain * hop_decay * edge / math.sqrt(degree)
+                    )
+                    if contribution < min_activation:
+                        continue
+                    new_activation = float(item["info"]["activation"]) + contribution
+                    new_path = path + [{
+                        "from": parent["row"].get("turn"),
+                        "to": item["row"].get("turn"),
+                        "edge": edge,
+                    }]
+                    key = id(item["row"])
+                    if key in propagated and propagated[key][0] >= new_activation:
+                        continue
+                    propagated[key] = (new_activation, item, new_path)
+                    next_frontier.append((new_activation, item, new_path))
+            next_frontier.sort(key=lambda item: item[0], reverse=True)
+            frontier = next_frontier[:beam]
+            visited.update(id(item["row"]) for _, item, _ in frontier)
+
+        boosted_items = []
+        for new_activation, item, path in propagated.values():
+            info = activation.offset(
+                item["info"], new_activation - float(item["info"]["activation"]), cfg
+            )
+            if rng.random() < float(info["probability"]):
+                boosted_items.append({
+                    **item,
+                    "info": info,
+                    "spread_from": path[0]["from"] if path else None,
+                    "spread_hops": len(path),
+                    "spread_path": path,
+                })
+        boosted_items.sort(key=lambda item: float(item["info"]["activation"]), reverse=True)
+        selected.extend(boosted_items[: int(spread_cfg.get("max_neighbors", 5))])
+
+    selected.sort(key=lambda item: float(item["info"]["activation"]), reverse=True)
+    selected = selected[:k]
+    if not selected:
+        return []
+
+    cap = int(cfg.get("max_accesses", 20))
+    with memory._lock:
+        for item in selected:
+            row = item["row"]
+            turns = row.setdefault("access_turns", [])
+            turns.append(int(current_turn))
+            if len(turns) > cap:
+                row["access_turns"] = turns[-cap:]
+        memory._flush()
+    return [
+        {
+            **dict(item["row"]),
+            "activation": item["info"]["activation"],
+            "activation_level": item["info"]["level"],
+            "spread_from": item.get("spread_from"),
+            "spread_hops": item.get("spread_hops", 0),
+            "spread_path": item.get("spread_path", []),
+        }
+        for item in selected
+    ]

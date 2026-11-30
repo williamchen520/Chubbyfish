@@ -1,0 +1,235 @@
+"""Personality-relevant memory store: JSONL persistence, caps and recall facade."""
+
+from __future__ import annotations
+
+import json
+import os
+import random
+import threading
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Dict, List, Optional
+
+from ..crypto import decrypt_text, encrypt_text
+from ..redact import redact_text
+from . import activated, consolidation
+from .tokens import RECALL_WEIGHTS, RECENCY_DECAY, _tokens, memory_importance
+
+
+def _decode_row(row: Dict) -> Dict:
+    text = row.get("text")
+    if isinstance(text, str):
+        decoded = decrypt_text(text)
+        if decoded != text:
+            row = dict(row)
+            row["text"] = decoded
+    return row
+
+
+def _encode_row(row: Dict) -> Dict:
+    text = row.get("text")
+    if isinstance(text, str):
+        encoded = encrypt_text(text)
+        if encoded != text:
+            row = dict(row)
+            row["text"] = encoded
+    return row
+
+
+class PersonalityMemory:
+    def __init__(self, path: str | Path = "out/personality_memory.jsonl",
+                 max_per_session: int = 200, max_total_rows: int = 5000) -> None:
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.max_per_session = max(1, int(max_per_session))
+        self.max_total_rows = max(1, int(max_total_rows))
+        self._lock = threading.Lock()
+        self._cache: Optional[Dict[str, List[Dict]]] = None
+        self._stamp = None
+
+    def _current_stamp(self):
+        try:
+            stat = os.stat(self.path)
+            return (stat.st_mtime_ns, stat.st_size)
+        except FileNotFoundError:
+            return (0, 0)
+
+    def _ensure_loaded(self) -> None:
+        stamp = self._current_stamp()
+        if self._cache is not None and stamp == self._stamp:
+            return
+        groups: Dict[str, List[Dict]] = {}
+        if self.path.exists():
+            for line in self.path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                if "access_turns" not in row:
+                    row["access_turns"] = [int(row.get("turn", 0))]
+                groups.setdefault(str(row.get("session_id")), []).append(_decode_row(row))
+        self._cache = groups
+        self._stamp = stamp
+
+    def _flush(self) -> None:
+        rows = []
+        for session_rows in (self._cache or {}).values():
+            rows.extend(_encode_row(row) for row in session_rows)
+        self.path.write_text(
+            "\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + ("\n" if rows else ""),
+            encoding="utf-8",
+        )
+        self._stamp = self._current_stamp()
+
+    def _enforce_global_cap(self) -> int:
+        total = sum(len(rows) for rows in (self._cache or {}).values())
+        if total <= self.max_total_rows:
+            return 0
+        entries = []
+        for session_id, rows in (self._cache or {}).items():
+            for index, row in enumerate(rows):
+                entries.append((str(row.get("ts", "")), session_id, index))
+        entries.sort()
+        drop = total - self.max_total_rows
+        doomed = {(session_id, index) for _, session_id, index in entries[:drop]}
+        removed = 0
+        for session_id, rows in list(self._cache.items()):
+            keep = [row for index, row in enumerate(rows) if (session_id, index) not in doomed]
+            removed += len(rows) - len(keep)
+            if keep:
+                self._cache[session_id] = keep
+            else:
+                del self._cache[session_id]
+        return removed
+
+    def add(self, session_id: str, turn: int, text: str, behavior: str,
+            tags: Optional[List[str]] = None,
+            importance: Optional[float] = None) -> None:
+        if not text:
+            return
+        text = redact_text(text)
+        row = {"session_id": session_id, "turn": turn, "text": text,
+               "behavior": behavior, "tags": tags or [],
+               "importance": round(float(importance if importance is not None else memory_importance(text)), 2),
+               "access_turns": [int(turn)],
+               "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        with self._lock:
+            self._ensure_loaded()
+            with self.path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(_encode_row(row), ensure_ascii=False) + "\n")
+            rows = self._cache.setdefault(session_id, [])
+            rows.append(row)
+            if len(rows) > self.max_per_session:
+                self._cache[session_id] = rows[-self.max_per_session:]
+                self._flush()
+            elif self._enforce_global_cap():
+                self._flush()
+            else:
+                self._stamp = self._current_stamp()
+
+    def recall(self, session_id: str, query: str, k: int = 3,
+               current_turn: Optional[int] = None) -> List[Dict]:
+        if not query:
+            return []
+        with self._lock:
+            self._ensure_loaded()
+            rows = list(self._cache.get(session_id, []))
+        if not rows:
+            return []
+        q = set(_tokens(query))
+        scored = []
+        for row in rows:
+            t = set(_tokens(row.get("text", "")))
+            overlap = len(q & t)
+            union = len(q | t) or 1
+            relevance = overlap / union
+            if relevance <= 0:
+                continue
+            importance = float(row.get("importance", memory_importance(row.get("text", "")))) / 10.0
+            importance = max(0.0, min(1.0, importance))
+            if current_turn is None:
+                recency = 1.0
+            else:
+                gap = max(0, int(current_turn) - int(row.get("turn", 0)))
+                recency = RECENCY_DECAY ** gap
+            score = (
+                RECALL_WEIGHTS["relevance"] * relevance
+                + RECALL_WEIGHTS["importance"] * importance
+                + RECALL_WEIGHTS["recency"] * recency
+            )
+            scored.append((score, row.get("turn", 0), row))
+        scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        return [row for _, _, row in scored[:k]]
+
+    def recall_activated(self, session_id: str, query: str, current_turn: int,
+                         k: int = 3, activation_cfg: Optional[Dict] = None,
+                         rng: Optional[random.Random] = None) -> List[Dict]:
+        return activated.recall(self, session_id, query, current_turn, k, activation_cfg, rng)
+
+    def max_turn(self, session_id: str) -> int:
+        with self._lock:
+            self._ensure_loaded()
+            rows = self._cache.get(session_id, [])
+            return max((int(row.get("turn", 0)) for row in rows), default=0)
+
+    def session_ids(self) -> List[str]:
+        with self._lock:
+            self._ensure_loaded()
+            return sorted(self._cache)
+
+    def plan_consolidation(self, session_id: str, current_turn: int,
+                           cfg: Optional[Dict] = None) -> List[Dict]:
+        with self._lock:
+            self._ensure_loaded()
+            rows = list(self._cache.get(session_id, []))
+        return consolidation.plan(rows, cfg)
+
+    def consolidate(self, session_id: str, current_turn: int,
+                    cfg: Optional[Dict] = None, summarizer=None) -> Dict:
+        with self._lock:
+            self._ensure_loaded()
+            rows = self._cache.setdefault(session_id, [])
+            result = consolidation.apply(rows, session_id, current_turn, cfg, summarizer)
+            if result["created"]:
+                self._flush()
+            return result
+
+    def prune(self, days: int) -> int:
+        """Drop rows older than `days`; rows without a timestamp are kept."""
+        if days <= 0:
+            return 0
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        removed = 0
+        with self._lock:
+            self._ensure_loaded()
+            for session_id, rows in list(self._cache.items()):
+                keep = []
+                for row in rows:
+                    stamp = row.get("ts")
+                    if not stamp:
+                        keep.append(row)
+                        continue
+                    try:
+                        when = datetime.fromisoformat(str(stamp))
+                    except ValueError:
+                        keep.append(row)
+                        continue
+                    if when.tzinfo is None:
+                        when = when.replace(tzinfo=timezone.utc)
+                    if when < cutoff:
+                        removed += 1
+                    else:
+                        keep.append(row)
+                if keep:
+                    self._cache[session_id] = keep
+                else:
+                    del self._cache[session_id]
+            if removed:
+                self._flush()
+        return removed
+
+    def size(self, session_id: Optional[str] = None) -> int:
+        with self._lock:
+            self._ensure_loaded()
+            if session_id:
+                return len(self._cache.get(session_id, []))
+            return sum(len(rows) for rows in self._cache.values())
