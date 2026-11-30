@@ -47,6 +47,25 @@ class ExplainTest(unittest.TestCase):
         self.assertEqual(values, sorted(values, reverse=True))
         self.assertEqual(terms[0]["name"], "base")
 
+    def test_utility_alias_and_gap(self):
+        explanation = explain_table(CFG, CFG.initial_traits(), "user_distress", 0.5, 0.6)
+        for behavior, branch in explanation["branches"].items():
+            self.assertEqual(branch["utility"], branch["logit"])
+        top = explanation["top"]
+        self.assertIn(top, explanation["branches"])
+        expected_gap = (
+            explanation["branches"][top]["utility"]
+            - sorted(
+                (b["utility"] for name, b in explanation["branches"].items() if name != top),
+                reverse=True,
+            )[0]
+        )
+        self.assertAlmostEqual(explanation["utility_gap"], expected_gap, places=5)
+        self.assertEqual(
+            [t["name"] for t in explanation["top_terms"]],
+            [t["name"] for t in explanation["branches"][top]["terms"][:5]],
+        )
+
     def test_unknown_scenario_is_rejected(self):
         with self.assertRaises(ConfigError):
             explain_table(CFG, CFG.initial_traits(), "not_a_scenario", 0.0, 0.2)

@@ -284,6 +284,7 @@ class PersonalityEngine:
             "affect": self.affect_state.as_dict(),
             "affect_features": dict(zip(affect_names, [round(x, 6) for x in affect_vec])),
             "logits": {b: round(float(z), 6) for b, z in zip(order, logits)},
+            "utilities": {b: round(float(z), 6) for b, z in zip(order, logits)},
             "probs": {b: round(float(p), 8) for b, p in zip(order, probs)},
             "allowed": [b for b, ok in zip(order, allowed) if ok],
             "masked": [b for b, ok in zip(order, allowed) if not ok],

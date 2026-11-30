@@ -109,6 +109,7 @@ class StepOutput:
             "behavior": self.behavior,
             "probs": self.probs,
             "logits": self.logits,
+            "utilities": dict(self.logits),
             "traits": self.traits,
             "affect": self.affect,
             "style": self.style,

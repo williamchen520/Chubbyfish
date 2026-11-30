@@ -69,10 +69,19 @@ def explain_table(
             total += value
 
         terms.sort(key=lambda item: -abs(float(item["value"])))
-        branches[behavior] = {"logit": round(total, 6), "terms": terms}
+        branches[behavior] = {
+            "utility": round(total, 6),
+            "logit": round(total, 6),
+            "terms": terms,
+        }
 
+    ranking = sorted(branches.items(), key=lambda item: item[1]["utility"], reverse=True)
+    gap = ranking[0][1]["utility"] - ranking[1][1]["utility"] if len(ranking) > 1 else 0.0
     return {
         "scenario": scenario,
         "affect": {"valence": round(valence, 6), "arousal": round(arousal, 6)},
+        "utility_gap": round(gap, 6),
+        "top": ranking[0][0] if ranking else None,
+        "top_terms": ranking[0][1]["terms"][:5] if ranking else [],
         "branches": branches,
     }

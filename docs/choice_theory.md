@@ -64,10 +64,11 @@ P(a) = softmax(V_a / τ)
 
 ## 3. 可落地的设计
 
-### 3.1 把 logits 正式命名为 utility
+### 3.1 把 logits 正式命名为 utility（已实现）
 
-- 审计里增加 `utilities`（现在只有 `logits`），并在文档写明 `logits = log v`；
-- `explain` 输出每一项对 utility 的贡献（已有部分），加一句“这是 conditional logit”。
+- `StepOutput.as_dict()` 与审计记录同时输出 `utilities`，与 `logits` 同值；
+- `/v1/explain` 的每个分支增加 `utility`，并返回 `utility_gap`、`top`、`top_terms`；
+- 公式：`logits = log v`，`P(a)=softmax(logits/τ)`；
 
 ### 3.2 选择集：硬掩码 = EBA 的退化版
 
