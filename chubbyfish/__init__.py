@@ -18,7 +18,7 @@ from .engine import EngineError, PersonalityEngine
 from .router import Route, ScenarioRouter
 from .types import BEHAVIORS, TRAITS, EmotionEvent, PolicyFeatures, StepInput, StepOutput
 
-__version__ = "0.12.0"
+__version__ = "0.13.0"
 
 __all__ = [
     "Config",

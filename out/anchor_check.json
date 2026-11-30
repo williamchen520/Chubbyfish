@@ -1,0 +1,23 @@
+{
+  "files": [
+    "out\\memory_audit.jsonl"
+  ],
+  "sessions": {
+    "r20261130_142549_a55d": {
+      "turns": 4,
+      "scenario_mix": {
+        "task_request": 4
+      },
+      "posture_entropy_mean": 1.9077,
+      "posture_max_window_tvd": 0.0,
+      "posture_mean_window_tvd": 0.0,
+      "trait_drift_max": 0.0,
+      "mode_transitions": 0,
+      "memory_recall_rate": 0.25,
+      "alerts": 0,
+      "weights_versions": [
+        "ab-1.5-v1"
+      ]
+    }
+  }
+}
