@@ -25,6 +25,7 @@ from chubbyfish.engine import PersonalityEngine
 from chubbyfish.explain import ExplainUnavailable, explain_table
 from chubbyfish.memory import PersonalityMemory, memory_importance
 from chubbyfish.memory.sync import append as append_memory_event
+from chubbyfish import self_model as self_model_module
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, EventEnvelope, StepInput
@@ -162,6 +163,7 @@ class ChubbyService:
         self.store = SessionStore(db_path)
         self.audit_path = Path(audit_path) if audit_path else self.contracts.parent / "out" / "audit.jsonl"
         self.memory_sync_path = self.audit_path.parent / "memory_sync.jsonl"
+        self.self_model_audit_path = self.audit_path.parent / "self_model_audit.jsonl"
         self.memory = PersonalityMemory(
             memory_path or self.contracts.parent / "out" / "personality_memory.jsonl",
             max_total_rows=memory_max_rows,
@@ -299,6 +301,10 @@ class ChubbyService:
             )
         personality = existing["personality"] if existing else (requested or DEFAULT_PERSONALITY)
         cfg = self.config(personality)
+        self_record = self.store.get_self_model(personality)
+        self_model = self_model_module.normalize(
+            self_record, personality, cfg.display_name
+        )
         local_hour = _local_hour(payload.get("local_hour"))
         elapsed_seconds = _elapsed_since(existing, payload)
         if elapsed_seconds is not None:
@@ -386,6 +392,7 @@ class ChubbyService:
                         dt_turns=step_dt,
                         objective_elapsed_seconds=objective_elapsed,
                         local_hour=local_hour,
+                        self_model=self_model,
                         scenario_meta={"matched": "explicit", "confidence": 1.0},
                         feedback=feedback or None,
                     ))
@@ -399,6 +406,7 @@ class ChubbyService:
                         dt_turns=step_dt,
                         objective_elapsed_seconds=objective_elapsed,
                         local_hour=local_hour,
+                        self_model=self_model,
                         feedback=feedback or None,
                     )
                 state = engine.export_state()
@@ -521,6 +529,55 @@ class ChubbyService:
             "relationship": relationship,
             "mode": mode,
             "elapsed_seconds": elapsed_seconds,
+        }
+
+    # -- self model ------------------------------------------------------
+    def self_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        cfg = self.config(personality)
+        model = self_model_module.normalize(
+            self.store.get_self_model(personality), personality, cfg.display_name
+        )
+        return {
+            "personality": personality,
+            "self_model": model,
+            "summary": self_model_module.summary(model),
+        }
+
+    def self_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        cfg = self.config(personality)
+        patch = payload.get("patch")
+        if not isinstance(patch, dict) or not patch:
+            raise ServiceError("self update requires a non-empty 'patch' object")
+        source = str(payload.get("source") or "user")[:80]
+        confidence = _clamp_number(payload.get("confidence", 0.8), 0.0, 1.0, 0.8)
+        current = self_model_module.normalize(
+            self.store.get_self_model(personality), personality, cfg.display_name
+        )
+        model = self_model_module.apply_patch(
+            current, patch, source=source, confidence=confidence
+        )
+        self.store.upsert_self_model(personality, model)
+        record = {
+            "timestamp": datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds"),
+            "personality": personality,
+            "source": source,
+            "confidence": confidence,
+            "patch": patch,
+            "digest": self_model_module.digest(model),
+        }
+        try:
+            self.self_model_audit_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.self_model_audit_path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+        return {
+            "ok": True,
+            "personality": personality,
+            "self_model": model,
+            "summary": self_model_module.summary(model),
         }
 
     # -- memory broker ---------------------------------------------------

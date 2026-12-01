@@ -17,6 +17,7 @@ from . import particles
 from . import salience
 from . import temperature
 from . import uncertainty
+from . import self_model as self_model_module
 from . import visual
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
@@ -496,6 +497,7 @@ class PersonalityEngine:
             "jump_tvd": round(jump, 6),
             "style": style,
             "affect_label": self.affect_model.describe(self.affect_state),
+            "self_model_digest": self_model_module.digest(inp.self_model),
             "subjective_time": subjective_time,
             "adaptive": self.adaptive.describe() if self.adaptive is not None else None,
             "appraisal": appraisal.as_dict(),
@@ -567,6 +569,7 @@ class PersonalityEngine:
             memories=recalled,
             appraisal=appraisal.as_dict(),
             subjective_time=subjective_time,
+            self_model=dict(inp.self_model) if inp.self_model else None,
             goals=self.goals,
             uncertainty=uncertainty_info,
             soft_mix=soft_mix,
@@ -627,6 +630,7 @@ class PersonalityEngine:
         elapsed_seconds: Optional[float] = None,
         objective_elapsed_seconds: Optional[float] = None,
         local_hour: Optional[float] = None,
+        self_model: Optional[Dict[str, Any]] = None,
     ) -> StepOutput:
         """Route free text to a scenario with the configured rules, then step."""
         if self._router is None:
@@ -645,6 +649,7 @@ class PersonalityEngine:
                 elapsed_seconds=elapsed_seconds,
                 objective_elapsed_seconds=objective_elapsed_seconds,
                 local_hour=local_hour,
+                self_model=self_model,
                 scenario_meta=route.as_dict(),
                 feedback=feedback,
             )

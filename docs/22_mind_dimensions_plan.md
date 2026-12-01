@@ -107,6 +107,33 @@ D04 决定她是不是“活在一个身体里”
 
 ---
 
+## 3.1 当前进度
+
+```text
+M1  Self-model    已完成第一版
+M2–M9             待做
+```
+
+M1 已落地：
+
+```text
+SelfModel 数据模型
+SessionStore self_models 表
+GET  /v1/self
+POST /v1/self
+source / confidence / timestamp
+self_model_audit.jsonl
+decision prompt 注入
+```
+
+M1 暂不含：
+
+```text
+自动从对话抽取自我事实
+自我叙事生成模型
+价值观冲突推理
+```
+
 ## 4. 建议执行顺序
 
 ```text

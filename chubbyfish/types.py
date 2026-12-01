@@ -106,6 +106,7 @@ class StepInput:
     # Used only for the subjective-time expression, never for dynamics.
     objective_elapsed_seconds: Optional[float] = None
     local_hour: Optional[float] = None
+    self_model: Optional[Dict[str, Any]] = None
     scenario_meta: Optional[Dict[str, Any]] = None
     feedback: Optional[Dict[str, float]] = None
 
@@ -144,6 +145,7 @@ class StepOutput:
     temperature: float = 1.0
     temperature_suggested: Optional[float] = None
     subjective_time: Optional[Dict[str, Any]] = None
+    self_model: Optional[Dict[str, Any]] = None
 
     def as_dict(self) -> Dict[str, Any]:
         return {
@@ -163,6 +165,7 @@ class StepOutput:
             "temperature": self.temperature,
             "temperature_suggested": self.temperature_suggested,
             "subjective_time": dict(self.subjective_time) if self.subjective_time else None,
+            "self_model": dict(self.self_model) if self.self_model else None,
             "audit_id": self.audit_id,
             "timestamp": self.timestamp,
             "turn": self.turn,

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Dict, Iterable
 
+from . import self_model as self_model_module
 from .config import Config
 from .types import StepOutput
 
@@ -83,6 +84,9 @@ def subjective_line(value: Dict | None) -> str | None:
 def render_anchor(out: StepOutput, cfg: Config) -> str:
     traits = " ".join(f"{TRAIT_LABELS.get(k, k)}{v:.2f}" for k, v in out.traits.items())
     lines = [f"【人格锚】{cfg.personality_label}（{cfg.personality_id}）· {traits}"]
+    self_summary = self_model_module.summary(out.self_model)
+    if self_summary:
+        lines.append("【自我】\n" + self_summary)
     lines.extend(_profile_lines(cfg))
     if out.mode:
         lines.append(f"【当前模式】{out.mode}")
@@ -144,6 +148,9 @@ def render_chat_anchor(
     posture = definition.get("chat_directive") or "按这个姿态自然说话。"
     traits = " ".join(f"{TRAIT_LABELS.get(k, k)}{v:.2f}" for k, v in out.traits.items())
     lines = [f"【你是谁】{cfg.display_name}", f"【性格】{traits}"]
+    self_summary = self_model_module.summary(out.self_model)
+    if self_summary:
+        lines.append("【自我】\n" + self_summary)
     lines.extend(_profile_lines(cfg))
     if out.states:
         states = " ".join(f"{STATE_LABELS.get(k, k)}{v:.2f}" for k, v in out.states.items())

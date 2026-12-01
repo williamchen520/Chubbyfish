@@ -6,6 +6,8 @@ Endpoints (all JSON, bind 127.0.0.1 by default):
 
     GET  /v1/health
     GET  /v1/personalities
+    GET  /v1/self?personality=<id>
+    POST /v1/self        {"personality"?, "patch": {...}, "source"?, "confidence"?}
     POST /v1/decide      {"session_id"?, "personality"?, "text"|"scenario",
                           "events"?, "tool_available"?, "tool_result"?}
     POST /v1/explain     same inputs as /decide; exact decomposition (table only)
@@ -109,6 +111,10 @@ class Handler(BaseHTTPRequestHandler):
                     "sessions": self.service.store.count(),
                     "schema_version": self.service.store.schema_version(),
                 })
+            elif parsed.path == "/v1/self":
+                query = parse_qs(parsed.query)
+                personality = (query.get("personality") or [DEFAULT_PERSONALITY])[0]
+                self._send(200, self.service.self_get({"personality": personality}))
             elif parsed.path == "/v1/personalities":
                 self._send(200, {"personalities": self.service.personalities()})
             elif parsed.path == "/v1/weights":
@@ -134,7 +140,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             payload = self._read_json()
-            if self.path == "/v1/decide":
+            if self.path == "/v1/self":
+                self._send(200, self.service.self_update(payload))
+            elif self.path == "/v1/decide":
                 self._send(200, self.service.decide(payload))
             elif self.path == "/v1/explain":
                 self._send(200, self.service.explain(payload))
