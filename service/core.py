@@ -483,6 +483,10 @@ class ChubbyService:
                 if out.action_cost:
                     body = body_state_module.apply_action_cost(body, out.action_cost)
                     self.store.upsert_body_state(body)
+                user_model = user_model_module.apply_emotional_stance(
+                    user_model, out.emotion_episodes
+                )
+                self.store.upsert_user_model(user_model)
                 regulation_cost = (out.emotion_regulation or {}).get("cost") or {}
                 if any(float(regulation_cost.get(k, 0.0)) for k in ("tension", "fatigue")):
                     body = body_state_module.apply_regulation_cost(body, regulation_cost)
@@ -511,6 +515,7 @@ class ChubbyService:
             "elapsed_seconds": elapsed_seconds,
             "local_hour": local_hour,
             "body_state": body,
+            "user_stance": user_model.get("emotional_stance"),
         })
         result["behavior_label"] = cfg.raw["behaviors"]["definitions"][out.behavior].get("label", out.behavior)
         result["directive"] = render_directive(

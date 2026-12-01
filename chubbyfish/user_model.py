@@ -35,6 +35,12 @@ def empty(personality: str, user_id: str = "default", display_name: str = "") ->
         "boundaries": [],
         "beliefs": [],
         "user_beliefs": [],
+        "emotional_stance": {
+            "tone": "neutral",
+            "valence": 0.0,
+            "unresolved": [],
+            "updated_at": now,
+        },
         "updated_at": now,
     }
 
@@ -83,6 +89,14 @@ def normalize(raw: Optional[Dict[str, Any]], personality: str, user_id: str) -> 
             if normalized:
                 rows.append(normalized)
         base[section] = rows
+    stance = raw.get("emotional_stance")
+    if isinstance(stance, dict):
+        base["emotional_stance"] = {
+            "tone": str(stance.get("tone") or "neutral")[:20],
+            "valence": round(max(-1.0, min(1.0, float(stance.get("valence", 0.0)))), 4),
+            "unresolved": list(stance.get("unresolved") or [])[-8:],
+            "updated_at": stance.get("updated_at") or base["updated_at"],
+        }
     base["updated_at"] = raw.get("updated_at") or base["updated_at"]
     return base
 
@@ -112,6 +126,67 @@ def apply_patch(model: Dict[str, Any], patch: Dict[str, Any], *, source: str = "
             rows.append(item)
             index[key] = item
     updated["updated_at"] = now
+    return updated
+
+
+STANCE_WEIGHTS = {
+    "anger": -0.9,
+    "sadness": -0.8,
+    "anxiety": -0.7,
+    "loneliness": -0.6,
+    "fatigue": -0.3,
+    "joy": 0.9,
+    "tenderness": 0.8,
+}
+
+
+def apply_emotional_stance(
+    model: Dict[str, Any],
+    episodes: Optional[List[Dict[str, Any]]],
+) -> Dict[str, Any]:
+    """Summarize persistent emotions into the user model.
+
+    The full episode ledger stays in emotion_objects; this is only the
+    relationship-facing digest: current tone plus unresolved knots.
+    """
+    updated = normalize(model, str(model.get("personality", "")), str(model.get("user_id", "default")))
+    total = 0.0
+    count = 0.0
+    unresolved = []
+    for row in episodes or []:
+        if not isinstance(row, dict):
+            continue
+        name = str(row.get("name", ""))
+        weight = STANCE_WEIGHTS.get(name)
+        if weight is None:
+            continue
+        felt = float(row.get("felt_intensity", 0.0))
+        total += weight * felt
+        count += felt
+        if weight < 0 and felt >= 0.15:
+            unresolved.append({
+                "name": name,
+                "label": row.get("label", name),
+                "object": row.get("object"),
+                "cause": row.get("cause"),
+                "felt": round(felt, 4),
+            })
+    valence = max(-1.0, min(1.0, total / max(0.1, count))) if count else 0.0
+    if unresolved and valence < -0.15:
+        tone = "guarded"
+    elif valence > 0.15:
+        tone = "warm"
+    elif unresolved:
+        tone = "mixed"
+    else:
+        tone = "neutral"
+    updated["emotional_stance"] = {
+        "tone": tone,
+        "valence": round(valence, 4),
+        "unresolved": unresolved[:5],
+        "updated_at": _now(),
+    }
+    updated["updated_at"] = _now()
     return updated
 
 
@@ -149,6 +224,15 @@ def summary(model: Optional[Dict[str, Any]], limit: int = 4) -> str:
             lines.append(f"{label}：" + "；".join(stated))
         if inferred:
             lines.append(f"推测·{label}：" + "；".join(inferred))
+    stance = model.get("emotional_stance") or {}
+    if stance and stance.get("tone") not in (None, "neutral"):
+        lines.append(f"当前态度：{stance.get('tone')}（{float(stance.get('valence', 0.0)):+.2f}）")
+    unresolved = stance.get("unresolved") or []
+    if unresolved:
+        lines.append("心结：" + "；".join(
+            f"{row.get('object') or '你'} / {row.get('label', row.get('name'))} {float(row.get('felt', 0.0)):.2f}"
+            for row in unresolved[:3]
+        ))
     return "\n".join(lines)
 
 

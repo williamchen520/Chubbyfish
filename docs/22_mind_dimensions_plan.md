@@ -560,3 +560,10 @@ persistent negative episode
   → bounded rumination pulse
   → affect + prompt
 ```
+
+
+## 18. 情绪对象 → user model（已完成）
+
+```text
+emotional_stance = {tone, valence, unresolved}
+```

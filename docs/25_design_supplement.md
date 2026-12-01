@@ -567,3 +567,16 @@ GET /v1/emotions?personality=&user_id=
 ```
 
 配置：`emotion.rumination = {enabled, threshold, gain, max_bias}`。
+
+
+## 14. 情绪对象绑定 user model（已完成）
+
+```text
+emotion_objects
+  → user_model.emotional_stance
+    tone: warm / guarded / mixed / neutral
+    valence
+    unresolved: 心结列表
+```
+
+每次决策后写回 user_models；`GET /v1/user` 可见。

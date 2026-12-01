@@ -50,6 +50,18 @@ class UserModelTest(unittest.TestCase):
         self.assertIn("写论文", self.service.user_get({"personality": "mao", "user_id": "u1"})["summary"])
         self.assertNotIn("写论文", self.service.user_get({"personality": "mao", "user_id": "u2"})["summary"])
 
+    def test_emotional_stance_is_stored_on_user_model(self):
+        self.service.decide({
+            "personality": "mao", "user_id": "u-stance",
+            "text": "你根本没用",
+            "events": [{"type": "user_hostility", "intensity": 1.0}],
+        })
+        data = self.service.user_get({"personality": "mao", "user_id": "u-stance"})
+        stance = data["user_model"]["emotional_stance"]
+        self.assertEqual(stance["tone"], "guarded")
+        self.assertTrue(stance["unresolved"])
+        self.assertIn("u-stance", data["summary"])
+
     def test_user_model_reaches_prompt_and_result(self):
         self.service.user_update({
             "personality": "mao", "user_id": "u-prompt",
