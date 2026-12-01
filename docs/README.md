@@ -13,8 +13,8 @@
 ## 代码地图
 
 ```
-chubbyfish/          核心：traits / affect / adaptive / engine / memory / prompting
-service/             HTTP sidecar：app / store / 审计与会话
+chubbyfish/          核心：traits / affect / emotion / adaptive / engine / memory / prompting
+service/             HTTP sidecar：app / store（schema 8）/ 审计与会话
 contracts/           行为池、场景、人格、配置 schema（唯一事实源）
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
@@ -40,7 +40,8 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [别人的算法与借鉴](related_work.md)：CharacterGLM / RoleLLM / InCharacter / CharacterEval / DPC / Personality Sliders / Generative Agents 的代码级拆解，以及借/不借清单。
 - [选择理论的算法位置](choice_theory.md)：Thurstone / Bradley–Terry / Luce / McFadden / 前景理论 / DFT / 贝叶斯采样的核对与映射，说明我们的 softmax 是 conditional logit，以及哪些只能借概念。
 - [情绪闭环收束](26_emotion_arc_closure.md)：回忆削弱、修复关闭、关系软上限。
-- [M1–M9 之后的设计补充](25_design_supplement.md)：情绪回响（未实现）、核心环所有权、M10 分片和待决项。
+- [核心环与概念索引](24_core_loop.md)：每个模块挂在 `step()` 的哪一点、状态所有权与五条不变量。
+- [M1–M9 之后的设计补充](25_design_supplement.md)：情绪回响与情绪弧、核心环所有权、M10 分片和待决项。
 - [心智维度讨论与计划](22_mind_dimensions_plan.md)：当前心智引擎 vs 人类维度、四个关键缺口、M1–M9 建设顺序、验收标准和不做清单。
 - [时间设计：事件线与时间线](21_temporal_design.md)：为什么 `dt_turns` 不能同时表示事件、真实时间和调度心跳；两条线如何并行、如何互动，以及状态推进、持久化、测试和迁移方案。
 - [记忆激活：忘却不是删除](memory_activation.md)：ACT-R 激活、访问强化、三级激活、概率召回，以及它和人格回路的解耦契约。

@@ -5,6 +5,8 @@
 > 一个**可插拔、可审计**的人格策略组件：人格不是提示词里的形容词，而是「场景 → 行为姿态」的条件概率分布；情绪是叠加在基线上的快变量，只改风格系数，不改人格。
 >
 > 它**不替代**大模型的人格，也不做完整人类的仿真：只提供**性格锚定**（五维基线 + 关系状态 + 当前模式）与**人格相关记忆**（边界/承诺/冲突/偏好）；语言、知识与推理仍由 LLM 负责。详见 [`docs/2_设计.md`](<docs/2_设计.md>)。
+>
+> 当前版本已把“姿态锚”扩展为一个小型心智引擎：M1–M9 的自我/意图/他人/身体/情绪/注意/成长/价值/未来，以及 M10 的情绪回响与跨会话情绪弧。情绪会进入行为采样，但**不写 trait**；每条影响都有上限、可审计。架构见 [`docs/24_core_loop.md`](<docs/24_core_loop.md>)，情绪闭环见 [`docs/26_emotion_arc_closure.md`](<docs/26_emotion_arc_closure.md>)。
 
 本仓库是提交给 DSH / DSH Nest 的**调研 + 可运行原型**。它同时包含：
 
@@ -76,27 +78,80 @@ CI 在 `.github/workflows/ci.yml`，与本地脚本同一组检查，不安装�
 
 ![Chubbyfish 架构](docs/assets/architecture.png)
 
-> 包含 salience 概率入库、ACT-R 激活召回、多跳扩散与睡眠巩固。
+> 当前架构包含：宿主状态（self / user / intentions / body / development / future / emotion objects）→ 记忆召回与情绪回响 → affect 驱动（event / body / future / episode / echo / rumination / morality）→ 决策 → 情绪 episode 弧 → 修复/关系软上限 → 写回。
 
 ### 路由与决策流
 
 ![路由与决策流](docs/assets/routing.png)
 
+### 一次决策的真实顺序
+
+```text
+输入 text / scenario / events / feedback
+  → ScenarioRouter
+  → 装载宿主状态（self / user / intentions / body / development / future / emotion objects）
+  → recall（ACT-R + mood bias）+ echo / knot relief
+  → ambient affect（body / future / episode carryover / rumination）
+  → apply_events + affect（bounds / max_abs_delta）
+  → appraisal + goals + adaptive（relationship_tie）
+  → emotion episode merge / repair / reconsolidation
+  → utility → EBA mask → softmax → sample
+  → behavior / sequence / visual / style
+  → morality → affect；action/regulation cost → body
+  → user_model.emotional_stance / session state / audit
+  → chat_directive / visual intent
+```
+
+关键边界：
+
+```text
+recall 发生在事件前
+echo 与 episode/body/future 一起进入 affect
+morality 在采样后才计算（影响本轮 visual/style 与下一轮）
+repair 在采样前关闭 unresolved
+```
+
+### 状态与 schema 8
+
+| 表 / 状态 | 作用 |
+|---|---|
+| `sessions` | 会话状态、traits、affect、adaptive |
+| `self_models` | 身份、价值、边界、承诺、recent_story |
+| `intentions` | 前瞻记忆、到期通知 |
+| `user_models` | facts / preferences / boundaries / beliefs / emotional_stance |
+| `body_states` | energy / sleep_debt / tension / pain / asleep |
+| `development` | skills / life_events |
+| `anticipations` | future episodes / hope / fear |
+| `emotion_objects` | 跨 session 情绪对象（按 user_id，48h 半衰） |
+| `session.state["emotion_episodes"]` | 跨轮离散情绪 |
+| `personality_memory.jsonl` | affect_tag / emotion_knot / ACT-R 访问 |
+| `audit.jsonl` | 全链路审计 |
+
+情绪弧：
+
+```text
+episode → session → emotion_objects → emotion_knot memory
+  → user_model.unresolved
+  → recall relief ×0.92
+  → repair ×0.8 / close 0.15
+  → relationship soft caps
+```
+
 ### 代码量（tracked）
 
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
-| 核心运行时（`chubbyfish/` + `service/`） | 47 | 6,524 |
+| 核心运行时（`chubbyfish/` + `service/`） | 58 | 10,139 |
 | 桌宠/LLM 接入（`integrations/`） | 15 | 1,107 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
-| 测试（`tests/`） | 35 | 3,130 |
+| 测试（`tests/`） | 48 | 4,381 |
 | 研究脚本（`research/`） | 29 | 3,748 |
-| 工具脚本（`scripts/`） | 11 | 1,379 |
-| 合约（`contracts/`） | 9 | 3,065 |
-| 文档（`docs/`） | 34 | 4,471 |
-| **合计** | **190** | **约 2.39 万行** |
+| 工具脚本（`scripts/`） | 11 | 1,496 |
+| 合约（`contracts/`） | 9 | 3,400 |
+| 文档（`docs/`） | 14 | 7,348 |
+| **合计** | **283** | **约 3.99 万行** |
 
-仓库 tracked 文件 253 个（含图片、数据摘要等）。测试：299 个 Python + 8 个 Node。
+仓库 tracked 文件 283 个（含图片、数据摘要等）。测试：299 个 Python + 8 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -121,8 +176,18 @@ chubbyfish/              组件实现
   explain.py               路线 A 的精确贡献分解
   audit.py                 JSONL 全链路审计
   prompting.py             只允许 LLM「翻译」的实现层契约（含人格锚）
-  memory.py                人格相关记忆（边界/承诺/冲突/偏好）
-service/                    HTTP sidecar：/decide /explain /personalities /audit
+  self_model.py             身份 / 价值 / 边界 / 承诺 / recent_story
+  intention.py              前瞻记忆与到期通知
+  user_model.py             ToM / stated vs inferred / emotional_stance
+  body_state.py             内感受、行动成本、调节成本
+  development.py            技能与人生事件
+  future.py                 期待 / 担忧 / 倒计时
+  attention.py              注意力瓶颈与 inner_thought
+  emotion.py                episode / regulation / repair / relationship_tie
+  morality.py               价值一致性与 pride/guilt/shame
+  echo.py                   记忆情绪回响与非对称衰减
+  memory/                   ACT-R / admission / echo / consolidation
+service/                    HTTP sidecar：/decide + 状态接口 + schema 8
 integrations/               LLM 适配器 + 端到端对话 demo
 dsh-plugin/                 DSH Host 插件（工具模式适配器）
 research/stat_model/        人格状态空间模型的仿真与参数恢复
@@ -183,6 +248,26 @@ POST /v1/decide
 - `POST /v1/explain` 返回每个分支 `base + trait:* + affect:*` 的精确加和（table 后端）。
 - `GET /v1/audit?run_id=<session_id>` 回放该会话每一步。
 - 默认只绑 `127.0.0.1`；对外部署请自行加鉴权与限流。
+
+### 状态与记忆接口
+
+| 方法 | 路径 | 用途 |
+|---|---|---|
+| GET | `/v1/health` | 版本 / 会话数 / schema |
+| GET | `/v1/personalities` | 人格列表 |
+| GET/POST | `/v1/self` | 自我模型 |
+| GET/POST | `/v1/intentions` | 意图 / 前瞻记忆 |
+| GET/POST | `/v1/user` | 用户模型 / emotional_stance |
+| GET/POST | `/v1/body` | 身体状态 |
+| GET/POST | `/v1/development` | 技能 / 经历 |
+| GET/POST | `/v1/future` | 期待 / 担忧 |
+| GET | `/v1/emotions` | 跨 session 情绪对象 |
+| POST | `/v1/memory/recall` | 手动召回 |
+| POST | `/v1/memory/admit` | 手动准入 |
+| GET | `/v1/audit` | 审计回放 |
+| POST | `/v1/decide` | 主决策 |
+| POST | `/v1/explain` | 查表后端的精确贡献 |
+
 
 ## 接真实 LLM
 

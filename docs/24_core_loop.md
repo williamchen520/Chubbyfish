@@ -1,5 +1,7 @@
 # Chubbyfish 核心环与概念索引
 
+> **2026-12-01 收束更新**：M10 与情绪弧已落地；本文 §2/§4/§7 是 M9 时代的历史快照，其中“只影响表达、action_cost 只读出、echo 未做”等描述已过时。当前实现以 [`README.md`](../README.md)、[`25_design_supplement.md`](25_design_supplement.md)、[`26_emotion_arc_closure.md`](26_emotion_arc_closure.md) 为准。
+
 状态：维护中（每新增一个模块，必须在 §2 登记一行）  
 日期：2026-12-01  
 读者：一周后的我们自己；任何第一次打开这个仓库的人  
