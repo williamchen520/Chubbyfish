@@ -141,6 +141,38 @@ class EmotionEpisodeTest(unittest.TestCase):
         self.assertLessEqual(tick["relationship"]["trust"], 0.90)
         self.assertLessEqual(tick["relationship"]["safety"], 0.90)
 
+    def test_emotion_arc_end_to_end(self):
+        first = self.service.decide({
+            "personality": "mao", "user_id": "arc-user",
+            "text": "你根本没用",
+            "context_summary": "你说我根本没用",
+            "events": [{"type": "user_hostility", "intensity": 1.0}],
+        })
+        anger = [row for row in first["emotion_episodes"] if row["name"] == "anger"][0]
+        self.assertTrue(anger["memory_id"])
+        stance = self.service.user_get({
+            "personality": "mao", "user_id": "arc-user",
+        })["user_model"]["emotional_stance"]
+        self.assertTrue(stance["unresolved"])
+
+        recalled = self.service.decide({
+            "session_id": first["session_id"], "personality": "mao",
+            "user_id": "arc-user",
+            "text": "你说我根本没用",
+            "context_summary": "你说我根本没用",
+        })
+        self.assertTrue(recalled["emotion_relief"])
+
+        repaired = self.service.decide({
+            "session_id": first["session_id"], "personality": "mao",
+            "user_id": "arc-user", "text": "对不起，我错了",
+        })
+        self.assertTrue(repaired["repair"]["closed"])
+        repaired_stance = self.service.user_get({
+            "personality": "mao", "user_id": "arc-user",
+        })["user_model"]["emotional_stance"]
+        self.assertFalse(repaired_stance["unresolved"])
+
     def test_repair_closes_unresolved_knot(self):
         first = self.service.decide({
             "personality": "mao", "user_id": "repair-user",
