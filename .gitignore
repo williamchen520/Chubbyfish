@@ -35,3 +35,6 @@ out/annotation_*.csv
 out/pet_annotation_batch.csv
 out/key-rotation-backups/
 out/consolidation_sweep.log
+
+# regenerable MLP training report
+out/mlp_metrics.json
