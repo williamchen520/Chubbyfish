@@ -115,5 +115,11 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(memory.size("s1"), 2)
 
 
+    def test_synthetic_prompt_is_not_stored_or_recalled(self):
+        prompt = "【你脑子里的记忆】【刚才和主人聊过】主人：你：测试"
+        self.assertIsNone(self.memory.add("s1", 1, prompt, "probe"))
+        self.assertEqual(self.memory.size("s1"), 0)
+        self.assertEqual(self.memory.recall("s1", prompt), [])
+
 if __name__ == "__main__":
     unittest.main()

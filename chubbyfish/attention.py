@@ -15,9 +15,19 @@ def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return max(low, min(high, float(value)))
 
 
+SYNTHETIC_MARKERS = ("【你脑子里的记忆】", "【刚才和主人聊过】")
+
+
+def is_synthetic_prompt(text: Any) -> bool:
+    value = " ".join(str(text or "").split()).strip()
+    if not value:
+        return True
+    return value.startswith("【") or any(marker in value for marker in SYNTHETIC_MARKERS)
+
+
 def _candidate(kind: str, text: str, salience: float, source: str = "") -> Optional[Dict[str, Any]]:
     text = " ".join(str(text or "").split()).strip()
-    if not text:
+    if not text or is_synthetic_prompt(text):
         return None
     return {
         "kind": kind,
@@ -104,6 +114,8 @@ def select(
     for row in prior or []:
         if not isinstance(row, dict) or not row.get("text"):
             continue
+        if is_synthetic_prompt(row.get("text")):
+            continue
         item = dict(row)
         item["salience"] = round(_clamp(float(item.get("salience", 0.0)) * prior_decay), 4)
         key = f"{item.get('kind')}:{item.get('text')}"
@@ -111,6 +123,8 @@ def select(
             merged[key] = item
     for row in incoming or []:
         if not isinstance(row, dict) or not row.get("text"):
+            continue
+        if is_synthetic_prompt(row.get("text")):
             continue
         key = f"{row.get('kind')}:{row.get('text')}"
         old = merged.get(key)

@@ -5,6 +5,17 @@ from __future__ import annotations
 from typing import List
 
 
+SYNTHETIC_MARKERS = ("【你脑子里的记忆】", "【刚才和主人聊过】")
+
+
+def is_synthetic_prompt(text: str) -> bool:
+    """Rendered prompt blocks must never become memory or attention content."""
+    value = " ".join(str(text or "").split()).strip()
+    if not value:
+        return True
+    return value.startswith("【") or any(marker in value for marker in SYNTHETIC_MARKERS)
+
+
 def _tokens(text: str) -> List[str]:
     text = (text or "").strip()
     if len(text) < 2:

@@ -21,6 +21,16 @@ class AttentionTest(unittest.TestCase):
         self.assertNotIn("旧焦点", [row["text"] for row in focus])
         self.assertEqual(focus[0]["text"], "任务0")
 
+    def test_synthetic_prompt_is_not_a_candidate(self):
+        prompt = "【你脑子里的记忆】【刚才和主人聊过】主人：你：测试"
+        recalled = [{"text": prompt, "activation": 0.9, "importance": 8.0}]
+        self.assertEqual(attention.candidates(recalled=recalled), [])
+        focus = attention.select(
+            prior=[{"kind": "memory", "text": prompt, "salience": 0.9}],
+            incoming=[{"kind": "memory", "text": prompt, "salience": 0.9}],
+        )
+        self.assertEqual(focus, [])
+
     def test_engine_focus_and_inner_thought_reach_prompt(self):
         engine = PersonalityEngine(CFG, seed=12, audit=False)
         try:

@@ -15,7 +15,7 @@ from typing import Dict, List, Optional
 from ..crypto import decrypt_text, encrypt_text
 from ..redact import redact_text
 from . import activated, consolidation
-from .tokens import RECALL_WEIGHTS, RECENCY_DECAY, _tokens, memory_importance
+from .tokens import RECALL_WEIGHTS, RECENCY_DECAY, _tokens, is_synthetic_prompt, memory_importance
 
 
 def _decode_row(row: Dict) -> Dict:
@@ -115,7 +115,7 @@ class PersonalityMemory:
             memory_id: Optional[str] = None,
             affect_tag: Optional[Dict[str, float]] = None,
             kind: Optional[str] = None) -> Optional[Dict]:
-        if not text:
+        if not text or is_synthetic_prompt(text):
             return None
         text = redact_text(text)
         now = time.time()
@@ -227,7 +227,7 @@ class PersonalityMemory:
         best = None
         best_score = 0.0
         for row in rows:
-            if not _active(row):
+            if not _active(row) or is_synthetic_prompt(row.get("text", "")):
                 continue
             t = set(_tokens(row.get("text", "")))
             union = len(q | t) or 1

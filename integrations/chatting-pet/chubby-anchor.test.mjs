@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createChubbyAnchor, textFeedback } from "./chubby-anchor.mjs";
+import { createChubbyAnchor, textFeedback, userUtterance } from "./chubby-anchor.mjs";
 
 test("sentiment: praise is positive, insult is negative, 不喜欢 is negative", () => {
   assert.ok(textFeedback("你真聪明，好棒") > 0);
@@ -13,6 +13,13 @@ test("sentiment: ordinary chat, long prompts and synthetic blocks are neutral", 
   assert.equal(textFeedback("【你脑子里的记忆】你真聪明"), 0);
   assert.equal(textFeedback("很长" + "啊".repeat(200)), 0);
   assert.equal(textFeedback(""), 0);
+});
+
+test("anchor extracts the last user utterance from a rendered prompt", () => {
+  const prompt = "【你脑子里的记忆】【刚才和主人聊过】主人：【你脑子里的记忆】【刚才和主人聊过】主人：你：是数据喂得不够，还是逻辑绕晕了…";
+  assert.equal(userUtterance(prompt), "是数据喂得不够，还是逻辑绕晕了…");
+  assert.equal(userUtterance("你好呀"), "你好呀");
+  assert.equal(userUtterance("【只有提示词】"), "");
 });
 
 test("anchor sends session, personality and feedback, then returns the directive", async () => {

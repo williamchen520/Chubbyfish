@@ -33,12 +33,37 @@ export const NEGATIVE_WORDS = [
   "垃圾", "难听",
 ];
 
+const PROMPT_BLOCK = /【[^】]*】/gu;
+const PROMPT_LABEL = /(?:主人|用户|你|Human|User)\s*[：:]/u;
+
+/**
+ * The host sometimes passes a fully rendered prompt instead of the user's
+ * latest utterance.  Strip synthetic 【...】 blocks and keep the final
+ * speaker segment; never send the whole prompt back to Chubbyfish.
+ */
+export function userUtterance(text) {
+  let value = String(text || "").replace(/\r\n?/gu, "\n").trim();
+  if (!value) return "";
+  if (value.startsWith("【")) {
+    value = value.replace(PROMPT_BLOCK, " ").replace(/[ \t]+/gu, " ").trim();
+    const parts = value.split(PROMPT_LABEL).map((part) => part.trim()).filter(Boolean);
+    value = parts.length ? parts[parts.length - 1] : "";
+  }
+  value = value.replace(/^[\s：:]+/u, "").replace(/\s+/gu, " ").trim();
+  if (!value || value.startsWith("【")) return "";
+  return value.slice(0, 500);
+}
+
 /**
  * Weak text sentiment for the relational state machine.
  * Long prompts and synthetic memory blocks are not user utterances: return 0.
  */
 export function textFeedback(text) {
-  if (!text || text.length > 160 || text.trimStart().startsWith("【")) return 0;
+  const raw = String(text || "").trim();
+  if (raw.startsWith("【")) return 0;
+  const clean = userUtterance(text);
+  if (!clean || clean.length > 160 || clean.startsWith("【")) return 0;
+  text = clean;
   let positive = 0;
   let negative = 0;
   for (const word of POSITIVE_WORDS) if (text.includes(word)) positive += 1;
@@ -61,17 +86,19 @@ export function createChubbyAnchor({
 } = {}) {
   return async function chubbyAnchor(petId, text) {
     if (typeof fetchImpl !== "function") return "";
+    const cleanText = userUtterance(text);
+    if (!cleanText) return "";
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const payload = {
         session_id: "pet:" + petId,
         personality,
-        text,
-        context_summary: text,
+        text: cleanText,
+        context_summary: cleanText,
         auto_feedback: true,
       };
-      const score = textFeedback(text);
+      const score = textFeedback(cleanText);
       if (score !== 0) payload.feedback = { text: score };
       const headers = { "content-type": "application/json" };
       if (token) headers.authorization = `Bearer ${token}`;

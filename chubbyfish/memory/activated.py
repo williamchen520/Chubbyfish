@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Dict, List, Optional, Sequence
 
 from .. import activation
-from .tokens import _tokens
+from .tokens import _tokens, is_synthetic_prompt
 
 
 def _access_times(row: Dict, now: float) -> List[float]:
@@ -54,6 +54,8 @@ def recall(memory, session_id: str, query: str, current_turn: int,
     candidates = []
     for row in rows:
         if str(row.get("status", "active")) != "active":
+            continue
+        if is_synthetic_prompt(row.get("text", "")):
             continue
         tokens = _tokens(row.get("text", ""))
         t = set(tokens)
