@@ -247,6 +247,46 @@ def rumination(
     }
 
 
+def relieve(
+    episodes: Optional[List[Dict[str, Any]]],
+    recalled: Optional[List[Dict[str, Any]]],
+    cfg: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Recalling an emotion knot makes it a little less sharp.
+
+    This is not closure.  It only reduces the felt/expressed intensity of the
+    exact episode whose narrative memory was recalled.
+    """
+    cfg = dict(cfg or {})
+    if not cfg.get("enabled", True) or not episodes:
+        return {"episodes": list(episodes or []), "relieved": []}
+    rate = max(0.0, min(0.5, float(cfg.get("rate", 0.08))))
+    recalled_ids = {
+        str(row.get("memory_id")) for row in (recalled or [])
+        if row.get("memory_id") and row.get("kind") == "emotion_knot"
+    }
+    if not recalled_ids:
+        return {"episodes": list(episodes or []), "relieved": []}
+    out = []
+    relieved = []
+    for row in episodes or []:
+        item = dict(row)
+        if str(item.get("memory_id") or "") in recalled_ids:
+            before = float(item.get("felt_intensity", 0.0))
+            item["felt_intensity"] = round(_clamp(before * (1.0 - rate)), 6)
+            item["expressed_intensity"] = round(
+                _clamp(float(item.get("expressed_intensity", 0.0)) * (1.0 - rate)), 6
+            )
+            relieved.append({
+                "memory_id": item.get("memory_id"),
+                "name": item.get("name"),
+                "before": round(before, 6),
+                "after": item["felt_intensity"],
+            })
+        out.append(item)
+    return {"episodes": out, "relieved": relieved}
+
+
 def merge(
     prior: Optional[List[Dict[str, Any]]],
     incoming: Optional[List[Dict[str, Any]]],

@@ -413,8 +413,13 @@ class PersonalityEngine:
             body_state=inp.body_state,
         )
         emotion_cfg = cfg.raw.get("emotion", {})
-        emotion_episodes = emotion_module.merge(
+        relief = emotion_module.relieve(
             inp.emotion_episodes or [],
+            recalled,
+            emotion_cfg.get("recall_relief", {}),
+        )
+        emotion_episodes = emotion_module.merge(
+            relief["episodes"],
             emotion_regulation.get("episodes") or [],
             dt=dt,
             half_life_turns=float(emotion_cfg.get("episode_half_life_turns", 6.0)),
@@ -608,6 +613,7 @@ class PersonalityEngine:
             "development_digest": development_module.digest(inp.development),
             "emotion_regulation": emotion_regulation,
             "emotion_episodes": emotion_episodes,
+            "emotion_relief": relief.get("relieved") or [],
             "morality": morality,
             "echo": echo,
             "reconsolidation": reconsolidation,
@@ -707,6 +713,7 @@ class PersonalityEngine:
             inner_thought=inner_thought,
             emotion_regulation=emotion_regulation,
             emotion_episodes=emotion_episodes,
+            emotion_relief=relief.get("relieved") or [],
             morality=morality,
             echo=echo,
             affect_drivers=affect_drivers,

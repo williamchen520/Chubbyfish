@@ -592,3 +592,14 @@ emotion_objects
 ```
 
 这样 `【关于你】` 不只有“生气”，还有具体那句心结。
+
+
+## 16. 心结被回忆时降低强度（已完成）
+
+```text
+emotion_knot memory 被 recall
+  → 对应 episode felt/expressed × (1 - 0.08)
+  → emotion_relief 审计
+```
+
+不是一次原谅，只是回忆本身让尖角变钝。

@@ -1541,6 +1541,20 @@
               "maximum": 0.5
             }
           }
+        },
+        "recall_relief": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5
+            }
+          }
         }
       }
     }

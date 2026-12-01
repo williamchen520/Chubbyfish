@@ -576,3 +576,11 @@ emotion_knot memory
   ↔ emotion episode memory_id
   ↔ user_model.unresolved.text
 ```
+
+
+## 20. 心结回忆降低强度（已完成）
+
+```text
+kind=emotion_knot recall
+  → relief rate 0.08
+```

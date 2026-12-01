@@ -1038,6 +1038,10 @@
       "threshold": 0.15,
       "gain": 0.08,
       "max_bias": 0.06
+    },
+    "recall_relief": {
+      "enabled": true,
+      "rate": 0.08
     }
   }
 }

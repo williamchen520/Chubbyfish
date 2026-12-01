@@ -166,6 +166,7 @@ class StepOutput:
     inner_thought: str = ""
     emotion_regulation: Optional[Dict[str, Any]] = None
     emotion_episodes: List[Dict[str, Any]] = field(default_factory=list)
+    emotion_relief: List[Dict[str, Any]] = field(default_factory=list)
     morality: Optional[Dict[str, Any]] = None
     echo: Optional[Dict[str, Any]] = None
     affect_drivers: List[Dict[str, Any]] = field(default_factory=list)
@@ -203,6 +204,7 @@ class StepOutput:
             "inner_thought": self.inner_thought,
             "emotion_regulation": dict(self.emotion_regulation) if self.emotion_regulation else None,
             "emotion_episodes": list(self.emotion_episodes),
+            "emotion_relief": list(self.emotion_relief),
             "morality": dict(self.morality) if self.morality else None,
             "echo": dict(self.echo) if self.echo else None,
             "affect_drivers": list(self.affect_drivers),

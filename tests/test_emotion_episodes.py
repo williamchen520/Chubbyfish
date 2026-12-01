@@ -106,6 +106,19 @@ class EmotionEpisodeTest(unittest.TestCase):
         decayed = emotion.decay_episodes(rows, half_life_hours=48)
         self.assertTrue(not decayed or decayed[0]["felt_intensity"] < 0.05)
 
+    def test_recalling_knot_relieves_episode(self):
+        episodes = [{
+            "name": "anger", "object": "user", "cause": "hostility",
+            "felt_intensity": 0.5, "expressed_intensity": 0.3,
+            "memory_id": "mem-1",
+        }]
+        recalled = [{"memory_id": "mem-1", "kind": "emotion_knot"}]
+        result = emotion.relieve(episodes, recalled, {"enabled": True, "rate": 0.1})
+        self.assertLess(result["episodes"][0]["felt_intensity"], 0.5)
+        self.assertEqual(len(result["relieved"]), 1)
+        untouched = emotion.relieve(episodes, [{"memory_id": "other", "kind": "emotion_knot"}])
+        self.assertEqual(untouched["episodes"][0]["felt_intensity"], 0.5)
+
     def test_rumination_reactivates_strong_negative_episode(self):
         episodes = [{
             "name": "anger", "label": "生气", "object": "user", "cause": "hostility",
