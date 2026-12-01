@@ -332,6 +332,44 @@ def repair(
     return {"episodes": out, "repaired": repaired, "closed": closed}
 
 
+def relationship_tie(
+    episodes: Optional[List[Dict[str, Any]]],
+    states: Optional[Dict[str, float]],
+    cfg: Optional[Dict[str, Any]] = None,
+) -> Dict[str, float]:
+    """Unresolved knots hold relationship states under a soft ceiling.
+
+    This is not a per-turn punishment.  It only prevents trust/safety/rapport
+    from rising above a knot-dependent cap; normal feedback can still lower
+    them freely, and repair removes the cap.
+    """
+    cfg = dict(cfg or {})
+    out = dict(states or {})
+    if not cfg.get("enabled", True) or not out:
+        return out
+    severity = 0.0
+    for row in episodes or []:
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("name")) not in ("anger", "sadness", "anxiety", "loneliness"):
+            continue
+        felt = float(row.get("felt_intensity", 0.0))
+        if felt >= float(cfg.get("unresolved_threshold", 0.15)):
+            severity += felt
+    if severity <= 0:
+        return out
+    rate = max(0.0, min(1.0, float(cfg.get("rate", 0.25))))
+    caps = cfg.get("caps", {})
+    defaults = {"trust": 0.82, "safety": 0.78, "rapport": 0.65, "patience": 0.65}
+    for name, base in defaults.items():
+        if name not in out:
+            continue
+        cap = float(caps.get(name, base)) - 0.20 * min(1.0, severity)
+        if out[name] > cap:
+            out[name] = round(out[name] - rate * (out[name] - cap), 6)
+    return out
+
+
 def merge(
     prior: Optional[List[Dict[str, Any]]],
     incoming: Optional[List[Dict[str, Any]]],

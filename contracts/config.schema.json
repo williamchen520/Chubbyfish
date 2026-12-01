@@ -1569,6 +1569,33 @@
               "maximum": 0.8
             }
           }
+        },
+        "relationship_tie": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "unresolved_threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "caps": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
         }
       }
     }

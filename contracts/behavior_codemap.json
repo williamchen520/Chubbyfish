@@ -1051,6 +1051,17 @@
     "repair": {
       "enabled": true,
       "rate": 0.8
+    },
+    "relationship_tie": {
+      "enabled": true,
+      "rate": 0.25,
+      "unresolved_threshold": 0.15,
+      "caps": {
+        "trust": 0.82,
+        "safety": 0.78,
+        "rapport": 0.65,
+        "patience": 0.65
+      }
     }
   }
 }

@@ -533,6 +533,11 @@ class ChubbyService:
                     user_model, out.emotion_episodes
                 )
                 self.store.upsert_user_model(user_model)
+                if engine.adaptive is not None:
+                    engine.adaptive.states = emotion_module.relationship_tie(
+                        out.emotion_episodes, engine.adaptive.states,
+                        cfg.raw.get("emotion", {}).get("relationship_tie", {}),
+                    )
                 state = engine.export_state()
                 state["attention"] = list(out.attention)
                 state["emotion_episodes"] = list(out.emotion_episodes)

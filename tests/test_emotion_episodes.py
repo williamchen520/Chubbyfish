@@ -119,6 +119,28 @@ class EmotionEpisodeTest(unittest.TestCase):
         untouched = emotion.relieve(episodes, [{"memory_id": "other", "kind": "emotion_knot"}])
         self.assertEqual(untouched["episodes"][0]["felt_intensity"], 0.5)
 
+    def test_unresolved_knot_caps_relationship_states(self):
+        result = emotion.relationship_tie(
+            [{"name": "anger", "felt_intensity": 0.5, "object": "user"}],
+            {"trust": 0.9, "safety": 0.9, "rapport": 0.9, "patience": 0.9},
+            {"enabled": True, "rate": 0.5},
+        )
+        self.assertLess(result["trust"], 0.9)
+        self.assertLess(result["safety"], 0.9)
+        self.assertLess(result["rapport"], 0.9)
+
+    def test_relationship_tie_is_applied_to_session(self):
+        first = self.service.decide({
+            "personality": "mao", "user_id": "tie-user",
+            "text": "你根本没用",
+            "events": [{"type": "user_hostility", "intensity": 1.0}],
+        })
+        tick = self.service.affect_tick({
+            "session_id": first["session_id"], "personality": "mao",
+        })
+        self.assertLessEqual(tick["relationship"]["trust"], 0.90)
+        self.assertLessEqual(tick["relationship"]["safety"], 0.90)
+
     def test_repair_closes_unresolved_knot(self):
         first = self.service.decide({
             "personality": "mao", "user_id": "repair-user",

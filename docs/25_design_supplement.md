@@ -615,3 +615,15 @@ emotion_knot memory 被 recall
 ```
 
 修复不是删除历史，只是关闭当前心结。
+
+
+## 18. 心结 ↔ 关系状态（已完成）
+
+```text
+unresolved knot severity
+  → soft caps: trust / safety / rapport / patience
+  → 只在当前值高于 cap 时下压
+  → 没有新心结时由正常反馈恢复
+```
+
+配置：`emotion.relationship_tie = {rate, caps}`。

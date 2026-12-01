@@ -593,3 +593,11 @@ user_repair event
   → emotion.repair(rate=0.8)
   → unresolved 关闭
 ```
+
+
+## 22. 心结 ↔ 关系状态（已完成）
+
+```text
+emotion.relationship_tie(episodes, states)
+  → trust / safety / rapport / patience soft caps
+```
