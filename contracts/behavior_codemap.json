@@ -981,6 +981,17 @@
         "casual_chat",
         "closing"
       ]
+    },
+    "embedding": {
+      "enabled": false,
+      "provider": "openai",
+      "base_url": "https://api.openai.com/v1",
+      "model": "text-embedding-3-small",
+      "api_key_env": "CHUBBYFISH_EMBEDDING_API_KEY",
+      "timeout_s": 5,
+      "batch_size": 32,
+      "cache_size": 256,
+      "min_similarity": 0.35
     }
   },
   "goals": {

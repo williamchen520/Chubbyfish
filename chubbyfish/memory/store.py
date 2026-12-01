@@ -114,7 +114,9 @@ class PersonalityMemory:
             memory_key: Optional[str] = None,
             memory_id: Optional[str] = None,
             affect_tag: Optional[Dict[str, float]] = None,
-            kind: Optional[str] = None) -> Optional[Dict]:
+            kind: Optional[str] = None,
+            embedding: Optional[List[float]] = None,
+            embedding_model: Optional[str] = None) -> Optional[Dict]:
         if not text or is_synthetic_prompt(text):
             return None
         text = redact_text(text)
@@ -134,6 +136,9 @@ class PersonalityMemory:
             row["admission"] = admission
         if kind:
             row["kind"] = str(kind)
+        if embedding:
+            row["embedding"] = [float(value) for value in embedding]
+            row["embedding_model"] = str(embedding_model or "")
         if isinstance(affect_tag, dict):
             row["affect_tag"] = {
                 "v": round(max(-1.0, min(1.0, float(affect_tag.get("v", 0.0)))), 6),
@@ -340,8 +345,12 @@ class PersonalityMemory:
                          k: int = 3, activation_cfg: Optional[Dict] = None,
                          rng: Optional[random.Random] = None,
                          now: Optional[float] = None,
-                         mood_dev: Optional[List[float]] = None) -> List[Dict]:
-        return activated.recall(self, session_id, query, current_turn, k, activation_cfg, rng, now, mood_dev)
+                         mood_dev: Optional[List[float]] = None,
+                         embedding_cfg: Optional[Dict] = None) -> List[Dict]:
+        return activated.recall(
+            self, session_id, query, current_turn, k, activation_cfg,
+            rng, now, mood_dev, embedding_cfg,
+        )
 
     def max_turn(self, session_id: str) -> int:
         with self._lock:

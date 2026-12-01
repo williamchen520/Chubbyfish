@@ -260,6 +260,15 @@
       "status": "stable",
       "blast_radius": "L1",
       "depends_on": []
+    },
+    {
+      "id": "memory.embedding",
+      "path": "chubbyfish/embedding.py",
+      "layer": "memory",
+      "diagram_group": "memory",
+      "status": "stable",
+      "blast_radius": "L2",
+      "depends_on": []
     }
   ],
   "edges": [
@@ -413,7 +422,7 @@
     }
   ],
   "stats": {
-    "modules": 22,
+    "modules": 23,
     "edges": 37,
     "layers": 8
   }

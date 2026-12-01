@@ -26,6 +26,7 @@ from . import attention as attention_module
 from . import development as development_module
 from . import morality as morality_module
 from . import echo as echo_module
+from . import embedding as embedding_module
 from . import future as future_module
 from . import visual
 from .adaptive import AdaptiveModel
@@ -281,6 +282,7 @@ class PersonalityEngine:
                     self.run_id, inp.context_summary, current_turn=inp.turn,
                     k=3, activation_cfg=memory_cfg, rng=self.rng,
                     mood_dev=self.affect_model.tag(affect_before),
+                    embedding_cfg=cfg.memory_cfg.get("embedding", {}),
                 )
             else:
                 recalled = self.memory.recall(self.run_id, inp.context_summary, k=3, current_turn=inp.turn)
@@ -672,11 +674,18 @@ class PersonalityEngine:
                 importance = memory_importance(memory_text)
                 if admission_record is not None:
                     importance = max(importance, 1.0 + 9.0 * float(admission_record.get("salience", 0.0)))
+                embedding_cfg = cfg.memory_cfg.get("embedding", {})
+                embedding_vec = None
+                if embedding_module.enabled(embedding_cfg):
+                    vectors = embedding_module.embed_texts(embedding_cfg, [memory_text])
+                    embedding_vec = vectors[0] if vectors else None
                 self.memory.add(
                     self.run_id, inp.turn, memory_text, behavior,
                     importance=importance,
                     admission=admission_record,
                     affect_tag=self.affect_model.tag(self.affect_state),
+                    embedding=embedding_vec,
+                    embedding_model=str(embedding_cfg.get("model", "")),
                 )
 
         self.last_behavior = behavior

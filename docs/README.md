@@ -19,7 +19,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               306 个 Python 测试 + 11 个 Node 测试
+tests/               308 个 Python 测试 + 11 个 Node 测试
 ```
 
 ## 快速开始
@@ -41,6 +41,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [选择理论的算法位置](choice_theory.md)：Thurstone / Bradley–Terry / Luce / McFadden / 前景理论 / DFT / 贝叶斯采样的核对与映射，说明我们的 softmax 是 conditional logit，以及哪些只能借概念。
 - [机器可读架构](architecture.json)：从 module_registry 生成，`--check` 防漂移。
 - [治理规则](../GOVERNANCE.md)：自适应 SDD、Falsify、Codemap、L0–L3 变更等级。
+- [Embedding（可选语义召回）](28_embedding.md)：默认关闭；只改 relevance，不替代 ACT-R。
 - [提示词所有权](27_prompt_ownership.md)：full / state_only / off 与 Mao bridge 的 builtin / host / none。
 - [实验协议](experiment_protocol.md)：7 天 pilot、30 天采集、指标、冻结与隐私。
 - [情绪闭环收束](26_emotion_arc_closure.md)：回忆削弱、修复关闭、关系软上限。

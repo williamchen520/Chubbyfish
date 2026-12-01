@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Dict, List, Optional, Sequence
 
 from .. import activation
+from .. import embedding as embedding_module
 from .tokens import _tokens, is_synthetic_prompt
 
 
@@ -36,7 +37,8 @@ def recall(memory, session_id: str, query: str, current_turn: int,
            k: int = 3, activation_cfg: Optional[Dict] = None,
            rng: Optional[random.Random] = None,
            now: Optional[float] = None,
-           mood_dev: Optional[Sequence[float]] = None) -> List[Dict]:
+           mood_dev: Optional[Sequence[float]] = None,
+           embedding_cfg: Optional[Dict] = None) -> List[Dict]:
     """Probabilistic ACT-R recall; low emission is a latent memory, not a delete."""
     if not query:
         return []
@@ -51,6 +53,10 @@ def recall(memory, session_id: str, query: str, current_turn: int,
         return []
     q = set(_tokens(query))
     rng = rng or random.Random()
+    query_embedding = None
+    if embedding_module.enabled(embedding_cfg or {}):
+        vectors = embedding_module.embed_texts(embedding_cfg or {}, [query])
+        query_embedding = vectors[0] if vectors else None
     candidates = []
     for row in rows:
         if str(row.get("status", "active")) != "active":
@@ -62,6 +68,11 @@ def recall(memory, session_id: str, query: str, current_turn: int,
         overlap = len(q & t)
         union = len(q | t) or 1
         relevance = overlap / union
+        embedding_similarity = 0.0
+        if query_embedding and row.get("embedding"):
+            embedding_similarity = embedding_module.cosine(query_embedding, row.get("embedding"))
+            if embedding_similarity >= float((embedding_cfg or {}).get("min_similarity", 0.35)):
+                relevance = max(relevance, embedding_similarity)
         access_turns = row.get("access_turns") or [row.get("turn", 0)]
         access_times = _access_times(row, now)
         row["access_times"] = access_times
@@ -77,7 +88,10 @@ def recall(memory, session_id: str, query: str, current_turn: int,
                 -float(cfg.get("consolidation", {}).get("penalty", 0.75)),
                 cfg,
             )
-        candidates.append({"row": row, "tokens": tokens, "info": info, "relevance": relevance})
+        candidates.append({
+            "row": row, "tokens": tokens, "info": info,
+            "relevance": relevance, "embedding_similarity": embedding_similarity,
+        })
 
     selected = [
         {**item, "spread_from": None}
@@ -179,6 +193,7 @@ def recall(memory, session_id: str, query: str, current_turn: int,
             **dict(item["row"]),
             "activation": item["info"]["activation"],
             "recall_probability": item["info"]["probability"],
+            "embedding_similarity": item.get("embedding_similarity", 0.0),
             "activation_level": item["info"]["level"],
             "spread_from": item.get("spread_from"),
             "spread_hops": item.get("spread_hops", 0),

@@ -600,6 +600,33 @@
       ],
       "kill_switch": null,
       "falsification": null
+    },
+    {
+      "id": "memory.embedding",
+      "path": "chubbyfish/embedding.py",
+      "status": "stable",
+      "owner": "memory",
+      "blast_radius": "L2",
+      "layer": "memory",
+      "diagram_group": "memory",
+      "depends_on": [],
+      "inputs": [
+        "memory text",
+        "query text"
+      ],
+      "outputs": [
+        "embedding vector",
+        "cosine similarity"
+      ],
+      "contracts": [
+        "memory.embedding.enabled",
+        "memory.embedding.min_similarity"
+      ],
+      "tests": [
+        "tests/test_embedding.py"
+      ],
+      "kill_switch": "memory.embedding.enabled",
+      "falsification": null
     }
   ]
 }
