@@ -174,6 +174,7 @@ def recall(memory, session_id: str, query: str, current_turn: int,
         {
             **dict(item["row"]),
             "activation": item["info"]["activation"],
+            "recall_probability": item["info"]["probability"],
             "activation_level": item["info"]["level"],
             "spread_from": item.get("spread_from"),
             "spread_hops": item.get("spread_hops", 0),

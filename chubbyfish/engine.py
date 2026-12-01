@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,6 +25,7 @@ from . import emotion as emotion_module
 from . import attention as attention_module
 from . import development as development_module
 from . import morality as morality_module
+from . import echo as echo_module
 from . import visual
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
@@ -266,18 +268,7 @@ class PersonalityEngine:
             )
         subjective_time = None
 
-        resolved = []
-        for event in inp.events:
-            dv, da = cfg.resolve_event(event)
-            resolved.append((dv, da, float(event.intensity)))
-        self.affect_state = self.affect_model.apply_events(
-            self.affect_state, resolved, dt=dt,
-            local_hour=inp.local_hour,
-        )
-        self.evidence.update(inp.events, dt=dt)
-
-        traits = self.trait_model.drift() if self.trait_model.drift_enabled else self.trait_model.values
-
+        affect_before = self.affect_state
         recalled = []
         if self.memory is not None and inp.context_summary:
             memory_block = cfg.memory_cfg
@@ -291,6 +282,25 @@ class PersonalityEngine:
                 )
             else:
                 recalled = self.memory.recall(self.run_id, inp.context_summary, k=3, current_turn=inp.turn)
+
+        echo = echo_module.estimate(
+            recalled,
+            now=time.time(),
+            cfg=cfg.affect_cfg.get("echo", {}),
+        )
+        resolved = []
+        for event in inp.events:
+            dv, da = cfg.resolve_event(event)
+            resolved.append((dv, da, float(event.intensity)))
+        if echo["enabled"] and (echo["dv"] or echo["da"]):
+            resolved.append((echo["dv"], echo["da"], 1.0))
+        self.affect_state = self.affect_model.apply_events(
+            self.affect_state, resolved, dt=dt,
+            local_hour=inp.local_hour,
+        )
+        self.evidence.update(inp.events, dt=dt)
+
+        traits = self.trait_model.drift() if self.trait_model.drift_enabled else self.trait_model.values
 
         focus = attention_module.select(
             inp.attention or [],
@@ -539,6 +549,8 @@ class PersonalityEngine:
             "development_digest": development_module.digest(inp.development),
             "emotion_regulation": emotion_regulation,
             "morality": morality,
+            "echo": echo,
+            "affect_before": affect_before.as_dict(),
             "future": inp.future,
             "action_cost": action_cost,
             "attention": focus,
@@ -588,6 +600,7 @@ class PersonalityEngine:
                     self.run_id, inp.turn, memory_text, behavior,
                     importance=importance,
                     admission=admission_record,
+                    affect_tag=self.affect_model.tag(self.affect_state),
                 )
 
         self.last_behavior = behavior
@@ -631,6 +644,7 @@ class PersonalityEngine:
             inner_thought=inner_thought,
             emotion_regulation=emotion_regulation,
             morality=morality,
+            echo=echo,
             future=dict(inp.future) if inp.future else None,
             action_cost=action_cost,
             intentions=list(inp.intentions or []),

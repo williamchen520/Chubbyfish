@@ -84,6 +84,18 @@ def apply(rows: List[Dict], session_id: str, current_turn: int,
         behaviors = [row.get("behavior", "deliberate") for row in group["rows"]]
         behavior = max(set(behaviors), key=behaviors.count)
         importance = min(10.0, max(float(r.get("importance", 5)) for r in group["rows"]) + 1.0)
+        tagged = [
+            row for row in group["rows"]
+            if isinstance(row.get("affect_tag"), dict)
+        ]
+        affect_tag_value = None
+        if tagged:
+            weights = [max(0.1, float(row.get("importance", 5.0))) for row in tagged]
+            total = sum(weights)
+            affect_tag_value = {
+                "v": round(sum(w * float(row["affect_tag"].get("v", 0.0)) for w, row in zip(weights, tagged)) / total, 6),
+                "a": round(sum(w * float(row["affect_tag"].get("a", 0.0)) for w, row in zip(weights, tagged)) / total, 6),
+            }
         new_row = {
             "session_id": session_id,
             "turn": next_turn,
@@ -96,6 +108,8 @@ def apply(rows: List[Dict], session_id: str, current_turn: int,
             "kind": "consolidated",
             "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
+        if affect_tag_value:
+            new_row["affect_tag"] = affect_tag_value
         for row in group["rows"]:
             row["consolidated_into"] = next_turn
         rows.append(new_row)

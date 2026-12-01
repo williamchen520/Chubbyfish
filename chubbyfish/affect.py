@@ -97,6 +97,18 @@ class AffectModel:
         phase = 2.0 * math.pi * (hour - self.circadian_peak_hour) / 24.0
         return self.circadian_amplitude * math.cos(phase)
 
+    def tag(self, state: AffectState) -> Dict[str, float]:
+        """Encode the current deviation for a memory's affect_tag."""
+        ref_v = (
+            float(state.ref_valence)
+            if state.ref_valence is not None
+            else float(self.ref["valence"])
+        )
+        return {
+            "v": round(_clamp(state.valence - ref_v, -1.0, 1.0), 6),
+            "a": round(_clamp(state.arousal - float(self.ref["arousal"]), -1.0, 1.0), 6),
+        }
+
     def decay_factor(self, dimension: str, dt: float) -> float:
         half = float(self.half_life[dimension])
         if half <= 0:

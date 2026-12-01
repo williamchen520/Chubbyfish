@@ -96,6 +96,33 @@ reconsolidation
 
 ---
 
+## 实现状态
+
+```text
+M10-A  affect_tag + 非对称 fade + echo  已完成
+M10-B  mood-congruent recall             未做
+M10-C  reconsolidation                   未做
+```
+
+M10-A 的实际行为：
+
+```text
+记忆写入时保存 affect_tag
+召回时读取 recall_probability + created_at
+正/负标签分别按 120/30 天半衰期衰减
+echo 脉冲进入 AffectModel.apply_events
+默认全局关闭；chubby_ab / mao 显式开启
+```
+
+边界：
+
+```text
+echo 不写 trait
+echo 不覆盖事件
+echo 上限 max_echo
+enabled=false 时输出不变
+```
+
 ## 3. 补充设计一：Emotional Echo（M10）
 
 建议把 `23` 的方案作为 **M10**，而不是塞进 M1–M9。

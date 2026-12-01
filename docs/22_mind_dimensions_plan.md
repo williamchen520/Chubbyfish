@@ -475,3 +475,16 @@ Chubbyfish 已经解决了：
 哪些是社会认知必需
 哪些可以后置
 ```
+
+
+## 10. M10（M9 之后的增量）
+
+M10-A Emotional Echo 已完成：
+
+```text
+affect_tag 编码
+正负非对称衰减
+echo 脉冲进入 affect
+```
+
+详见 [`25_design_supplement.md`](25_design_supplement.md)。

@@ -377,6 +377,47 @@
               }
             }
           }
+        },
+        "echo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "gain": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "max_echo": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5
+            },
+            "min_tag_intensity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "fade_half_life_days": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "negative": {
+                  "type": "number",
+                  "minimum": 0.1
+                },
+                "positive": {
+                  "type": "number",
+                  "minimum": 0.1
+                }
+              }
+            }
+          }
         }
       }
     },

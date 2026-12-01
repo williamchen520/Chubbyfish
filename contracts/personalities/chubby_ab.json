@@ -119,6 +119,16 @@
         "enabled": true,
         "rate": 0.02,
         "max_shift": 0.3
+      },
+      "echo": {
+        "enabled": true,
+        "gain": 0.3,
+        "max_echo": 0.25,
+        "min_tag_intensity": 0.05,
+        "fade_half_life_days": {
+          "negative": 30,
+          "positive": 120
+        }
       }
     },
     "temporal": {
