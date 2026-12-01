@@ -318,6 +318,7 @@ class ChubbyService:
             self.store.get_user_model(personality, user_id), personality, user_id
         )
         local_hour = _local_hour(payload.get("local_hour"))
+        regulation = str(payload.get("regulation") or "auto")
         elapsed_seconds = _elapsed_since(existing, payload)
         if elapsed_seconds is not None:
             elapsed_seconds = min(
@@ -422,6 +423,7 @@ class ChubbyService:
                         user_id=user_id,
                         user_model=user_model,
                         body_state=body,
+                        regulation=regulation,
                         intentions=stored_intentions,
                         due_intentions=due_intentions,
                         scenario_meta={"matched": "explicit", "confidence": 1.0},
@@ -441,6 +443,7 @@ class ChubbyService:
                         user_id=user_id,
                         user_model=user_model,
                         body_state=body,
+                        regulation=regulation,
                         intentions=stored_intentions,
                         due_intentions=due_intentions,
                         feedback=feedback or None,

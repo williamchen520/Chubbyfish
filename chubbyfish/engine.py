@@ -20,6 +20,7 @@ from . import uncertainty
 from . import self_model as self_model_module
 from . import user_model as user_model_module
 from . import body_state as body_state_module
+from . import emotion as emotion_module
 from . import visual
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
@@ -332,6 +333,16 @@ class PersonalityEngine:
             },
             dt=dt,
         )
+        emotion_regulation = emotion_module.regulate(
+            emotion_module.derive(
+                appraisal.emotions,
+                scenario=inp.scenario,
+                events=inp.events,
+                body_state=inp.body_state,
+            ),
+            strategy=inp.regulation or "auto",
+            body_state=inp.body_state,
+        )
         appraisal_cfg = cfg.appraisal_cfg
         appraisal_bias = None
         if appraisal_cfg.get("enabled"):
@@ -502,6 +513,7 @@ class PersonalityEngine:
             "self_model_digest": self_model_module.digest(inp.self_model),
             "user_model_digest": user_model_module.digest(inp.user_model),
             "body_state_digest": body_state_module.digest(inp.body_state),
+            "emotion_regulation": emotion_regulation,
             "intentions": [
                 {"id": row.get("id"), "status": row.get("status"), "due_at": row.get("due_at")}
                 for row in (inp.intentions or [])
@@ -585,6 +597,7 @@ class PersonalityEngine:
             user_id=inp.user_id,
             user_model=dict(inp.user_model) if inp.user_model else None,
             body_state=dict(inp.body_state) if inp.body_state else None,
+            emotion_regulation=emotion_regulation,
             intentions=list(inp.intentions or []),
             intentions_due=list(inp.due_intentions or []),
             goals=self.goals,
@@ -651,6 +664,7 @@ class PersonalityEngine:
         user_id: str = "default",
         user_model: Optional[Dict[str, Any]] = None,
         body_state: Optional[Dict[str, Any]] = None,
+        regulation: str = "auto",
         intentions: Optional[Sequence[Dict[str, Any]]] = None,
         due_intentions: Optional[Sequence[Dict[str, Any]]] = None,
     ) -> StepOutput:
@@ -675,6 +689,7 @@ class PersonalityEngine:
                 user_id=user_id,
                 user_model=user_model,
                 body_state=body_state,
+                regulation=regulation,
                 intentions=list(intentions or []),
                 due_intentions=list(due_intentions or []),
                 scenario_meta=route.as_dict(),

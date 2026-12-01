@@ -110,6 +110,7 @@ class StepInput:
     user_id: str = "default"
     user_model: Optional[Dict[str, Any]] = None
     body_state: Optional[Dict[str, Any]] = None
+    regulation: str = "auto"
     intentions: Optional[List[Dict[str, Any]]] = None
     due_intentions: Optional[List[Dict[str, Any]]] = None
     scenario_meta: Optional[Dict[str, Any]] = None
@@ -154,6 +155,7 @@ class StepOutput:
     user_id: str = "default"
     user_model: Optional[Dict[str, Any]] = None
     body_state: Optional[Dict[str, Any]] = None
+    emotion_regulation: Optional[Dict[str, Any]] = None
     intentions: List[Dict[str, Any]] = field(default_factory=list)
     intentions_due: List[Dict[str, Any]] = field(default_factory=list)
 
@@ -179,6 +181,7 @@ class StepOutput:
             "user_id": self.user_id,
             "user_model": dict(self.user_model) if self.user_model else None,
             "body_state": dict(self.body_state) if self.body_state else None,
+            "emotion_regulation": dict(self.emotion_regulation) if self.emotion_regulation else None,
             "intentions": list(self.intentions),
             "intentions_due": list(self.intentions_due),
             "audit_id": self.audit_id,

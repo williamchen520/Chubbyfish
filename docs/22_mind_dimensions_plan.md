@@ -114,7 +114,8 @@ M1  Self-model    已完成第一版
 M2  Intention     已完成第一版
 M3  User model    已完成第一版
 M4  Interoception  已完成第一版
-M5–M9             待做
+M5  Emotion        已完成第一版
+M6–M9             待做
 ```
 
 M1 已落地：
@@ -197,6 +198,26 @@ M4 暂不含：
 自动睡眠检测
 疾病/疼痛诊断
 行动成本进入策略
+```
+
+M5 已落地：
+
+```text
+离散情绪：joy / anger / sadness / anxiety / fatigue / tenderness
+对象 / 原因 / 行动倾向
+felt_intensity / expressed_intensity 分离
+regulation: none / reappraisal / suppression / distance / savoring
+调节成本（紧张、疲劳）
+decision prompt 注入【情绪】
+```
+
+M5 暂不含：
+
+```text
+羞耻/内疚/嫉妒等完整情绪表
+自动情绪推断
+调节策略学习
+长期情绪调节效果
 ```
 
 ## 4. 建议执行顺序
