@@ -70,11 +70,12 @@ class SessionStore:
     def get(self, session_id: str) -> Optional[Dict[str, Any]]:
         with self._lock:
             row = self._conn.execute(
-                "SELECT personality, state FROM sessions WHERE session_id = ?", (session_id,)
+                "SELECT personality, state, updated_at FROM sessions WHERE session_id = ?",
+                (session_id,),
             ).fetchone()
         if row is None:
             return None
-        return {"personality": row[0], "state": json.loads(row[1])}
+        return {"personality": row[0], "state": json.loads(row[1]), "updated_at": row[2]}
 
     def upsert(self, session_id: str, personality: str, state: Dict[str, Any]) -> None:
         now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")

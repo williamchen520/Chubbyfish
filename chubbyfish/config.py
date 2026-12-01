@@ -154,6 +154,10 @@ class Config:
         return self.raw.get("routing", {"rules": [], "default": "casual_chat"})
 
     @property
+    def temporal_cfg(self) -> Dict[str, Any]:
+        return self.raw.get("temporal", {"seconds_per_turn": 60.0})
+
+    @property
     def adaptive_cfg(self) -> Dict[str, Any]:
         return self.raw.get("adaptive", {"enabled": False})
 

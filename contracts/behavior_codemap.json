@@ -1001,5 +1001,9 @@
         "垃圾"
       ]
     }
+  },
+  "temporal": {
+    "seconds_per_turn": 60.0,
+    "max_gap_seconds": 259200.0
   }
 }

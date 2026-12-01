@@ -218,5 +218,23 @@ class TraitModelTest(unittest.TestCase):
         self.assertEqual(model.drift(), model.values)
 
 
+    def test_real_elapsed_seconds_drive_affect_decay(self):
+        def residual(seconds):
+            engine = PersonalityEngine(CFG, seed=7, audit=False)
+            try:
+                engine.step(StepInput(
+                    "user_hostility", turn=0,
+                    events=[EmotionEvent("user_hostility", 1.0)],
+                    elapsed_seconds=0.0,
+                ))
+                out = engine.step(StepInput(
+                    "casual_chat", turn=1, elapsed_seconds=seconds,
+                ))
+                return abs(out.affect["valence"])
+            finally:
+                engine.close()
+
+        self.assertGreater(residual(60.0), residual(3600.0))
+
 if __name__ == "__main__":
     unittest.main()

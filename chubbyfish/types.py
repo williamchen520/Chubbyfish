@@ -65,6 +65,11 @@ class StepInput:
         Rough external estimate in [-1, 1], optional and weakly trusted.
     dt_turns:
         Elapsed time since the previous step, in turn-equivalents.
+        Kept for compatibility; ignored for dynamics when ``elapsed_seconds``
+        is supplied.
+    elapsed_seconds:
+        Real wall-clock time since the previous step.  Preferred over
+        ``dt_turns`` when present.
     """
 
     scenario: str
@@ -74,6 +79,7 @@ class StepInput:
     tool_available: bool = True
     user_valence: Optional[float] = None
     dt_turns: float = 1.0
+    elapsed_seconds: Optional[float] = None
     scenario_meta: Optional[Dict[str, Any]] = None
     feedback: Optional[Dict[str, float]] = None
 

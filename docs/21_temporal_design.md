@@ -5,6 +5,26 @@
 范围：Chubbyfish 心智引擎的时间语义与状态推进  
 不包含：Mao/GHOST 的展示层、Live2D、TTS、ASR
 
+## 实现进度
+
+```text
+P0-1  ACT-R t_j 改为真实秒                  已完成
+P0-2  affect / relationship / evidence 走 elapsed  已完成
+P0-3  载入时按墙钟差一次补算                 待做
+P1    EventEnvelope + occurred_at            待做
+```
+
+P0-2 当前使用：
+
+```json
+"temporal": {
+  "seconds_per_turn": 60,
+  "max_gap_seconds": 259200
+}
+```
+
+`elapsed_seconds` 优先；没有真实时间戳的旧调用仍可回退到 `dt_turns`。
+
 ---
 
 ## 0. 核心原则

@@ -52,6 +52,45 @@ def _clamp_number(value: Any, low: float, high: float, default: float) -> float:
     return max(low, min(high, number))
 
 
+def _clamp_elapsed(value: Any) -> Optional[float]:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number) or number < 0:
+        return None
+    return number
+
+
+def _parse_timestamp(value: Any) -> Optional[datetime]:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _elapsed_since(existing: Optional[Dict[str, Any]], payload: Dict[str, Any]) -> Optional[float]:
+    """Return real elapsed seconds from an explicit value or persisted timestamp.
+
+    ``dt_turns`` is only a fallback when there is no timestamp (for example a
+    brand-new session or an old caller).
+    """
+    if "elapsed_seconds" in payload:
+        return _clamp_elapsed(payload.get("elapsed_seconds"))
+    if not existing:
+        return None
+    # Wall clock wins for an existing session; dt_turns is only a fallback
+    # for callers without a persisted timestamp (and for new sessions).
+    previous = _parse_timestamp(existing.get("updated_at"))
+    if previous is None:
+        return None
+    now = datetime.now(timezone.utc)
+    if previous.tzinfo is None:
+        previous = previous.replace(tzinfo=timezone.utc)
+    return max(0.0, (now - previous).total_seconds())
+
 def _clamp_dt(value: Any) -> float:
     return _clamp_number(value, 0.1, 10.0, 1.0)
 
@@ -250,6 +289,12 @@ class ChubbyService:
             )
         personality = existing["personality"] if existing else (requested or DEFAULT_PERSONALITY)
         cfg = self.config(personality)
+        elapsed_seconds = _elapsed_since(existing, payload)
+        if elapsed_seconds is not None:
+            elapsed_seconds = min(
+                elapsed_seconds,
+                float(cfg.temporal_cfg.get("max_gap_seconds", 259200.0)),
+            )
 
         text = payload.get("text")
         scenario = payload.get("scenario")
@@ -297,6 +342,7 @@ class ChubbyService:
                         context_summary=str(payload.get("context_summary", "")),
                         tool_available=bool(payload.get("tool_available", True)),
                         dt_turns=_clamp_dt(payload.get("dt_turns", 1.0)),
+                        elapsed_seconds=elapsed_seconds,
                         scenario_meta={"matched": "explicit", "confidence": 1.0},
                         feedback=feedback or None,
                     ))
@@ -308,6 +354,7 @@ class ChubbyService:
                         tool_result=bool(payload.get("tool_result", False)),
                         context_summary=str(payload.get("context_summary", "")),
                         dt_turns=_clamp_dt(payload.get("dt_turns", 1.0)),
+                        elapsed_seconds=elapsed_seconds,
                         feedback=feedback or None,
                     )
                 state = engine.export_state()
@@ -323,6 +370,7 @@ class ChubbyService:
             "personality": personality,
             "route": result.pop("scenario_meta", {}),
             "config_digest": cfg.digest,
+            "elapsed_seconds": elapsed_seconds,
         })
         result["behavior_label"] = cfg.raw["behaviors"]["definitions"][out.behavior].get("label", out.behavior)
         result["directive"] = render_directive(
@@ -361,7 +409,16 @@ class ChubbyService:
             )
         personality = existing["personality"] if existing else (requested or DEFAULT_PERSONALITY)
         cfg = self.config(personality)
-        dt = _clamp_dt(payload.get("dt_turns", 1.0))
+        elapsed_seconds = _elapsed_since(existing, payload)
+        if elapsed_seconds is None:
+            dt = _clamp_dt(payload.get("dt_turns", 1.0))
+        else:
+            elapsed_seconds = min(
+                elapsed_seconds,
+                float(cfg.temporal_cfg.get("max_gap_seconds", 259200.0)),
+            )
+            scale = float(cfg.temporal_cfg.get("seconds_per_turn", 60.0))
+            dt = max(0.0, elapsed_seconds / scale) if scale > 0 else _clamp_dt(payload.get("dt_turns", 1.0))
         with self._lock(session_id):
             engine = PersonalityEngine(
                 cfg,
@@ -400,6 +457,7 @@ class ChubbyService:
             "style": style,
             "relationship": relationship,
             "mode": mode,
+            "elapsed_seconds": elapsed_seconds,
         }
 
     # -- memory broker ---------------------------------------------------

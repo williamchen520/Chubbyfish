@@ -511,7 +511,10 @@
         },
         "anger_formula": {
           "type": "string",
-          "enum": ["legacy", "simplified"]
+          "enum": [
+            "legacy",
+            "simplified"
+          ]
         },
         "asymmetric_momentum": {
           "type": "boolean"
@@ -1375,6 +1378,24 @@
               }
             }
           }
+        }
+      }
+    },
+    "temporal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seconds_per_turn"
+      ],
+      "properties": {
+        "seconds_per_turn": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 86400
+        },
+        "max_gap_seconds": {
+          "type": "number",
+          "minimum": 0
         }
       }
     }

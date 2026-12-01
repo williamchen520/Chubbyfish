@@ -190,19 +190,31 @@ class PersonalityEngine:
     def __exit__(self, *exc: Any) -> None:
         self.close()
 
+    def _effective_dt_turns(self, inp: StepInput) -> float:
+        """Use real elapsed seconds when supplied, else legacy dt_turns."""
+        if inp.elapsed_seconds is None:
+            return float(inp.dt_turns)
+        seconds_per_turn = float(
+            self.cfg.raw.get("temporal", {}).get("seconds_per_turn", 60.0)
+        )
+        if seconds_per_turn <= 0:
+            return float(inp.dt_turns)
+        return max(0.0, float(inp.elapsed_seconds) / seconds_per_turn)
+
     # -- the one public call ---------------------------------------------
     def step(self, inp: StepInput) -> StepOutput:
         cfg = self.cfg
         scenario_spec = cfg.scenario(inp.scenario)  # validates the label
+        dt = self._effective_dt_turns(inp)
 
         resolved = []
         for event in inp.events:
             dv, da = cfg.resolve_event(event)
             resolved.append((dv, da, float(event.intensity)))
         self.affect_state = self.affect_model.apply_events(
-            self.affect_state, resolved, dt=inp.dt_turns
+            self.affect_state, resolved, dt=dt
         )
-        self.evidence.update(inp.events, dt=inp.dt_turns)
+        self.evidence.update(inp.events, dt=dt)
 
         traits = self.trait_model.drift() if self.trait_model.drift_enabled else self.trait_model.values
 
@@ -221,7 +233,7 @@ class PersonalityEngine:
                 recalled = self.memory.recall(self.run_id, inp.context_summary, k=3, current_turn=inp.turn)
 
         if self.adaptive is not None:
-            self.adaptive.observe(inp.feedback)
+            self.adaptive.observe(inp.feedback, dt=dt)
 
         goal_cfg = cfg.goal_cfg
         self.goals = goal.infer(
@@ -234,7 +246,7 @@ class PersonalityEngine:
         )
         if self.particles is not None and self.adaptive is not None:
             uncertainty_info["particles"] = self.particles.update(
-                self.adaptive.states, dt=inp.dt_turns
+                self.adaptive.states, dt=dt
             )
         appraisal = appraise(
             inp.events,
@@ -254,7 +266,7 @@ class PersonalityEngine:
                 "probe_gain": self.evidence.cfg.probe_gain,
                 "boundary_bonus": self.evidence.cfg.boundary_bonus,
             },
-            dt=inp.dt_turns,
+            dt=dt,
         )
         appraisal_cfg = cfg.appraisal_cfg
         appraisal_bias = None
@@ -549,6 +561,7 @@ class PersonalityEngine:
         context_summary: str = "",
         dt_turns: float = 1.0,
         feedback: Optional[Dict[str, float]] = None,
+        elapsed_seconds: Optional[float] = None,
     ) -> StepOutput:
         """Route free text to a scenario with the configured rules, then step."""
         if self._router is None:
@@ -564,6 +577,7 @@ class PersonalityEngine:
                 context_summary=context_summary or text[:120],
                 tool_available=tool_available,
                 dt_turns=dt_turns,
+                elapsed_seconds=elapsed_seconds,
                 scenario_meta=route.as_dict(),
                 feedback=feedback,
             )
