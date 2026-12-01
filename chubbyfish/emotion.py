@@ -312,12 +312,20 @@ def repair(
             item["expressed_intensity"] = round(
                 _clamp(float(item.get("expressed_intensity", 0.0)) * (1.0 - rate)), 6
             )
+            close_threshold = float(cfg.get("close_threshold", 0.15))
+            if before >= close_threshold and item["felt_intensity"] >= close_threshold:
+                # An explicit repair closes the knot, but the memory text and
+                # a residual feeling remain.
+                item["felt_intensity"] = round(close_threshold * 0.99, 6)
+                item["expressed_intensity"] = round(
+                    min(float(item.get("expressed_intensity", 0.0)), item["felt_intensity"]), 6
+                )
             item["repaired_at"] = _now()
             repaired.append({
                 "name": name, "object": item.get("object"),
                 "before": round(before, 6), "after": item["felt_intensity"],
             })
-            if before >= 0.15 and item["felt_intensity"] < 0.15:
+            if before >= close_threshold and item["felt_intensity"] < close_threshold:
                 closed.append({"name": name, "object": item.get("object")})
         if item.get("felt_intensity", 0.0) >= 0.04:
             out.append(item)
