@@ -991,7 +991,9 @@
       "timeout_s": 5,
       "batch_size": 32,
       "cache_size": 256,
-      "min_similarity": 0.35
+      "min_similarity": 0.35,
+      "cache_dir": "models/embedding",
+      "threads": 2
     }
   },
   "goals": {

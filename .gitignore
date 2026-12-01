@@ -43,3 +43,6 @@ out/mlp_metrics.json
 experiments/manifest.json
 experiments/daily_survey.csv
 out/experiment/
+
+# Local embedding model cache
+models/embedding/

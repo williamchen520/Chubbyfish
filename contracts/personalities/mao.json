@@ -145,6 +145,15 @@
     "memory": {
       "activation": {
         "mood_weight": 0.1
+      },
+      "embedding": {
+        "enabled": true,
+        "provider": "local",
+        "model": "BAAI/bge-small-zh-v1.5",
+        "cache_dir": "models/embedding",
+        "threads": 2,
+        "batch_size": 16,
+        "min_similarity": 0.5
       }
     }
   },

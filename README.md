@@ -141,18 +141,18 @@ episode → session → emotion_objects → emotion_knot memory
 
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
-| 核心运行时（`chubbyfish/` + `service/`） | 60 | 10,481 |
+| 核心运行时（`chubbyfish/` + `service/`） | 60 | 10,531 |
 | 测试（`tests/`） | 51 | 4,588 |
 | 桌宠/LLM 接入（`integrations/`） | 15 | 1,141 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
 | 工具脚本（`scripts/`） | 16 | 2,229 |
-| 合约（`contracts/`） | 10 | 4,104 |
-| 文档（`docs/`） | 46 | 9,090 |
+| 合约（`contracts/`） | 10 | 4,124 |
+| 文档（`docs/`） | 46 | 9,146 |
 | 其他（根目录 / CI / 资源） | 59 | 6,558 |
-| **合计** | **306** | **约 4.39 万行** |
+| **合计** | **307** | **约 4.40 万行** |
 
-仓库 tracked 文件 306 个（303 个文本 + 3 个二进制）。文本合计 43,875 行；其中 Python 22,403 行。测试：308 个 Python + 11 个 Node。
+仓库 tracked 文件 307 个（304 个文本 + 3 个二进制）。文本合计 44,021 行；其中 Python 22,453 行。测试：308 个 Python + 11 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -201,7 +201,7 @@ out/                       运行产物（报告、图、权重、审计日志�
 
 ## 语义召回（可选）
 
-记忆默认走 lexical + ACT-R；可选的 embedding 语义召回默认关闭：
+记忆默认走 lexical + ACT-R；可选 embedding 默认全局关闭，`mao` profile 已启用本地 BGE：
 
 ```json
 "memory": {
@@ -216,6 +216,22 @@ out/                       运行产物（报告、图、权重、审计日志�
 ```
 
 开启后只改变 memory relevance，不替代 ACT-R，也不影响 trait/affect。
+
+本地 provider：
+
+```json
+"memory": {
+  "embedding": {
+    "enabled": true,
+    "provider": "local",
+    "model": "BAAI/bge-small-zh-v1.5",
+    "cache_dir": "models/embedding",
+    "min_similarity": 0.5
+  }
+}
+```
+
+需要 `pip install -r requirements-embedding.txt`；模型缓存在 `models/embedding/`，不提交。
 
 详见 [docs/28_embedding.md](docs/28_embedding.md)。
 

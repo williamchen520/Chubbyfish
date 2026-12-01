@@ -45,7 +45,57 @@ def _api_key(cfg: Dict[str, Any]) -> str:
     return os.environ.get(name) or os.environ.get("OPENAI_API_KEY") or ""
 
 
+_LOCAL_MODELS: Dict[tuple, Any] = {}
+
+
+def _local_model(cfg: Dict[str, Any]):
+    try:
+        from fastembed import TextEmbedding
+    except Exception:
+        return None
+    key = (
+        str(cfg.get("model") or "BAAI/bge-small-zh-v1.5"),
+        str(cfg.get("cache_dir") or "models/embedding"),
+        int(cfg.get("threads", 2) or 2),
+    )
+    with _LOCK:
+        model = _LOCAL_MODELS.get(key)
+    if model is not None:
+        return model
+    try:
+        model = TextEmbedding(
+            model_name=key[0],
+            cache_dir=key[1],
+            threads=key[2],
+        )
+    except Exception:
+        return None
+    with _LOCK:
+        _LOCAL_MODELS[key] = model
+    return model
+
+
+def _request_local(cfg: Dict[str, Any], texts: List[str]) -> List[Optional[List[float]]]:
+    model = _local_model(cfg)
+    if model is None:
+        return [None] * len(texts)
+    try:
+        vectors = list(model.embed(texts))
+    except Exception:
+        return [None] * len(texts)
+    out: List[Optional[List[float]]] = []
+    for vector in vectors:
+        try:
+            values = vector.tolist() if hasattr(vector, "tolist") else list(vector)
+            out.append([float(x) for x in values])
+        except (TypeError, ValueError):
+            out.append(None)
+    return out
+
+
 def _request(cfg: Dict[str, Any], texts: List[str]) -> List[Optional[List[float]]]:
+    if str(cfg.get("provider", "openai")).lower() == "local":
+        return _request_local(cfg, texts)
     base = str(cfg.get("base_url") or "https://api.openai.com/v1").rstrip("/")
     key = _api_key(cfg)
     if not key:

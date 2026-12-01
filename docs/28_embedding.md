@@ -140,3 +140,59 @@ B  lexical + embedding embedding.enabled = true
 ```
 
 不要在 30 天主实验中途切换；embedding 应作为独立 A/B 条件。
+
+## 9. 本地模型（Chubbyfish 使用，Mao 不单独接）
+
+安装可选依赖：
+
+```powershell
+& $py -m pip install -r requirements-embedding.txt
+```
+
+`requirements-embedding.txt`：
+
+```text
+fastembed>=0.9.1
+```
+
+启用本地 provider：
+
+```json
+"memory": {
+  "embedding": {
+    "enabled": true,
+    "provider": "local",
+    "model": "BAAI/bge-small-zh-v1.5",
+    "cache_dir": "models/embedding",
+    "threads": 2,
+    "min_similarity": 0.5
+  }
+}
+```
+
+模型：
+
+```text
+BAAI/bge-small-zh-v1.5
+512 维
+约 90 MB
+首次使用会下载到 models/embedding/
+之后可离线运行
+```
+
+当前 `mao` profile 已启用：
+
+```text
+contracts/personalities/mao.json
+  overrides.memory.embedding
+```
+
+其他人格默认仍关闭。
+
+边界：
+
+```text
+embedding 在 Chubbyfish 的 memory 层
+Mao bridge 只接收召回结果
+Mao 不加载、不调用 embedding 模型
+```
