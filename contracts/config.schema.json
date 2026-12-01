@@ -1201,6 +1201,11 @@
               "type": "integer",
               "minimum": 40,
               "maximum": 1000
+            },
+            "gap_seconds": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2592000
             }
           }
         },

@@ -937,7 +937,8 @@
       "min_access": 2,
       "penalty": 0.75,
       "max_groups": 3,
-      "max_summary_chars": 240
+      "max_summary_chars": 240,
+      "gap_seconds": 21600.0
     },
     "admission": {
       "enabled": true,

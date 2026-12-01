@@ -97,6 +97,30 @@ class MemoryApiTest(unittest.TestCase):
         self.assertIn("last_appraisal", state)
         self.assertIn("state_particles", state)
 
+    def test_decide_consolidates_memories_after_a_long_gap(self):
+        first = self.service.decide({
+            "session_id": "s-gap",
+            "personality": "chubby_calm",
+            "text": "你好",
+        })
+        self.service.memory.add("s-gap", 0, "alpha beta", "probe")
+        self.service.memory.add("s-gap", 1, "alpha gamma", "probe")
+        old = (datetime.now(timezone.utc) - timedelta(hours=7)).isoformat(timespec="seconds")
+        self.service.store._conn.execute(
+            "UPDATE sessions SET updated_at = ? WHERE session_id = ?", (old, "s-gap")
+        )
+        self.service.store._conn.commit()
+        second = self.service.decide({
+            "session_id": "s-gap",
+            "personality": "chubby_calm",
+            "text": "又见面了",
+        })
+        self.assertIsNotNone(second["consolidation"])
+        self.assertGreaterEqual(second["consolidation"]["created"], 1)
+        self.assertTrue(
+            any(row.get("kind") == "consolidated" for row in self.service.memory._cache["s-gap"])
+        )
+
     def test_decide_accepts_event_envelope_timestamps(self):
         result = self.service.decide({
             "session_id": "s-envelope",

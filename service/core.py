@@ -370,6 +370,11 @@ class ChubbyService:
                     engine.restore_state(existing["state"])
                     if elapsed_seconds is not None:
                         engine.advance_elapsed(elapsed_seconds)
+                consolidation = None
+                if existing:
+                    consolidation = self._maybe_consolidate(
+                        session_id, engine.turn, cfg, elapsed_seconds
+                    )
                 if scenario:
                     out = engine.step(StepInput(
                         scenario=str(scenario),
@@ -404,6 +409,7 @@ class ChubbyService:
         self.store.upsert(session_id, personality, state)
         result = out.as_dict()
         result.update({
+            "consolidation": consolidation,
             "session_id": session_id,
             "personality": personality,
             "route": result.pop("scenario_meta", {}),
@@ -433,6 +439,17 @@ class ChubbyService:
             lo, hi = (spec.get("bounds") or [0.0, 1.0])[:2]
             out[name] = round(max(float(lo), min(float(hi), value)), 6)
         return out
+
+    def _maybe_consolidate(self, session_id: str, turn: int, cfg: Config,
+                           elapsed_seconds: Optional[float]) -> Optional[Dict[str, Any]]:
+        block = cfg.memory_cfg.get("consolidation", {})
+        if not block.get("enabled", False) or elapsed_seconds is None:
+            return None
+        gap = float(block.get("gap_seconds", 21600.0))
+        if elapsed_seconds < gap:
+            return None
+        result = self.memory.consolidate(session_id, turn, cfg=block)
+        return result if result.get("created") else None
 
     def affect_tick(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """Advance the fast affect layer without making a behavioural decision."""

@@ -997,3 +997,29 @@ affect 的 valence 参考点在一天内做余弦偏移，峰值约 17 点，谷
 `chubby_ab` 和 `mao` 显式打开；全局默认关闭。
 
 当前只调制 valence，不调制 arousal；没有引入 chronotype 新 trait 维度。
+
+
+## 18. P2 会话间记忆巩固
+
+会话恢复时，如果真实间隔超过：
+
+```json
+"memory": {
+  "consolidation": {
+    "enabled": true,
+    "gap_seconds": 21600
+  }
+}
+```
+
+就在本轮决策前触发一次离线巩固：
+
+```text
+加载旧记忆
+  → plan 共激活簇
+  → 生成 consolidated 摘要
+  → 源行标记 consolidated_into
+  → 再做本轮决策
+```
+
+没有间隔、间隔不足或没有可合并簇时不会产生新行。
