@@ -1396,6 +1396,28 @@
         "max_gap_seconds": {
           "type": "number",
           "minimum": 0
+        },
+        "circadian": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "peak_hour": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 24
+            },
+            "amplitude": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5
+            }
+          }
         }
       }
     }

@@ -52,6 +52,16 @@ def _clamp_number(value: Any, low: float, high: float, default: float) -> float:
     return max(low, min(high, number))
 
 
+def _local_hour(value: Any) -> Optional[float]:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    return number % 24.0
+
+
 def _clamp_elapsed(value: Any) -> Optional[float]:
     try:
         number = float(value)
@@ -289,6 +299,7 @@ class ChubbyService:
             )
         personality = existing["personality"] if existing else (requested or DEFAULT_PERSONALITY)
         cfg = self.config(personality)
+        local_hour = _local_hour(payload.get("local_hour"))
         elapsed_seconds = _elapsed_since(existing, payload)
         if elapsed_seconds is not None:
             elapsed_seconds = min(
@@ -367,6 +378,7 @@ class ChubbyService:
                         context_summary=str(payload.get("context_summary", "")),
                         tool_available=bool(payload.get("tool_available", True)),
                         dt_turns=step_dt,
+                        local_hour=local_hour,
                         scenario_meta={"matched": "explicit", "confidence": 1.0},
                         feedback=feedback or None,
                     ))
@@ -378,6 +390,7 @@ class ChubbyService:
                         tool_result=bool(payload.get("tool_result", False)),
                         context_summary=str(payload.get("context_summary", "")),
                         dt_turns=step_dt,
+                        local_hour=local_hour,
                         feedback=feedback or None,
                     )
                 state = engine.export_state()
@@ -396,6 +409,7 @@ class ChubbyService:
             "route": result.pop("scenario_meta", {}),
             "config_digest": cfg.digest,
             "elapsed_seconds": elapsed_seconds,
+            "local_hour": local_hour,
         })
         result["behavior_label"] = cfg.raw["behaviors"]["definitions"][out.behavior].get("label", out.behavior)
         result["directive"] = render_directive(
@@ -434,6 +448,7 @@ class ChubbyService:
             )
         personality = existing["personality"] if existing else (requested or DEFAULT_PERSONALITY)
         cfg = self.config(personality)
+        local_hour = _local_hour(payload.get("local_hour"))
         elapsed_seconds = _elapsed_since(existing, payload)
         if elapsed_seconds is None:
             dt = _clamp_dt(payload.get("dt_turns", 1.0))
@@ -456,8 +471,12 @@ class ChubbyService:
             try:
                 if existing:
                     engine.restore_state(existing["state"])
-                    if elapsed_seconds is not None:
-                        engine.advance_elapsed(elapsed_seconds)
+                advance_seconds = (
+                    elapsed_seconds
+                    if elapsed_seconds is not None
+                    else dt * float(cfg.temporal_cfg.get("seconds_per_turn", 60.0))
+                )
+                engine.advance_elapsed(advance_seconds, local_hour=local_hour)
                 state = engine.export_state()
                 label = engine.affect_model.describe(engine.affect_state)
                 style = engine.affect_model.style_modifiers(engine.affect_state)

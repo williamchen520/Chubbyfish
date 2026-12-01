@@ -12,6 +12,7 @@ P0-1  ACT-R t_j 改为真实秒                  已完成
 P0-2  affect / relationship / evidence 走 elapsed  已完成
 P0-3  载入时按墙钟差一次补算                 已完成
 P1    EventEnvelope + occurred_at            已完成
+P2    昼夜节律（正效价参考点）           已完成
 ```
 
 P0-2 当前使用：
@@ -19,7 +20,12 @@ P0-2 当前使用：
 ```json
 "temporal": {
   "seconds_per_turn": 60,
-  "max_gap_seconds": 259200
+  "max_gap_seconds": 259200,
+  "circadian": {
+    "enabled": false,
+    "peak_hour": 17.0,
+    "amplitude": 0.06
+  }
 }
 ```
 
@@ -975,3 +981,19 @@ recency_vals = [recency_decay ** i for i in range(1, len(nodes) + 1)]
 ```
 
 这正是本文第 3 节要禁止的。
+
+
+## 17. P2 昼夜节律
+
+P2 已实现一个最小版本：
+
+```text
+circadian.enabled
+circadian.peak_hour = 17.0
+circadian.amplitude = 0.06
+```
+
+affect 的 valence 参考点在一天内做余弦偏移，峰值约 17 点，谷值约 5 点。
+`chubby_ab` 和 `mao` 显式打开；全局默认关闭。
+
+当前只调制 valence，不调制 arousal；没有引入 chronotype 新 trait 维度。

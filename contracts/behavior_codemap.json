@@ -1004,6 +1004,11 @@
   },
   "temporal": {
     "seconds_per_turn": 60.0,
-    "max_gap_seconds": 259200.0
+    "max_gap_seconds": 259200.0,
+    "circadian": {
+      "enabled": false,
+      "peak_hour": 17.0,
+      "amplitude": 0.06
+    }
   }
 }

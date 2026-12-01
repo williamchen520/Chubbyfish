@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Dict, Iterable, List, Sequence, Tuple
 
 
@@ -66,6 +67,9 @@ class AffectModel:
         self.residue_enabled = bool(residue.get("enabled", False))
         self.residue_rate = float(residue.get("rate", 0.01))
         self.residue_max_shift = float(residue.get("max_shift", 0.30))
+        self.circadian_enabled = bool(cfg.get("circadian", {}).get("enabled", False))
+        self.circadian_peak_hour = float(cfg.get("circadian", {}).get("peak_hour", 17.0))
+        self.circadian_amplitude = float(cfg.get("circadian", {}).get("amplitude", 0.06))
 
     # -- state -----------------------------------------------------------
     def initial(self) -> AffectState:
@@ -79,6 +83,20 @@ class AffectModel:
             )
         return AffectState(float(self.ref["valence"]), float(self.ref["arousal"]), 0.0)
 
+    @staticmethod
+    def _local_hour(local_hour: float | None) -> float:
+        if local_hour is not None:
+            return float(local_hour) % 24.0
+        now = datetime.now().astimezone()
+        return now.hour + now.minute / 60.0 + now.second / 3600.0
+
+    def circadian_offset(self, local_hour: float | None = None) -> float:
+        if not self.circadian_enabled:
+            return 0.0
+        hour = self._local_hour(local_hour)
+        phase = 2.0 * math.pi * (hour - self.circadian_peak_hour) / 24.0
+        return self.circadian_amplitude * math.cos(phase)
+
     def decay_factor(self, dimension: str, dt: float) -> float:
         half = float(self.half_life[dimension])
         if half <= 0:
@@ -91,15 +109,20 @@ class AffectModel:
         state: AffectState,
         impulses: Sequence[Tuple[float, float]],
         dt: float = 1.0,
+        local_hour: float | None = None,
     ) -> AffectState:
         """Relax toward the (possibly drifting) reference, apply impulses."""
         t = state.t + max(0.0, dt)
         v_ref0, a_ref = float(self.ref["valence"]), float(self.ref["arousal"])
 
         if self.residue_enabled:
-            v_ref = float(state.ref_valence) if state.ref_valence is not None else v_ref0
+            base_v_ref = float(state.ref_valence) if state.ref_valence is not None else v_ref0
         else:
-            v_ref = v_ref0
+            base_v_ref = v_ref0
+        v_ref = _clamp(
+            base_v_ref + self.circadian_offset(local_hour),
+            *self.bounds["valence"],
+        )
 
         v = v_ref + (state.valence - v_ref) * self.decay_factor("valence", dt)
         a = a_ref + (state.arousal - a_ref) * self.decay_factor("arousal", dt)
@@ -118,7 +141,7 @@ class AffectModel:
         a = _clamp(a, *self.bounds["arousal"])
 
         if self.residue_enabled:
-            new_v_ref = v_ref + (v - v_ref) * self.residue_rate
+            new_v_ref = base_v_ref + (v - v_ref) * self.residue_rate
             new_v_ref = _clamp(
                 new_v_ref,
                 v_ref0 - self.residue_max_shift,
@@ -135,10 +158,11 @@ class AffectModel:
         state: AffectState,
         resolved: Iterable[Tuple[float, float, float]],
         dt: float = 1.0,
+        local_hour: float | None = None,
     ) -> AffectState:
         """``resolved`` is an iterable of (valence_delta, arousal_delta, intensity)."""
         impulses = [(dv * k, da * k) for dv, da, k in resolved]
-        return self.advance(state, impulses, dt)
+        return self.advance(state, impulses, dt, local_hour=local_hour)
 
     # -- read-outs -------------------------------------------------------
     def _arousal_dev(self, state: AffectState) -> float:

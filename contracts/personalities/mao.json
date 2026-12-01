@@ -120,6 +120,13 @@
         "rate": 0.02,
         "max_shift": 0.3
       }
+    },
+    "temporal": {
+      "circadian": {
+        "enabled": true,
+        "peak_hour": 17.0,
+        "amplitude": 0.06
+      }
     }
   },
   "display_name": "Mao",

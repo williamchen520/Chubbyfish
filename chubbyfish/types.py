@@ -103,6 +103,7 @@ class StepInput:
     user_valence: Optional[float] = None
     dt_turns: float = 1.0
     elapsed_seconds: Optional[float] = None
+    local_hour: Optional[float] = None
     scenario_meta: Optional[Dict[str, Any]] = None
     feedback: Optional[Dict[str, float]] = None
 

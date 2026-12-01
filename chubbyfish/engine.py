@@ -226,7 +226,7 @@ class PersonalityEngine:
         scale = float(temporal.get("seconds_per_turn", 60.0))
         return seconds / scale if scale > 0 else 0.0
 
-    def advance_elapsed(self, elapsed_seconds: float) -> None:
+    def advance_elapsed(self, elapsed_seconds: float, local_hour: float | None = None) -> None:
         """Fast-forward continuous state after loading a session.
 
         This is the P0-3 load-time catch-up: no event, no decision, no
@@ -235,7 +235,9 @@ class PersonalityEngine:
         dt = self._elapsed_dt(elapsed_seconds)
         if dt <= 0:
             return
-        self.affect_state = self.affect_model.advance(self.affect_state, [], dt=dt)
+        self.affect_state = self.affect_model.advance(
+            self.affect_state, [], dt=dt, local_hour=local_hour,
+        )
         self.evidence.update([], dt=dt)
         if self.adaptive is not None:
             self.adaptive.observe({}, dt=dt)
@@ -253,7 +255,8 @@ class PersonalityEngine:
             dv, da = cfg.resolve_event(event)
             resolved.append((dv, da, float(event.intensity)))
         self.affect_state = self.affect_model.apply_events(
-            self.affect_state, resolved, dt=dt
+            self.affect_state, resolved, dt=dt,
+            local_hour=inp.local_hour,
         )
         self.evidence.update(inp.events, dt=dt)
 
@@ -603,6 +606,7 @@ class PersonalityEngine:
         dt_turns: float = 1.0,
         feedback: Optional[Dict[str, float]] = None,
         elapsed_seconds: Optional[float] = None,
+        local_hour: Optional[float] = None,
     ) -> StepOutput:
         """Route free text to a scenario with the configured rules, then step."""
         if self._router is None:
@@ -619,6 +623,7 @@ class PersonalityEngine:
                 tool_available=tool_available,
                 dt_turns=dt_turns,
                 elapsed_seconds=elapsed_seconds,
+                local_hour=local_hour,
                 scenario_meta=route.as_dict(),
                 feedback=feedback,
             )

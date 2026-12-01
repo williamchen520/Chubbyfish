@@ -70,6 +70,15 @@ class AffectTest(unittest.TestCase):
         # affect is a fast variable; the model has no reference to traits at all
         self.assertFalse(hasattr(self.model, "traits"))
 
+    def test_circadian_peak_raises_positive_reference(self):
+        cfg = dict(CFG.affect_cfg)
+        cfg["circadian"] = {"enabled": True, "peak_hour": 17.0, "amplitude": 0.06}
+        model = AffectModel(cfg)
+        peak = model.advance(model.initial(), [], dt=100.0, local_hour=17.0)
+        trough = model.advance(model.initial(), [], dt=100.0, local_hour=5.0)
+        self.assertGreater(peak.valence, trough.valence)
+        self.assertAlmostEqual(peak.valence - trough.valence, 0.12, places=2)
+
     def test_residue_drifts_reference_down_after_hostility(self):
         # P6 is enabled only in the chubby_ab profile after the profile gate.
         model = AffectModel(AB_CFG.affect_cfg)
