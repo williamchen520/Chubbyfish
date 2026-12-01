@@ -24,8 +24,9 @@ STATUS = {"experimental", "stable", "legacy", "deprecated"}
 BLAST = {"L0", "L1", "L2", "L3"}
 REQUIRED = {
     "id", "path", "status", "owner", "blast_radius", "tests",
-    "kill_switch", "falsification",
+    "kill_switch", "falsification", "layer", "diagram_group", "depends_on",
 }
+LAYERS = {"affect", "emotion", "memory", "state", "attention", "engine", "service"}
 CARD_FIELDS = ("claim", "prediction", "measurement", "pass", "kill", "ablation", "rollback")
 
 failures: list[str] = []
@@ -102,6 +103,12 @@ def check_registry() -> int:
         if module_id in ids:
             fail(f"duplicate module id {module_id}")
         ids.add(module_id)
+        if row.get("layer") not in LAYERS:
+            fail(f"{module_id}: bad layer {row.get('layer')!r}")
+        if not row.get("diagram_group"):
+            fail(f"{module_id}: empty diagram_group")
+        if not isinstance(row.get("depends_on"), list):
+            fail(f"{module_id}: depends_on must be a list")
         if row["status"] not in STATUS:
             fail(f"{module_id}: bad status {row['status']!r}")
         if row["blast_radius"] not in BLAST:
@@ -126,6 +133,26 @@ def check_registry() -> int:
         for contract in row.get("contracts") or []:
             if resolve(codemap, str(contract)) is None:
                 fail(f"{module_id}: contract not in codemap: {contract}")
+    by_id = {str(row.get("id")): row for row in modules if isinstance(row, dict)}
+    for module_id, row in by_id.items():
+        for dep in row.get("depends_on") or []:
+            if dep not in by_id:
+                fail(f"{module_id}: unknown dependency {dep}")
+    # DFS cycle check over module dependencies.
+    visiting, visited = set(), set()
+    def visit(node: str, path: list[str]) -> None:
+        if node in visiting:
+            fail("dependency cycle: " + " -> ".join(path + [node]))
+            return
+        if node in visited:
+            return
+        visiting.add(node)
+        for dep in by_id.get(node, {}).get("depends_on") or []:
+            visit(str(dep), path + [node])
+        visiting.remove(node)
+        visited.add(node)
+    for module_id in by_id:
+        visit(module_id, [])
     return len(modules)
 
 
@@ -143,6 +170,8 @@ def main() -> int:
     count = count_tests()
     check_readme_count(count)
     modules = check_registry()
+    if not (ROOT / "docs/architecture.json").is_file():
+        fail("missing generated docs/architecture.json")
     for asset in ("docs/assets/architecture.png", "docs/assets/routing.png"):
         if not (ROOT / asset).is_file():
             fail(f"missing diagram: {asset}")

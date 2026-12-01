@@ -8,12 +8,39 @@
       "status": "stable",
       "owner": "engine",
       "blast_radius": "L2",
-      "inputs": ["StepInput", "config", "session state"],
-      "outputs": ["StepOutput", "audit record"],
-      "contracts": ["affect.attack_gain", "memory.activation.enabled"],
-      "tests": ["tests/test_engine.py"],
+      "inputs": [
+        "StepInput",
+        "config",
+        "session state"
+      ],
+      "outputs": [
+        "StepOutput",
+        "audit record"
+      ],
+      "contracts": [
+        "affect.attack_gain",
+        "memory.activation.enabled"
+      ],
+      "tests": [
+        "tests/test_engine.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "engine",
+      "diagram_group": "decision",
+      "depends_on": [
+        "affect.core",
+        "emotion.episodes",
+        "memory.affect_tag",
+        "body.action_cost",
+        "morality.core",
+        "future.core",
+        "attention.core",
+        "self_model.core",
+        "intention.core",
+        "user_model.core",
+        "development.core"
+      ]
     },
     {
       "id": "affect.core",
@@ -21,12 +48,27 @@
       "status": "stable",
       "owner": "engine",
       "blast_radius": "L2",
-      "inputs": ["events", "elapsed_seconds", "circadian"],
-      "outputs": ["valence", "arousal"],
-      "contracts": ["affect.attack_gain", "affect.max_abs_delta"],
-      "tests": ["tests/test_affect.py"],
+      "inputs": [
+        "events",
+        "elapsed_seconds",
+        "circadian"
+      ],
+      "outputs": [
+        "valence",
+        "arousal"
+      ],
+      "contracts": [
+        "affect.attack_gain",
+        "affect.max_abs_delta"
+      ],
+      "tests": [
+        "tests/test_affect.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "affect",
+      "diagram_group": "affect",
+      "depends_on": []
     },
     {
       "id": "emotion.episodes",
@@ -34,16 +76,30 @@
       "status": "stable",
       "owner": "emotion",
       "blast_radius": "L2",
-      "inputs": ["appraisal.emotions", "body_state", "prior episodes"],
-      "outputs": ["emotion_episodes", "emotion_regulation"],
+      "inputs": [
+        "appraisal.emotions",
+        "body_state",
+        "prior episodes"
+      ],
+      "outputs": [
+        "emotion_episodes",
+        "emotion_regulation"
+      ],
       "contracts": [
         "emotion.episode_half_life_turns",
         "emotion.max_episodes",
         "emotion.episode_carryover_gain"
       ],
-      "tests": ["tests/test_emotion_episodes.py"],
+      "tests": [
+        "tests/test_emotion_episodes.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "emotion",
+      "diagram_group": "emotion",
+      "depends_on": [
+        "affect.core"
+      ]
     },
     {
       "id": "emotion.echo",
@@ -51,12 +107,30 @@
       "status": "stable",
       "owner": "emotion",
       "blast_radius": "L3",
-      "inputs": ["recalled.affect_tag", "created_at", "recall_probability"],
-      "outputs": ["echo.dv", "echo.da"],
-      "contracts": ["affect.echo.enabled", "affect.echo.gain", "affect.echo.max_echo"],
-      "tests": ["tests/test_echo.py"],
+      "inputs": [
+        "recalled.affect_tag",
+        "created_at",
+        "recall_probability"
+      ],
+      "outputs": [
+        "echo.dv",
+        "echo.da"
+      ],
+      "contracts": [
+        "affect.echo.enabled",
+        "affect.echo.gain",
+        "affect.echo.max_echo"
+      ],
+      "tests": [
+        "tests/test_echo.py"
+      ],
       "kill_switch": "affect.echo.enabled",
-      "falsification": "docs/falsification/0001_emotional_echo.md"
+      "falsification": "docs/falsification/0001_emotional_echo.md",
+      "layer": "emotion",
+      "diagram_group": "emotion",
+      "depends_on": [
+        "memory.affect_tag"
+      ]
     },
     {
       "id": "memory.mood_bias",
@@ -64,12 +138,27 @@
       "status": "stable",
       "owner": "memory",
       "blast_radius": "L3",
-      "inputs": ["mood_dev", "affect_tag"],
-      "outputs": ["activation.mood"],
-      "contracts": ["memory.activation.mood_weight"],
-      "tests": ["tests/test_activation.py"],
+      "inputs": [
+        "mood_dev",
+        "affect_tag"
+      ],
+      "outputs": [
+        "activation.mood"
+      ],
+      "contracts": [
+        "memory.activation.mood_weight"
+      ],
+      "tests": [
+        "tests/test_activation.py"
+      ],
       "kill_switch": "memory.activation.mood_weight",
-      "falsification": "docs/falsification/0001_emotional_echo.md"
+      "falsification": "docs/falsification/0001_emotional_echo.md",
+      "layer": "memory",
+      "diagram_group": "memory",
+      "depends_on": [
+        "affect.core",
+        "memory.affect_tag"
+      ]
     },
     {
       "id": "emotion.recall_relief",
@@ -77,12 +166,28 @@
       "status": "stable",
       "owner": "emotion",
       "blast_radius": "L3",
-      "inputs": ["recalled emotion_knot", "prior episodes"],
-      "outputs": ["relieved episodes"],
-      "contracts": ["emotion.recall_relief.enabled", "emotion.recall_relief.rate"],
-      "tests": ["tests/test_emotion_episodes.py"],
+      "inputs": [
+        "recalled emotion_knot",
+        "prior episodes"
+      ],
+      "outputs": [
+        "relieved episodes"
+      ],
+      "contracts": [
+        "emotion.recall_relief.enabled",
+        "emotion.recall_relief.rate"
+      ],
+      "tests": [
+        "tests/test_emotion_episodes.py"
+      ],
       "kill_switch": "emotion.recall_relief.enabled",
-      "falsification": "docs/falsification/0002_emotion_arc.md"
+      "falsification": "docs/falsification/0002_emotion_arc.md",
+      "layer": "emotion",
+      "diagram_group": "emotion",
+      "depends_on": [
+        "emotion.episodes",
+        "memory.affect_tag"
+      ]
     },
     {
       "id": "emotion.rumination",
@@ -90,16 +195,28 @@
       "status": "stable",
       "owner": "emotion",
       "blast_radius": "L3",
-      "inputs": ["persistent negative episodes"],
-      "outputs": ["rumination.dv", "rumination.da"],
+      "inputs": [
+        "persistent negative episodes"
+      ],
+      "outputs": [
+        "rumination.dv",
+        "rumination.da"
+      ],
       "contracts": [
         "emotion.rumination.enabled",
         "emotion.rumination.threshold",
         "emotion.rumination.gain"
       ],
-      "tests": ["tests/test_emotion_episodes.py"],
+      "tests": [
+        "tests/test_emotion_episodes.py"
+      ],
       "kill_switch": "emotion.rumination.enabled",
-      "falsification": "docs/falsification/0002_emotion_arc.md"
+      "falsification": "docs/falsification/0002_emotion_arc.md",
+      "layer": "emotion",
+      "diagram_group": "emotion",
+      "depends_on": [
+        "emotion.episodes"
+      ]
     },
     {
       "id": "emotion.repair",
@@ -107,12 +224,27 @@
       "status": "stable",
       "owner": "emotion",
       "blast_radius": "L3",
-      "inputs": ["StepInput.repair", "negative episodes"],
-      "outputs": ["repaired / closed episodes"],
-      "contracts": ["emotion.repair.enabled", "emotion.repair.rate"],
-      "tests": ["tests/test_emotion_episodes.py"],
+      "inputs": [
+        "StepInput.repair",
+        "negative episodes"
+      ],
+      "outputs": [
+        "repaired / closed episodes"
+      ],
+      "contracts": [
+        "emotion.repair.enabled",
+        "emotion.repair.rate"
+      ],
+      "tests": [
+        "tests/test_emotion_episodes.py"
+      ],
       "kill_switch": "emotion.repair.enabled",
-      "falsification": "docs/falsification/0002_emotion_arc.md"
+      "falsification": "docs/falsification/0002_emotion_arc.md",
+      "layer": "emotion",
+      "diagram_group": "emotion",
+      "depends_on": [
+        "emotion.episodes"
+      ]
     },
     {
       "id": "emotion.relationship_tie",
@@ -120,15 +252,27 @@
       "status": "stable",
       "owner": "emotion",
       "blast_radius": "L3",
-      "inputs": ["unresolved episodes", "adaptive states"],
-      "outputs": ["trust / safety / rapport / patience caps"],
+      "inputs": [
+        "unresolved episodes",
+        "adaptive states"
+      ],
+      "outputs": [
+        "trust / safety / rapport / patience caps"
+      ],
       "contracts": [
         "emotion.relationship_tie.enabled",
         "emotion.relationship_tie.rate"
       ],
-      "tests": ["tests/test_emotion_episodes.py"],
+      "tests": [
+        "tests/test_emotion_episodes.py"
+      ],
       "kill_switch": "emotion.relationship_tie.enabled",
-      "falsification": "docs/falsification/0002_emotion_arc.md"
+      "falsification": "docs/falsification/0002_emotion_arc.md",
+      "layer": "emotion",
+      "diagram_group": "emotion",
+      "depends_on": [
+        "emotion.episodes"
+      ]
     },
     {
       "id": "memory.affect_tag",
@@ -136,12 +280,23 @@
       "status": "stable",
       "owner": "memory",
       "blast_radius": "L2",
-      "inputs": ["affect tag at encoding"],
-      "outputs": ["memory.affect_tag"],
+      "inputs": [
+        "affect tag at encoding"
+      ],
+      "outputs": [
+        "memory.affect_tag"
+      ],
       "contracts": [],
-      "tests": ["tests/test_echo.py"],
+      "tests": [
+        "tests/test_echo.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "memory",
+      "diagram_group": "memory",
+      "depends_on": [
+        "affect.core"
+      ]
     },
     {
       "id": "body.action_cost",
@@ -149,12 +304,21 @@
       "status": "stable",
       "owner": "state",
       "blast_radius": "L2",
-      "inputs": ["sampled behavior"],
-      "outputs": ["energy / tension cost"],
+      "inputs": [
+        "sampled behavior"
+      ],
+      "outputs": [
+        "energy / tension cost"
+      ],
       "contracts": [],
-      "tests": ["tests/test_body_state.py"],
+      "tests": [
+        "tests/test_body_state.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "state",
+      "diagram_group": "state",
+      "depends_on": []
     },
     {
       "id": "body.regulation_cost",
@@ -162,12 +326,23 @@
       "status": "stable",
       "owner": "state",
       "blast_radius": "L2",
-      "inputs": ["emotion_regulation.cost"],
-      "outputs": ["tension / sleep_debt"],
+      "inputs": [
+        "emotion_regulation.cost"
+      ],
+      "outputs": [
+        "tension / sleep_debt"
+      ],
       "contracts": [],
-      "tests": ["tests/test_body_state.py"],
+      "tests": [
+        "tests/test_body_state.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "state",
+      "diagram_group": "state",
+      "depends_on": [
+        "emotion.episodes"
+      ]
     },
     {
       "id": "morality.core",
@@ -175,12 +350,25 @@
       "status": "stable",
       "owner": "engine",
       "blast_radius": "L2",
-      "inputs": ["sampled behavior", "self_model.values"],
-      "outputs": ["pride / guilt / shame", "affect bias"],
+      "inputs": [
+        "sampled behavior",
+        "self_model.values"
+      ],
+      "outputs": [
+        "pride / guilt / shame",
+        "affect bias"
+      ],
       "contracts": [],
-      "tests": ["tests/test_morality.py"],
+      "tests": [
+        "tests/test_morality.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "engine",
+      "diagram_group": "decision",
+      "depends_on": [
+        "self_model.core"
+      ]
     },
     {
       "id": "future.core",
@@ -188,12 +376,22 @@
       "status": "stable",
       "owner": "state",
       "blast_radius": "L2",
-      "inputs": ["anticipations"],
-      "outputs": ["hope / fear / dread", "affect bias"],
+      "inputs": [
+        "anticipations"
+      ],
+      "outputs": [
+        "hope / fear / dread",
+        "affect bias"
+      ],
       "contracts": [],
-      "tests": ["tests/test_future.py"],
+      "tests": [
+        "tests/test_future.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "state",
+      "diagram_group": "state",
+      "depends_on": []
     },
     {
       "id": "attention.core",
@@ -201,12 +399,30 @@
       "status": "stable",
       "owner": "engine",
       "blast_radius": "L1",
-      "inputs": ["recalled", "intentions", "body", "affect"],
-      "outputs": ["focus", "inner_thought"],
+      "inputs": [
+        "recalled",
+        "intentions",
+        "body",
+        "affect"
+      ],
+      "outputs": [
+        "focus",
+        "inner_thought"
+      ],
       "contracts": [],
-      "tests": ["tests/test_attention.py"],
+      "tests": [
+        "tests/test_attention.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "attention",
+      "diagram_group": "attention",
+      "depends_on": [
+        "affect.core",
+        "memory.affect_tag",
+        "self_model.core",
+        "user_model.core"
+      ]
     },
     {
       "id": "self_model.core",
@@ -214,12 +430,21 @@
       "status": "stable",
       "owner": "state",
       "blast_radius": "L2",
-      "inputs": ["host patch"],
-      "outputs": ["self_model"],
+      "inputs": [
+        "host patch"
+      ],
+      "outputs": [
+        "self_model"
+      ],
       "contracts": [],
-      "tests": ["tests/test_self_model.py"],
+      "tests": [
+        "tests/test_self_model.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "state",
+      "diagram_group": "state",
+      "depends_on": []
     },
     {
       "id": "intention.core",
@@ -227,12 +452,21 @@
       "status": "stable",
       "owner": "state",
       "blast_radius": "L2",
-      "inputs": ["open intentions"],
-      "outputs": ["due intentions"],
+      "inputs": [
+        "open intentions"
+      ],
+      "outputs": [
+        "due intentions"
+      ],
       "contracts": [],
-      "tests": ["tests/test_intention.py"],
+      "tests": [
+        "tests/test_intention.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "state",
+      "diagram_group": "state",
+      "depends_on": []
     },
     {
       "id": "user_model.core",
@@ -240,12 +474,23 @@
       "status": "stable",
       "owner": "state",
       "blast_radius": "L2",
-      "inputs": ["host patch", "episodes"],
-      "outputs": ["user_model", "emotional_stance"],
+      "inputs": [
+        "host patch",
+        "episodes"
+      ],
+      "outputs": [
+        "user_model",
+        "emotional_stance"
+      ],
       "contracts": [],
-      "tests": ["tests/test_user_model.py"],
+      "tests": [
+        "tests/test_user_model.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "state",
+      "diagram_group": "state",
+      "depends_on": []
     },
     {
       "id": "development.core",
@@ -253,12 +498,21 @@
       "status": "stable",
       "owner": "state",
       "blast_radius": "L1",
-      "inputs": ["practice / life_event"],
-      "outputs": ["skills / life_events"],
+      "inputs": [
+        "practice / life_event"
+      ],
+      "outputs": [
+        "skills / life_events"
+      ],
       "contracts": [],
-      "tests": ["tests/test_development.py"],
+      "tests": [
+        "tests/test_development.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "state",
+      "diagram_group": "state",
+      "depends_on": []
     },
     {
       "id": "service.core",
@@ -266,12 +520,33 @@
       "status": "stable",
       "owner": "service",
       "blast_radius": "L2",
-      "inputs": ["HTTP payload", "SQLite", "memory"],
-      "outputs": ["decide results", "persisted state"],
+      "inputs": [
+        "HTTP payload",
+        "SQLite",
+        "memory"
+      ],
+      "outputs": [
+        "decide results",
+        "persisted state"
+      ],
       "contracts": [],
-      "tests": ["tests/test_service.py"],
+      "tests": [
+        "tests/test_service.py"
+      ],
       "kill_switch": null,
-      "falsification": null
+      "falsification": null,
+      "layer": "service",
+      "diagram_group": "service",
+      "depends_on": [
+        "engine.core",
+        "self_model.core",
+        "user_model.core",
+        "intention.core",
+        "body.action_cost",
+        "development.core",
+        "future.core",
+        "emotion.episodes"
+      ]
     }
   ]
 }

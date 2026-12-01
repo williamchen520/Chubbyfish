@@ -146,13 +146,13 @@ episode → session → emotion_objects → emotion_knot memory
 | 桌宠/LLM 接入（`integrations/`） | 15 | 1,107 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
-| 工具脚本（`scripts/`） | 12 | 1,659 |
-| 合约（`contracts/`） | 10 | 3,677 |
-| 文档（`docs/`） | 42 | 8,018 |
-| 其他（根目录 / CI / 资源） | 56 | 6,385 |
-| **合计** | **290** | **约 4.10 万行** |
+| 工具脚本（`scripts/`） | 13 | 1,771 |
+| 合约（`contracts/`） | 10 | 3,952 |
+| 文档（`docs/`） | 43 | 8,409 |
+| 其他（根目录 / CI / 资源） | 56 | 6,410 |
+| **合计** | **292** | **约 4.18 万行** |
 
-仓库 tracked 文件 290 个（287 个文本 + 3 个二进制）。文本合计 41,030 行；其中 Python 21,090 行。测试：299 个 Python + 8 个 Node。
+仓库 tracked 文件 292 个（289 个文本 + 3 个二进制）。文本合计 41,833 行；其中 Python 21,090 行。测试：299 个 Python + 8 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -207,9 +207,12 @@ out/                       运行产物（报告、图、权重、审计日志�
 - [docs/adr/0001](docs/adr/0001-record-architecture-decisions.md)：架构决策记录格式。
 - [docs/falsification/](docs/falsification/)：行为机制的反证卡与模板。
 - [scripts/governance_check.py](scripts/governance_check.py)：CI 强制检查 registry、kill switch、测试计数和图表资产。
+- [docs/architecture.json](docs/architecture.json)：从 module registry 生成的机器可读架构；不可手改。
+- [scripts/build_architecture.py](scripts/build_architecture.py)：生成 / `--check` 架构 JSON。
 
 ```powershell
 python scripts/governance_check.py
+python scripts/build_architecture.py --check
 ```
 
 核心原则：

@@ -28,6 +28,9 @@ jobs:
       - name: governance
         run: python scripts/governance_check.py
 
+      - name: architecture drift
+        run: python scripts/build_architecture.py --check
+
       - name: compile
         run: python -m compileall -q chubbyfish service tests scripts
 

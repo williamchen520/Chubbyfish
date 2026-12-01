@@ -1,0 +1,390 @@
+{
+  "schema_version": 1,
+  "generated_from": "contracts/module_registry.json",
+  "layers": [
+    "affect",
+    "emotion",
+    "memory",
+    "state",
+    "attention",
+    "engine",
+    "service"
+  ],
+  "modules": [
+    {
+      "id": "engine.core",
+      "path": "chubbyfish/engine.py",
+      "layer": "engine",
+      "diagram_group": "decision",
+      "status": "stable",
+      "blast_radius": "L2",
+      "depends_on": [
+        "affect.core",
+        "emotion.episodes",
+        "memory.affect_tag",
+        "body.action_cost",
+        "morality.core",
+        "future.core",
+        "attention.core",
+        "self_model.core",
+        "intention.core",
+        "user_model.core",
+        "development.core"
+      ]
+    },
+    {
+      "id": "affect.core",
+      "path": "chubbyfish/affect.py",
+      "layer": "affect",
+      "diagram_group": "affect",
+      "status": "stable",
+      "blast_radius": "L2",
+      "depends_on": []
+    },
+    {
+      "id": "emotion.episodes",
+      "path": "chubbyfish/emotion.py",
+      "layer": "emotion",
+      "diagram_group": "emotion",
+      "status": "stable",
+      "blast_radius": "L2",
+      "depends_on": [
+        "affect.core"
+      ]
+    },
+    {
+      "id": "emotion.echo",
+      "path": "chubbyfish/echo.py",
+      "layer": "emotion",
+      "diagram_group": "emotion",
+      "status": "stable",
+      "blast_radius": "L3",
+      "depends_on": [
+        "memory.affect_tag"
+      ]
+    },
+    {
+      "id": "memory.mood_bias",
+      "path": "chubbyfish/activation.py",
+      "layer": "memory",
+      "diagram_group": "memory",
+      "status": "stable",
+      "blast_radius": "L3",
+      "depends_on": [
+        "affect.core",
+        "memory.affect_tag"
+      ]
+    },
+    {
+      "id": "emotion.recall_relief",
+      "path": "chubbyfish/emotion.py",
+      "layer": "emotion",
+      "diagram_group": "emotion",
+      "status": "stable",
+      "blast_radius": "L3",
+      "depends_on": [
+        "emotion.episodes",
+        "memory.affect_tag"
+      ]
+    },
+    {
+      "id": "emotion.rumination",
+      "path": "chubbyfish/emotion.py",
+      "layer": "emotion",
+      "diagram_group": "emotion",
+      "status": "stable",
+      "blast_radius": "L3",
+      "depends_on": [
+        "emotion.episodes"
+      ]
+    },
+    {
+      "id": "emotion.repair",
+      "path": "chubbyfish/emotion.py",
+      "layer": "emotion",
+      "diagram_group": "emotion",
+      "status": "stable",
+      "blast_radius": "L3",
+      "depends_on": [
+        "emotion.episodes"
+      ]
+    },
+    {
+      "id": "emotion.relationship_tie",
+      "path": "chubbyfish/emotion.py",
+      "layer": "emotion",
+      "diagram_group": "emotion",
+      "status": "stable",
+      "blast_radius": "L3",
+      "depends_on": [
+        "emotion.episodes"
+      ]
+    },
+    {
+      "id": "memory.affect_tag",
+      "path": "chubbyfish/memory/store.py",
+      "layer": "memory",
+      "diagram_group": "memory",
+      "status": "stable",
+      "blast_radius": "L2",
+      "depends_on": [
+        "affect.core"
+      ]
+    },
+    {
+      "id": "body.action_cost",
+      "path": "chubbyfish/body_state.py",
+      "layer": "state",
+      "diagram_group": "state",
+      "status": "stable",
+      "blast_radius": "L2",
+      "depends_on": []
+    },
+    {
+      "id": "body.regulation_cost",
+      "path": "chubbyfish/body_state.py",
+      "layer": "state",
+      "diagram_group": "state",
+      "status": "stable",
+      "blast_radius": "L2",
+      "depends_on": [
+        "emotion.episodes"
+      ]
+    },
+    {
+      "id": "morality.core",
+      "path": "chubbyfish/morality.py",
+      "layer": "engine",
+      "diagram_group": "decision",
+      "status": "stable",
+      "blast_radius": "L2",
+      "depends_on": [
+        "self_model.core"
+      ]
+    },
+    {
+      "id": "future.core",
+      "path": "chubbyfish/future.py",
+      "layer": "state",
+      "diagram_group": "state",
+      "status": "stable",
+      "blast_radius": "L2",
+      "depends_on": []
+    },
+    {
+      "id": "attention.core",
+      "path": "chubbyfish/attention.py",
+      "layer": "attention",
+      "diagram_group": "attention",
+      "status": "stable",
+      "blast_radius": "L1",
+      "depends_on": [
+        "affect.core",
+        "memory.affect_tag",
+        "self_model.core",
+        "user_model.core"
+      ]
+    },
+    {
+      "id": "self_model.core",
+      "path": "chubbyfish/self_model.py",
+      "layer": "state",
+      "diagram_group": "state",
+      "status": "stable",
+      "blast_radius": "L2",
+      "depends_on": []
+    },
+    {
+      "id": "intention.core",
+      "path": "chubbyfish/intention.py",
+      "layer": "state",
+      "diagram_group": "state",
+      "status": "stable",
+      "blast_radius": "L2",
+      "depends_on": []
+    },
+    {
+      "id": "user_model.core",
+      "path": "chubbyfish/user_model.py",
+      "layer": "state",
+      "diagram_group": "state",
+      "status": "stable",
+      "blast_radius": "L2",
+      "depends_on": []
+    },
+    {
+      "id": "development.core",
+      "path": "chubbyfish/development.py",
+      "layer": "state",
+      "diagram_group": "state",
+      "status": "stable",
+      "blast_radius": "L1",
+      "depends_on": []
+    },
+    {
+      "id": "service.core",
+      "path": "service/core.py",
+      "layer": "service",
+      "diagram_group": "service",
+      "status": "stable",
+      "blast_radius": "L2",
+      "depends_on": [
+        "engine.core",
+        "self_model.core",
+        "user_model.core",
+        "intention.core",
+        "body.action_cost",
+        "development.core",
+        "future.core",
+        "emotion.episodes"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "affect.core",
+      "to": "engine.core"
+    },
+    {
+      "from": "emotion.episodes",
+      "to": "engine.core"
+    },
+    {
+      "from": "memory.affect_tag",
+      "to": "engine.core"
+    },
+    {
+      "from": "body.action_cost",
+      "to": "engine.core"
+    },
+    {
+      "from": "morality.core",
+      "to": "engine.core"
+    },
+    {
+      "from": "future.core",
+      "to": "engine.core"
+    },
+    {
+      "from": "attention.core",
+      "to": "engine.core"
+    },
+    {
+      "from": "self_model.core",
+      "to": "engine.core"
+    },
+    {
+      "from": "intention.core",
+      "to": "engine.core"
+    },
+    {
+      "from": "user_model.core",
+      "to": "engine.core"
+    },
+    {
+      "from": "development.core",
+      "to": "engine.core"
+    },
+    {
+      "from": "affect.core",
+      "to": "emotion.episodes"
+    },
+    {
+      "from": "memory.affect_tag",
+      "to": "emotion.echo"
+    },
+    {
+      "from": "affect.core",
+      "to": "memory.mood_bias"
+    },
+    {
+      "from": "memory.affect_tag",
+      "to": "memory.mood_bias"
+    },
+    {
+      "from": "emotion.episodes",
+      "to": "emotion.recall_relief"
+    },
+    {
+      "from": "memory.affect_tag",
+      "to": "emotion.recall_relief"
+    },
+    {
+      "from": "emotion.episodes",
+      "to": "emotion.rumination"
+    },
+    {
+      "from": "emotion.episodes",
+      "to": "emotion.repair"
+    },
+    {
+      "from": "emotion.episodes",
+      "to": "emotion.relationship_tie"
+    },
+    {
+      "from": "affect.core",
+      "to": "memory.affect_tag"
+    },
+    {
+      "from": "emotion.episodes",
+      "to": "body.regulation_cost"
+    },
+    {
+      "from": "self_model.core",
+      "to": "morality.core"
+    },
+    {
+      "from": "affect.core",
+      "to": "attention.core"
+    },
+    {
+      "from": "memory.affect_tag",
+      "to": "attention.core"
+    },
+    {
+      "from": "self_model.core",
+      "to": "attention.core"
+    },
+    {
+      "from": "user_model.core",
+      "to": "attention.core"
+    },
+    {
+      "from": "engine.core",
+      "to": "service.core"
+    },
+    {
+      "from": "self_model.core",
+      "to": "service.core"
+    },
+    {
+      "from": "user_model.core",
+      "to": "service.core"
+    },
+    {
+      "from": "intention.core",
+      "to": "service.core"
+    },
+    {
+      "from": "body.action_cost",
+      "to": "service.core"
+    },
+    {
+      "from": "development.core",
+      "to": "service.core"
+    },
+    {
+      "from": "future.core",
+      "to": "service.core"
+    },
+    {
+      "from": "emotion.episodes",
+      "to": "service.core"
+    }
+  ],
+  "stats": {
+    "modules": 20,
+    "edges": 35,
+    "layers": 7
+  }
+}

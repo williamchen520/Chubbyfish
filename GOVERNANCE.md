@@ -207,7 +207,26 @@ python scripts/make_diagrams.py
 
 ---
 
-## 6. CI 门禁
+## 6. 架构 JSON 是生成物
+
+`docs/architecture.json` 从 `contracts/module_registry.json` 生成：
+
+```powershell
+python scripts/build_architecture.py
+python scripts/build_architecture.py --check
+```
+
+规则：
+
+```text
+registry 是唯一事实源
+architecture.json 不允许手改
+CI 用 --check 阻止漂移
+```
+
+`layer` / `diagram_group` / `depends_on` 都在 registry 中维护。
+
+## 7. CI 门禁
 
 本地：
 
@@ -240,7 +259,7 @@ Falsification 卡字段完整
 
 ---
 
-## 7. 例外与债务
+## 8. 例外与债务
 
 历史模块可以标为 `legacy`，但：
 
@@ -254,7 +273,7 @@ legacy 改动必须至少补一个测试
 
 ---
 
-## 8. 一句话检查表
+## 9. 一句话检查表
 
 提交前问自己：
 

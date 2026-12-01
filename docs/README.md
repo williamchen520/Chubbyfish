@@ -39,6 +39,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 
 - [别人的算法与借鉴](related_work.md)：CharacterGLM / RoleLLM / InCharacter / CharacterEval / DPC / Personality Sliders / Generative Agents 的代码级拆解，以及借/不借清单。
 - [选择理论的算法位置](choice_theory.md)：Thurstone / Bradley–Terry / Luce / McFadden / 前景理论 / DFT / 贝叶斯采样的核对与映射，说明我们的 softmax 是 conditional logit，以及哪些只能借概念。
+- [机器可读架构](architecture.json)：从 module_registry 生成，`--check` 防漂移。
 - [治理规则](../GOVERNANCE.md)：自适应 SDD、Falsify、Codemap、L0–L3 变更等级。
 - [情绪闭环收束](26_emotion_arc_closure.md)：回忆削弱、修复关闭、关系软上限。
 - [核心环与概念索引](24_core_loop.md)：每个模块挂在 `step()` 的哪一点、状态所有权与五条不变量。
