@@ -13,6 +13,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
+
+def _now() -> str:
+    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
 LABELS = {
     "joy": "开心",
     "anger": "生气",
@@ -285,6 +289,39 @@ def relieve(
             })
         out.append(item)
     return {"episodes": out, "relieved": relieved}
+
+
+def repair(
+    episodes: Optional[List[Dict[str, Any]]],
+    cfg: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """A repair gesture lowers negative episodes; it does not erase history."""
+    cfg = dict(cfg or {})
+    if not cfg.get("enabled", True) or not episodes:
+        return {"episodes": list(episodes or []), "repaired": [], "closed": []}
+    rate = max(0.0, min(0.8, float(cfg.get("rate", 0.35))))
+    out = []
+    repaired = []
+    closed = []
+    for row in episodes:
+        item = dict(row)
+        name = str(item.get("name", ""))
+        if name in ("anger", "sadness", "anxiety", "loneliness"):
+            before = float(item.get("felt_intensity", 0.0))
+            item["felt_intensity"] = round(_clamp(before * (1.0 - rate)), 6)
+            item["expressed_intensity"] = round(
+                _clamp(float(item.get("expressed_intensity", 0.0)) * (1.0 - rate)), 6
+            )
+            item["repaired_at"] = _now()
+            repaired.append({
+                "name": name, "object": item.get("object"),
+                "before": round(before, 6), "after": item["felt_intensity"],
+            })
+            if before >= 0.15 and item["felt_intensity"] < 0.15:
+                closed.append({"name": name, "object": item.get("object")})
+        if item.get("felt_intensity", 0.0) >= 0.04:
+            out.append(item)
+    return {"episodes": out, "repaired": repaired, "closed": closed}
 
 
 def merge(

@@ -379,6 +379,11 @@
       "intimacy": {
         "valence": 0.2,
         "arousal": -0.05
+      },
+      "user_repair": {
+        "valence": 0.35,
+        "arousal": 0.1,
+        "description": "用户明确道歉或尝试修复"
       }
     },
     "style": {
@@ -1042,6 +1047,10 @@
     "recall_relief": {
       "enabled": true,
       "rate": 0.08
+    },
+    "repair": {
+      "enabled": true,
+      "rate": 0.8
     }
   }
 }

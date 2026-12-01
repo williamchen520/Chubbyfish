@@ -584,3 +584,12 @@ emotion_knot memory
 kind=emotion_knot recall
   → relief rate 0.08
 ```
+
+
+## 21. 道歉 / 修复（已完成）
+
+```text
+user_repair event
+  → emotion.repair(rate=0.8)
+  → unresolved 关闭
+```

@@ -1555,6 +1555,20 @@
               "maximum": 0.5
             }
           }
+        },
+        "repair": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.8
+            }
+          }
         }
       }
     }

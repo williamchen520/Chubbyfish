@@ -603,3 +603,15 @@ emotion_knot memory 被 recall
 ```
 
 不是一次原谅，只是回忆本身让尖角变钝。
+
+
+## 17. 道歉 / 修复关闭 unresolved（已完成）
+
+```text
+检测 user_repair（文本或显式 payload）
+  → 负向 episode felt × (1 - 0.8)
+  → 低于 0.15 从 unresolved 移除
+  → emotion_knot memory 仍保留
+```
+
+修复不是删除历史，只是关闭当前心结。

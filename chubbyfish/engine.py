@@ -425,6 +425,12 @@ class PersonalityEngine:
             half_life_turns=float(emotion_cfg.get("episode_half_life_turns", 6.0)),
             max_episodes=int(emotion_cfg.get("max_episodes", 8)),
         )
+        repair = {"episodes": emotion_episodes, "repaired": [], "closed": []}
+        if inp.repair:
+            repair = emotion_module.repair(
+                emotion_episodes, emotion_cfg.get("repair", {})
+            )
+            emotion_episodes = repair["episodes"]
         appraisal_cfg = cfg.appraisal_cfg
         appraisal_bias = None
         if appraisal_cfg.get("enabled"):
@@ -614,6 +620,7 @@ class PersonalityEngine:
             "emotion_regulation": emotion_regulation,
             "emotion_episodes": emotion_episodes,
             "emotion_relief": relief.get("relieved") or [],
+            "repair": {"repaired": repair.get("repaired") or [], "closed": repair.get("closed") or []},
             "morality": morality,
             "echo": echo,
             "reconsolidation": reconsolidation,
@@ -714,6 +721,7 @@ class PersonalityEngine:
             emotion_regulation=emotion_regulation,
             emotion_episodes=emotion_episodes,
             emotion_relief=relief.get("relieved") or [],
+            repair={"repaired": repair.get("repaired") or [], "closed": repair.get("closed") or []},
             morality=morality,
             echo=echo,
             affect_drivers=affect_drivers,
@@ -792,6 +800,7 @@ class PersonalityEngine:
         attention: Optional[Sequence[Dict[str, Any]]] = None,
         regulation: str = "auto",
         emotion_episodes: Optional[Sequence[Dict[str, Any]]] = None,
+        repair: bool = False,
         intentions: Optional[Sequence[Dict[str, Any]]] = None,
         due_intentions: Optional[Sequence[Dict[str, Any]]] = None,
     ) -> StepOutput:
@@ -821,6 +830,7 @@ class PersonalityEngine:
                 attention=list(attention or []),
                 regulation=regulation,
                 emotion_episodes=list(emotion_episodes or []),
+                repair=repair,
                 intentions=list(intentions or []),
                 due_intentions=list(due_intentions or []),
                 scenario_meta=route.as_dict(),

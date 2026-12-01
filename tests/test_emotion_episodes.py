@@ -119,6 +119,27 @@ class EmotionEpisodeTest(unittest.TestCase):
         untouched = emotion.relieve(episodes, [{"memory_id": "other", "kind": "emotion_knot"}])
         self.assertEqual(untouched["episodes"][0]["felt_intensity"], 0.5)
 
+    def test_repair_closes_unresolved_knot(self):
+        first = self.service.decide({
+            "personality": "mao", "user_id": "repair-user",
+            "text": "你根本没用",
+            "events": [{"type": "user_hostility", "intensity": 1.0}],
+        })
+        self.assertTrue(first["emotion_episodes"])
+        before = self.service.user_get({
+            "personality": "mao", "user_id": "repair-user",
+        })["user_model"]["emotional_stance"]
+        self.assertTrue(before["unresolved"])
+        second = self.service.decide({
+            "session_id": first["session_id"], "personality": "mao",
+            "user_id": "repair-user", "text": "对不起，我错了",
+        })
+        self.assertTrue(second["repair"]["repaired"])
+        after = self.service.user_get({
+            "personality": "mao", "user_id": "repair-user",
+        })["user_model"]["emotional_stance"]
+        self.assertFalse(after["unresolved"])
+
     def test_rumination_reactivates_strong_negative_episode(self):
         episodes = [{
             "name": "anger", "label": "生气", "object": "user", "cause": "hostility",

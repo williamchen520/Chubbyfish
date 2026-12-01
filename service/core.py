@@ -384,6 +384,18 @@ class ChubbyService:
                 event_id=str(raw.get("event_id") or uuid.uuid4().hex),
                 payload=raw.get("payload") if isinstance(raw.get("payload"), dict) else {},
             ))
+        repair_text = str(text or "").lower()
+        repair_detected = bool(payload.get("repair")) or any(
+            marker in repair_text for marker in (
+                "对不起", "抱歉", "我错了", "是我不好", "不该", "sorry", "apologize", "原谅我"
+            )
+        ) or any(event.type == "user_repair" for event in events)
+        if repair_detected and not any(event.type == "user_repair" for event in events):
+            events.append(EventEnvelope(
+                type="user_repair", intensity=1.0, occurred_at=None,
+                recorded_at=recorded_at, source="text", sequence=len(events),
+                event_id=uuid.uuid4().hex, payload={},
+            ))
         feedback: Dict[str, float] = {}
         for key, value in (payload.get("feedback") or {}).items():
             if key not in ("explicit", "task", "text"):
@@ -453,6 +465,7 @@ class ChubbyService:
                         attention=prior_attention,
                         regulation=regulation,
                         emotion_episodes=prior_emotions,
+                        repair=repair_detected,
                         intentions=stored_intentions,
                         due_intentions=due_intentions,
                         scenario_meta={"matched": "explicit", "confidence": 1.0},
@@ -477,6 +490,7 @@ class ChubbyService:
                         attention=prior_attention,
                         regulation=regulation,
                         emotion_episodes=prior_emotions,
+                        repair=repair_detected,
                         intentions=stored_intentions,
                         due_intentions=due_intentions,
                         feedback=feedback or None,
