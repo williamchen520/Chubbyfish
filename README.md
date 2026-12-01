@@ -146,13 +146,13 @@ episode → session → emotion_objects → emotion_knot memory
 | 桌宠/LLM 接入（`integrations/`） | 15 | 1,107 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
-| 工具脚本（`scripts/`） | 11 | 1,496 |
-| 合约（`contracts/`） | 9 | 3,400 |
-| 文档（`docs/`） | 38 | 7,737 |
-| 其他（根目录 / CI / 资源） | 55 | 6,089 |
-| **合计** | **283** | **约 4.00 万行** |
+| 工具脚本（`scripts/`） | 12 | 1,659 |
+| 合约（`contracts/`） | 10 | 3,677 |
+| 文档（`docs/`） | 42 | 8,018 |
+| 其他（根目录 / CI / 资源） | 56 | 6,385 |
+| **合计** | **290** | **约 4.10 万行** |
 
-仓库 tracked 文件 283 个（280 个文本 + 3 个二进制）。文本合计 40,013 行；Python 21,090 行、Markdown 9,097 行、JSON 8,076 行。测试：299 个 Python + 8 个 Node。
+仓库 tracked 文件 290 个（287 个文本 + 3 个二进制）。文本合计 41,030 行；其中 Python 21,090 行。测试：299 个 Python + 8 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -196,6 +196,29 @@ train/                     数据集生成 + MLP 离线训练
 harness/                   A/B 实验、指标、报告
 tests/                     单元测试
 out/                       运行产物（报告、图、权重、审计日志）
+```
+
+## 治理
+
+项目超过 4 万行后，规则不再靠记忆维护：
+
+- [GOVERNANCE.md](GOVERNANCE.md)：自适应 SDD、Falsify、Codemap 与 L0–L3 变更等级。
+- [contracts/module_registry.json](contracts/module_registry.json)：模块级事实源（owner / blast radius / tests / kill switch / falsification）。
+- [docs/adr/0001](docs/adr/0001-record-architecture-decisions.md)：架构决策记录格式。
+- [docs/falsification/](docs/falsification/)：行为机制的反证卡与模板。
+- [scripts/governance_check.py](scripts/governance_check.py)：CI 强制检查 registry、kill switch、测试计数和图表资产。
+
+```powershell
+python scripts/governance_check.py
+```
+
+核心原则：
+
+```text
+L0 文档    → 链接检查
+L1 配置    → codemap + 单元测试
+L2 状态    → 迁移 + 兼容 + 集成测试
+L3 行为    → kill switch + Falsification 卡 + 消融 + 回滚
 ```
 
 ## 四条硬规则（代码里也是这么写的）

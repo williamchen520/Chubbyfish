@@ -25,6 +25,9 @@ jobs:
       - name: isolation check
         run: python scripts/check_isolation.py
 
+      - name: governance
+        run: python scripts/governance_check.py
+
       - name: compile
         run: python -m compileall -q chubbyfish service tests scripts
 
