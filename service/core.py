@@ -29,6 +29,7 @@ from chubbyfish import intention as intention_module
 from chubbyfish import self_model as self_model_module
 from chubbyfish import user_model as user_model_module
 from chubbyfish import body_state as body_state_module
+from chubbyfish import development as development_module
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, EventEnvelope, StepInput
@@ -170,6 +171,7 @@ class ChubbyService:
         self.intention_audit_path = self.audit_path.parent / "intention_audit.jsonl"
         self.user_model_audit_path = self.audit_path.parent / "user_model_audit.jsonl"
         self.body_audit_path = self.audit_path.parent / "body_audit.jsonl"
+        self.development_audit_path = self.audit_path.parent / "development_audit.jsonl"
         self.memory = PersonalityMemory(
             memory_path or self.contracts.parent / "out" / "personality_memory.jsonl",
             max_total_rows=memory_max_rows,
@@ -329,6 +331,9 @@ class ChubbyService:
         body = body_state_module.normalize(
             self.store.get_body_state(personality), personality
         )
+        development = development_module.normalize(
+            self.store.get_development(personality), personality
+        )
         if elapsed_seconds is not None:
             body = body_state_module.advance(
                 body, elapsed_seconds, local_hour=local_hour
@@ -424,6 +429,7 @@ class ChubbyService:
                         user_id=user_id,
                         user_model=user_model,
                         body_state=body,
+                        development=development,
                         attention=prior_attention,
                         regulation=regulation,
                         intentions=stored_intentions,
@@ -445,6 +451,7 @@ class ChubbyService:
                         user_id=user_id,
                         user_model=user_model,
                         body_state=body,
+                        development=development,
                         attention=prior_attention,
                         regulation=regulation,
                         intentions=stored_intentions,
@@ -581,6 +588,60 @@ class ChubbyService:
             "mode": mode,
             "elapsed_seconds": elapsed_seconds,
         }
+
+    # -- learning / development -----------------------------------------
+    def development_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        state = development_module.normalize(
+            self.store.get_development(personality), personality
+        )
+        return {"personality": personality, "development": state,
+                "summary": development_module.summary(state)}
+
+    def development_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        current = development_module.normalize(
+            self.store.get_development(personality), personality
+        )
+        action = str(payload.get("action") or "practice")
+        if action == "practice":
+            skill = str(payload.get("skill") or "")
+            if not skill.strip():
+                raise ServiceError("practice requires skill")
+            state = development_module.practice(
+                current, skill, bool(payload.get("success", True)),
+                source=str(payload.get("source") or "practice"),
+            )
+        elif action == "life_event":
+            text = str(payload.get("text") or "")
+            if not text.strip():
+                raise ServiceError("life_event requires text")
+            state = development_module.life_event(
+                current, text,
+                kind=str(payload.get("kind") or "event"),
+                impact=_clamp_number(payload.get("impact", 0.0), -1.0, 1.0, 0.0),
+                source=str(payload.get("source") or "event"),
+            )
+        else:
+            raise ServiceError("unknown development action")
+        self.store.upsert_development(state)
+        record = {
+            "timestamp": datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds"),
+            "personality": personality,
+            "action": action,
+            "payload": payload,
+            "digest": development_module.digest(state),
+        }
+        try:
+            self.development_audit_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.development_audit_path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+        return {"ok": True, "personality": personality,
+                "development": state, "summary": development_module.summary(state)}
 
     # -- body / interoception -------------------------------------------
     def body_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:

@@ -87,12 +87,25 @@ def _migration_005(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_006(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS development (
+            personality TEXT PRIMARY KEY,
+            data TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+        """
+    )
+
+
 MIGRATIONS = {
     1: (_migration_001,),
     2: (_migration_002,),
     3: (_migration_003,),
     4: (_migration_004,),
     5: (_migration_005,),
+    6: (_migration_006,),
 }
 CURRENT_SCHEMA_VERSION = max(MIGRATIONS)
 
@@ -237,6 +250,24 @@ class SessionStore:
         with self._lock:
             self._conn.execute(
                 "INSERT INTO body_states(personality, data, updated_at) VALUES(?,?,?) "
+                "ON CONFLICT(personality) DO UPDATE SET data=excluded.data, "
+                "updated_at=excluded.updated_at",
+                (str(state["personality"]), json.dumps(state, ensure_ascii=False), now),
+            )
+            self._conn.commit()
+
+    def get_development(self, personality: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT data FROM development WHERE personality = ?", (personality,)
+            ).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def upsert_development(self, state: Dict[str, Any]) -> None:
+        now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO development(personality, data, updated_at) VALUES(?,?,?) "
                 "ON CONFLICT(personality) DO UPDATE SET data=excluded.data, "
                 "updated_at=excluded.updated_at",
                 (str(state["personality"]), json.dumps(state, ensure_ascii=False), now),

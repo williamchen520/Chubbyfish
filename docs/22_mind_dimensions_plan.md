@@ -116,7 +116,8 @@ M3  User model    已完成第一版
 M4  Interoception  已完成第一版
 M5  Emotion        已完成第一版
 M6  Attention      已完成第一版
-M7–M9             待做
+M7  Learning       已完成第一版
+M8–M9             待做
 ```
 
 M1 已落地：
@@ -240,6 +241,27 @@ M6 暂不含：
 真实工作记忆实验
 注意力训练
 多线程意识
+```
+
+M7 已落地：
+
+```text
+DevelopmentState：skills / life_events
+practice：成功增益递减，失败微降，上限 0.95
+life_event：来源 + 时间 + impact
+SessionStore development 表（schema 6）
+GET  /v1/development
+POST /v1/development
+decision prompt 注入【成长】
+```
+
+M7 暂不含：
+
+```text
+自动从对话学习技能
+技能迁移
+人格重写
+完整人生阶段
 ```
 
 ## 4. 建议执行顺序

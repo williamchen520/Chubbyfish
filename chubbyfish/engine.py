@@ -22,6 +22,7 @@ from . import user_model as user_model_module
 from . import body_state as body_state_module
 from . import emotion as emotion_module
 from . import attention as attention_module
+from . import development as development_module
 from . import visual
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
@@ -530,6 +531,7 @@ class PersonalityEngine:
             "self_model_digest": self_model_module.digest(inp.self_model),
             "user_model_digest": user_model_module.digest(inp.user_model),
             "body_state_digest": body_state_module.digest(inp.body_state),
+            "development_digest": development_module.digest(inp.development),
             "emotion_regulation": emotion_regulation,
             "attention": focus,
             "inner_thought": inner_thought,
@@ -616,6 +618,7 @@ class PersonalityEngine:
             user_id=inp.user_id,
             user_model=dict(inp.user_model) if inp.user_model else None,
             body_state=dict(inp.body_state) if inp.body_state else None,
+            development=dict(inp.development) if inp.development else None,
             attention=focus,
             inner_thought=inner_thought,
             emotion_regulation=emotion_regulation,
@@ -685,6 +688,7 @@ class PersonalityEngine:
         user_id: str = "default",
         user_model: Optional[Dict[str, Any]] = None,
         body_state: Optional[Dict[str, Any]] = None,
+        development: Optional[Dict[str, Any]] = None,
         attention: Optional[Sequence[Dict[str, Any]]] = None,
         regulation: str = "auto",
         intentions: Optional[Sequence[Dict[str, Any]]] = None,
@@ -711,6 +715,7 @@ class PersonalityEngine:
                 user_id=user_id,
                 user_model=user_model,
                 body_state=body_state,
+                development=development,
                 attention=list(attention or []),
                 regulation=regulation,
                 intentions=list(intentions or []),
