@@ -74,6 +74,12 @@ class MemoryApiTest(unittest.TestCase):
         with self.assertRaises(Exception):
             self.service.memory_admit({"text": "记住"})
 
+    def test_affect_tick_advances_without_a_decision(self):
+        first = self.service.affect_tick({"session_id": "s1", "dt_turns": 1})
+        self.assertIn("valence", first["affect"])
+        self.assertEqual(first["label"], "neutral")
+        self.assertIn("warmth", first["style"])
+
     def test_decide_persists_extended_engine_state(self):
         self.service.decide({
             "session_id": "s1",

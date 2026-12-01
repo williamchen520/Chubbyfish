@@ -331,6 +331,50 @@ class ChubbyService:
         )
         return result
 
+    def affect_tick(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Advance the fast affect layer without making a behavioural decision."""
+        session_id = str(payload.get("session_id") or "")
+        if not session_id:
+            raise ServiceError("affect tick requires session_id")
+        self._check_rate(session_id)
+        existing = self.store.get(session_id)
+        requested = payload.get("personality")
+        if existing and requested and requested != existing["personality"]:
+            raise ServiceError(
+                f"session {session_id!r} is bound to {existing['personality']!r}, got {requested!r}", 409
+            )
+        personality = existing["personality"] if existing else (requested or DEFAULT_PERSONALITY)
+        cfg = self.config(personality)
+        dt = _clamp_dt(payload.get("dt_turns", 1.0))
+        with self._lock(session_id):
+            engine = PersonalityEngine(
+                cfg,
+                backend="table",
+                seed=payload.get("seed"),
+                audit_path=self.audit_path,
+                run_id=session_id,
+                memory=self.memory,
+            )
+            try:
+                if existing:
+                    engine.restore_state(existing["state"])
+                engine.affect_state = engine.affect_model.advance(engine.affect_state, [], dt=dt)
+                state = engine.export_state()
+                label = engine.affect_model.describe(engine.affect_state)
+                style = engine.affect_model.style_modifiers(engine.affect_state)
+                affect = engine.affect_state.as_dict()
+            finally:
+                engine.close()
+        self.store.upsert(session_id, personality, state)
+        return {
+            "session_id": session_id,
+            "personality": personality,
+            "turn": state.get("turn", 0),
+            "affect": affect,
+            "label": label,
+            "style": style,
+        }
+
     # -- memory broker ---------------------------------------------------
     def memory_recall(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         session_id = str(payload.get("session_id") or "")

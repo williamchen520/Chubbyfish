@@ -146,6 +146,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.memory_delete(payload))
             elif self.path == "/v1/memory/correct":
                 self._send(200, self.service.memory_correct(payload))
+            elif self.path == "/v1/affect":
+                self._send(200, self.service.affect_tick(payload))
             elif self.path == "/v1/reset":
                 self._send(200, self.service.reset(str(payload.get("session_id", ""))))
             elif self.path == "/v1/rotate":
