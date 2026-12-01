@@ -413,6 +413,7 @@ class ChubbyService:
             fallback_relationship = self._decay_relationship(
                 existing["state"], cfg, fallback_dt
             )
+        decision_turn = 0
         with self._lock(session_id):
             engine = PersonalityEngine(
                 cfg,
@@ -483,14 +484,41 @@ class ChubbyService:
                 if out.action_cost:
                     body = body_state_module.apply_action_cost(body, out.action_cost)
                     self.store.upsert_body_state(body)
-                user_model = user_model_module.apply_emotional_stance(
-                    user_model, out.emotion_episodes
-                )
-                self.store.upsert_user_model(user_model)
                 regulation_cost = (out.emotion_regulation or {}).get("cost") or {}
                 if any(float(regulation_cost.get(k, 0.0)) for k in ("tension", "fatigue")):
                     body = body_state_module.apply_regulation_cost(body, regulation_cost)
                     self.store.upsert_body_state(body)
+                decision_turn = engine.turn
+                for episode in out.emotion_episodes:
+                    if episode.get("memory_id"):
+                        continue
+                    if float(episode.get("felt_intensity", 0.0)) < 0.15:
+                        continue
+                    if str(episode.get("name")) not in (
+                        "anger", "sadness", "anxiety", "loneliness"
+                    ):
+                        continue
+                    context = str(payload.get("context_summary") or "").strip()
+                    text = f"心结：{episode.get('label', episode.get('name'))}。{context or episode.get('cause', '')}"[:260]
+                    key = "knot:" + "|".join((
+                        personality, user_id, str(episode.get("object", "")),
+                        str(episode.get("cause", "")), str(episode.get("name", "")),
+                    ))
+                    row = self.memory.add(
+                        session_id, decision_turn, text, out.behavior,
+                        tags=["emotion_knot", str(episode.get("name"))],
+                        importance=8.0,
+                        affect_tag={"v": -abs(float(episode.get("felt_intensity", 0.0))), "a": 0.12},
+                        kind="emotion_knot",
+                        memory_key=key,
+                    )
+                    if row:
+                        episode["memory_id"] = row.get("memory_id")
+                        episode["memory_text"] = text
+                user_model = user_model_module.apply_emotional_stance(
+                    user_model, out.emotion_episodes
+                )
+                self.store.upsert_user_model(user_model)
                 state = engine.export_state()
                 state["attention"] = list(out.attention)
                 state["emotion_episodes"] = list(out.emotion_episodes)

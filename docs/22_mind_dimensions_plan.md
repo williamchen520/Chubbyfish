@@ -567,3 +567,12 @@ persistent negative episode
 ```text
 emotional_stance = {tone, valence, unresolved}
 ```
+
+
+## 19. 心结叙事记忆（已完成）
+
+```text
+emotion_knot memory
+  ↔ emotion episode memory_id
+  ↔ user_model.unresolved.text
+```

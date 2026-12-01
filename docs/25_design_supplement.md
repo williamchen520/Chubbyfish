@@ -580,3 +580,15 @@ emotion_objects
 ```
 
 每次决策后写回 user_models；`GET /v1/user` 可见。
+
+
+## 15. 心结进入叙事记忆（已完成）
+
+```text
+负向 episode felt >= 0.15
+  → kind=emotion_knot 的 memory 行
+  → episode.memory_id / memory_text
+  → user_model.unresolved 带 narrative
+```
+
+这样 `【关于你】` 不只有“生气”，还有具体那句心结。

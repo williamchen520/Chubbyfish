@@ -170,6 +170,8 @@ def apply_emotional_stance(
                 "object": row.get("object"),
                 "cause": row.get("cause"),
                 "felt": round(felt, 4),
+                "memory_id": row.get("memory_id"),
+                "text": row.get("memory_text"),
             })
     valence = max(-1.0, min(1.0, total / max(0.1, count))) if count else 0.0
     if valence < -0.15:
@@ -231,6 +233,7 @@ def summary(model: Optional[Dict[str, Any]], limit: int = 4) -> str:
     if unresolved:
         lines.append("心结：" + "；".join(
             f"{row.get('object') or '你'} / {row.get('label', row.get('name'))} {float(row.get('felt', 0.0)):.2f}"
+            + (f"（{row.get('text')}）" if row.get("text") else "")
             for row in unresolved[:3]
         ))
     return "\n".join(lines)

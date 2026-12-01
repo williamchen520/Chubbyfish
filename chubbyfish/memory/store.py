@@ -113,7 +113,8 @@ class PersonalityMemory:
             admission: Optional[Dict] = None,
             memory_key: Optional[str] = None,
             memory_id: Optional[str] = None,
-            affect_tag: Optional[Dict[str, float]] = None) -> Optional[Dict]:
+            affect_tag: Optional[Dict[str, float]] = None,
+            kind: Optional[str] = None) -> Optional[Dict]:
         if not text:
             return None
         text = redact_text(text)
@@ -131,6 +132,8 @@ class PersonalityMemory:
             row["memory_key"] = str(memory_key)
         if admission:
             row["admission"] = admission
+        if kind:
+            row["kind"] = str(kind)
         if isinstance(affect_tag, dict):
             row["affect_tag"] = {
                 "v": round(max(-1.0, min(1.0, float(affect_tag.get("v", 0.0)))), 6),

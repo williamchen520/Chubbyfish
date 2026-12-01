@@ -60,7 +60,13 @@ class UserModelTest(unittest.TestCase):
         stance = data["user_model"]["emotional_stance"]
         self.assertEqual(stance["tone"], "guarded")
         self.assertTrue(stance["unresolved"])
+        self.assertTrue(stance["unresolved"][0]["memory_id"])
         self.assertIn("u-stance", data["summary"])
+        knots = [
+            row for rows in self.service.memory._cache.values() for row in rows
+            if row.get("kind") == "emotion_knot"
+        ]
+        self.assertTrue(knots)
 
     def test_negative_low_intensity_still_guards(self):
         from chubbyfish import user_model
