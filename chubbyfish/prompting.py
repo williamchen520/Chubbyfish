@@ -15,6 +15,7 @@ from . import body_state as body_state_module
 from . import emotion as emotion_module
 from . import attention as attention_module
 from . import development as development_module
+from . import morality as morality_module
 from . import user_model as user_model_module
 from .config import Config
 from .types import StepOutput
@@ -111,6 +112,9 @@ def render_anchor(out: StepOutput, cfg: Config) -> str:
     development_summary = development_module.summary(out.development)
     if development_summary:
         lines.append("【成长】\n" + development_summary)
+    moral_summary = morality_module.summary(out.morality)
+    if moral_summary:
+        lines.append("【道德】\n" + moral_summary)
     lines.extend(_profile_lines(cfg))
     if out.mode:
         lines.append(f"【当前模式】{out.mode}")
@@ -193,6 +197,9 @@ def render_chat_anchor(
     development_summary = development_module.summary(out.development)
     if development_summary:
         lines.append("【成长】\n" + development_summary)
+    moral_summary = morality_module.summary(out.morality)
+    if moral_summary:
+        lines.append("【道德】\n" + moral_summary)
     lines.extend(_profile_lines(cfg))
     if out.states:
         states = " ".join(f"{STATE_LABELS.get(k, k)}{v:.2f}" for k, v in out.states.items())

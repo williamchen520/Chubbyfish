@@ -117,7 +117,8 @@ M4  Interoception  已完成第一版
 M5  Emotion        已完成第一版
 M6  Attention      已完成第一版
 M7  Learning       已完成第一版
-M8–M9             待做
+M8  Values / moral 已完成第一版
+M9                 待做
 ```
 
 M1 已落地：
@@ -262,6 +263,26 @@ M7 暂不含：
 技能迁移
 人格重写
 完整人生阶段
+```
+
+M8 已落地：
+
+```text
+价值来自 self_model.values / boundaries
+行为对齐价值 → pride
+照顾价值 + 冷淡/转交 → guilt + norm_conflict
+边界价值 + 敌意场景 + 玩笑 → shame + norm_conflict
+低置信、可审计
+decision prompt 注入【道德】
+```
+
+M8 暂不含：
+
+```text
+通用道德推理
+内疚/羞耻的长期累积
+价值观冲突调解
+外部规范学习
 ```
 
 ## 4. 建议执行顺序

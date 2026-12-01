@@ -23,6 +23,7 @@ from . import body_state as body_state_module
 from . import emotion as emotion_module
 from . import attention as attention_module
 from . import development as development_module
+from . import morality as morality_module
 from . import visual
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
@@ -493,6 +494,9 @@ class PersonalityEngine:
             store_memory = decision["store"]
             duplicate = decision["duplicate"]
 
+        morality = morality_module.evaluate(
+            behavior, inp.scenario, inp.self_model, inp.events
+        )
         record = {
             "audit_id": audit_id,
             "timestamp": _now(),
@@ -533,6 +537,7 @@ class PersonalityEngine:
             "body_state_digest": body_state_module.digest(inp.body_state),
             "development_digest": development_module.digest(inp.development),
             "emotion_regulation": emotion_regulation,
+            "morality": morality,
             "attention": focus,
             "inner_thought": inner_thought,
             "intentions": [
@@ -622,6 +627,7 @@ class PersonalityEngine:
             attention=focus,
             inner_thought=inner_thought,
             emotion_regulation=emotion_regulation,
+            morality=morality,
             intentions=list(inp.intentions or []),
             intentions_due=list(inp.due_intentions or []),
             goals=self.goals,
