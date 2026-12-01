@@ -292,8 +292,12 @@ class PersonalityEngine:
         )
         resolved = []
         affect_drivers = []
+        emotion_cfg = cfg.raw.get("emotion", {})
         episode_drive = emotion_module.affect_bias(
-            inp.emotion_episodes or [], cfg.raw.get("emotion", {})
+            inp.emotion_episodes or [], emotion_cfg
+        )
+        rumination = emotion_module.rumination(
+            inp.emotion_episodes or [], emotion_cfg.get("rumination", {})
         )
         body_drive = body_state_module.affect_bias(inp.body_state)
         future_drive = future_module.affect_bias(inp.future)
@@ -303,6 +307,12 @@ class PersonalityEngine:
             if drive["dv"] or drive["da"]:
                 resolved.append((drive["dv"], drive["da"], 1.0))
                 affect_drivers.append({"source": source, **drive})
+        if rumination.get("active") and (rumination["dv"] or rumination["da"]):
+            resolved.append((rumination["dv"], rumination["da"], 1.0))
+            affect_drivers.append({
+                "source": "rumination", "dv": rumination["dv"], "da": rumination["da"],
+                "name": rumination["name"], "object": rumination["object"],
+            })
         for event in inp.events:
             dv, da = cfg.resolve_event(event)
             resolved.append((dv, da, float(event.intensity)))
@@ -603,6 +613,7 @@ class PersonalityEngine:
             "reconsolidation": reconsolidation,
             "affect_before": affect_before.as_dict(),
             "affect_drivers": affect_drivers,
+            "rumination": rumination,
             "future": inp.future,
             "action_cost": action_cost,
             "attention": focus,
@@ -699,6 +710,7 @@ class PersonalityEngine:
             morality=morality,
             echo=echo,
             affect_drivers=affect_drivers,
+            rumination=rumination,
             reconsolidation=reconsolidation,
             future=dict(inp.future) if inp.future else None,
             action_cost=action_cost,

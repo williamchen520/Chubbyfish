@@ -551,3 +551,12 @@ emotion_objects(personality, user_id, key)
 跨 session 加载 + 时间衰减
 GET /v1/emotions
 ```
+
+
+## 17. 主动反刍（已完成）
+
+```text
+persistent negative episode
+  → bounded rumination pulse
+  → affect + prompt
+```

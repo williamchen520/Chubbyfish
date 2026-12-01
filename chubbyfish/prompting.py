@@ -110,6 +110,8 @@ def render_anchor(out: StepOutput, cfg: Config) -> str:
     persistent_emotions = emotion_module.persistent_summary(out.emotion_episodes)
     if persistent_emotions:
         lines.append("【持续情绪】\n" + persistent_emotions)
+    if out.rumination and out.rumination.get("active"):
+        lines.append("【反刍】\n" + str(out.rumination.get("thought", "")))
     attention_summary = attention_module.summary(out.attention, out.inner_thought)
     if attention_summary:
         lines.append("【当前注意】\n" + attention_summary)
@@ -208,6 +210,8 @@ def render_chat_anchor(
     persistent_emotions = emotion_module.persistent_summary(out.emotion_episodes)
     if persistent_emotions:
         lines.append("【持续情绪】\n" + persistent_emotions)
+    if out.rumination and out.rumination.get("active"):
+        lines.append("【反刍】\n" + str(out.rumination.get("thought", "")))
     attention_summary = attention_module.summary(out.attention, out.inner_thought)
     if attention_summary:
         lines.append("【当前注意】\n" + attention_summary)

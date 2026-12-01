@@ -208,6 +208,45 @@ def affect_bias(
     }
 
 
+def rumination(
+    episodes: Optional[List[Dict[str, Any]]],
+    cfg: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """A bounded intrusive re-activation of the strongest negative episode."""
+    cfg = dict(cfg or {})
+    if not cfg.get("enabled", True) or not episodes:
+        return {"active": False, "dv": 0.0, "da": 0.0, "reason": "disabled"}
+    threshold = float(cfg.get("threshold", 0.2))
+    gain = max(0.0, float(cfg.get("gain", 0.08)))
+    max_bias = max(0.0, float(cfg.get("max_bias", 0.06)))
+    candidates = []
+    for row in episodes:
+        name = str(row.get("name", ""))
+        weight = EPISODE_AFFECT_WEIGHTS.get(name)
+        if weight is None or weight[0] >= 0:
+            continue
+        felt = float(row.get("felt_intensity", 0.0))
+        if felt >= threshold:
+            candidates.append((felt, row, weight))
+    if not candidates:
+        return {"active": False, "dv": 0.0, "da": 0.0, "reason": "below_threshold"}
+    felt, row, weight = max(candidates, key=lambda item: item[0])
+    dv = max(-max_bias, min(max_bias, gain * felt * weight[0]))
+    da = max(-max_bias, min(max_bias, gain * felt * weight[1]))
+    return {
+        "active": True,
+        "name": row.get("name"),
+        "label": row.get("label", row.get("name")),
+        "object": row.get("object"),
+        "cause": row.get("cause"),
+        "felt": round(felt, 4),
+        "dv": round(dv, 6),
+        "da": round(da, 6),
+        "thought": f"又想起{row.get('object') or '那件事'}的那一幕。",
+        "source": "rumination",
+    }
+
+
 def merge(
     prior: Optional[List[Dict[str, Any]]],
     incoming: Optional[List[Dict[str, Any]]],

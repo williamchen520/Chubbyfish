@@ -1517,6 +1517,30 @@
           "type": "number",
           "minimum": 0.1,
           "maximum": 720
+        },
+        "rumination": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "gain": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5
+            },
+            "max_bias": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5
+            }
+          }
         }
       }
     }

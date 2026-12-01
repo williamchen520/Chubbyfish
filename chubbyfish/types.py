@@ -169,6 +169,7 @@ class StepOutput:
     morality: Optional[Dict[str, Any]] = None
     echo: Optional[Dict[str, Any]] = None
     affect_drivers: List[Dict[str, Any]] = field(default_factory=list)
+    rumination: Optional[Dict[str, Any]] = None
     reconsolidation: Optional[List[Dict[str, Any]]] = None
     intentions: List[Dict[str, Any]] = field(default_factory=list)
     intentions_due: List[Dict[str, Any]] = field(default_factory=list)
@@ -205,6 +206,7 @@ class StepOutput:
             "morality": dict(self.morality) if self.morality else None,
             "echo": dict(self.echo) if self.echo else None,
             "affect_drivers": list(self.affect_drivers),
+            "rumination": dict(self.rumination) if self.rumination else None,
             "reconsolidation": list(self.reconsolidation or []),
             "intentions": list(self.intentions),
             "intentions_due": list(self.intentions_due),

@@ -555,3 +555,15 @@ session 结束后写回
 新 session 自动加载
 GET /v1/emotions?personality=&user_id=
 ```
+
+
+## 13. 主动反刍（已完成）
+
+```text
+强负向长期 episode
+  → rumination impulse
+  → affect
+  → 【反刍】prompt
+```
+
+配置：`emotion.rumination = {enabled, threshold, gain, max_bias}`。

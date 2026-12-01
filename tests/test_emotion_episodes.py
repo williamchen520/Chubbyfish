@@ -106,6 +106,20 @@ class EmotionEpisodeTest(unittest.TestCase):
         decayed = emotion.decay_episodes(rows, half_life_hours=48)
         self.assertTrue(not decayed or decayed[0]["felt_intensity"] < 0.05)
 
+    def test_rumination_reactivates_strong_negative_episode(self):
+        episodes = [{
+            "name": "anger", "label": "生气", "object": "user", "cause": "hostility",
+            "felt_intensity": 0.5, "expressed_intensity": 0.3,
+        }]
+        active = emotion.rumination(episodes, {"enabled": True, "threshold": 0.2})
+        self.assertTrue(active["active"])
+        self.assertLess(active["dv"], 0)
+        quiet = emotion.rumination([{
+            "name": "anger", "object": "user", "cause": "hostility",
+            "felt_intensity": 0.1, "expressed_intensity": 0.1,
+        }], {"enabled": True, "threshold": 0.2})
+        self.assertFalse(quiet["active"])
+
     def test_episode_prompt_from_engine(self):
         cfg = load_config(contracts_dir() / "personalities" / "mao.json")
         episodes = [{
