@@ -115,7 +115,8 @@ M2  Intention     已完成第一版
 M3  User model    已完成第一版
 M4  Interoception  已完成第一版
 M5  Emotion        已完成第一版
-M6–M9             待做
+M6  Attention      已完成第一版
+M7–M9             待做
 ```
 
 M1 已落地：
@@ -218,6 +219,27 @@ M5 暂不含：
 自动情绪推断
 调节策略学习
 长期情绪调节效果
+```
+
+M6 已落地：
+
+```text
+注意力容量 = 5
+prior focus 每轮衰减
+候选：due intention / memory / self / user / body / affect
+select → 当前 focus
+inner_thought：从 focus 生成一句内心
+session state 持久化 attention
+decision prompt 注入【当前注意】和【内心】
+```
+
+M6 暂不含：
+
+```text
+连续常驻内心独白
+真实工作记忆实验
+注意力训练
+多线程意识
 ```
 
 ## 4. 建议执行顺序

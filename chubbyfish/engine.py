@@ -21,6 +21,7 @@ from . import self_model as self_model_module
 from . import user_model as user_model_module
 from . import body_state as body_state_module
 from . import emotion as emotion_module
+from . import attention as attention_module
 from . import visual
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
@@ -289,6 +290,22 @@ class PersonalityEngine:
             else:
                 recalled = self.memory.recall(self.run_id, inp.context_summary, k=3, current_turn=inp.turn)
 
+        focus = attention_module.select(
+            inp.attention or [],
+            attention_module.candidates(
+                recalled=recalled,
+                intentions=inp.intentions or [],
+                due_intentions=inp.due_intentions or [],
+                self_model=inp.self_model,
+                user_model=inp.user_model,
+                body_state=inp.body_state,
+                affect=self.affect_state.as_dict(),
+            ),
+            capacity=5,
+        )
+        inner_thought = attention_module.inner_thought(
+            focus, self.affect_state.as_dict(), inp.body_state
+        )
         subjective_time = estimate_subjective_time(
             objective_elapsed,
             self.affect_state.valence,
@@ -514,6 +531,8 @@ class PersonalityEngine:
             "user_model_digest": user_model_module.digest(inp.user_model),
             "body_state_digest": body_state_module.digest(inp.body_state),
             "emotion_regulation": emotion_regulation,
+            "attention": focus,
+            "inner_thought": inner_thought,
             "intentions": [
                 {"id": row.get("id"), "status": row.get("status"), "due_at": row.get("due_at")}
                 for row in (inp.intentions or [])
@@ -597,6 +616,8 @@ class PersonalityEngine:
             user_id=inp.user_id,
             user_model=dict(inp.user_model) if inp.user_model else None,
             body_state=dict(inp.body_state) if inp.body_state else None,
+            attention=focus,
+            inner_thought=inner_thought,
             emotion_regulation=emotion_regulation,
             intentions=list(inp.intentions or []),
             intentions_due=list(inp.due_intentions or []),
@@ -664,6 +685,7 @@ class PersonalityEngine:
         user_id: str = "default",
         user_model: Optional[Dict[str, Any]] = None,
         body_state: Optional[Dict[str, Any]] = None,
+        attention: Optional[Sequence[Dict[str, Any]]] = None,
         regulation: str = "auto",
         intentions: Optional[Sequence[Dict[str, Any]]] = None,
         due_intentions: Optional[Sequence[Dict[str, Any]]] = None,
@@ -689,6 +711,7 @@ class PersonalityEngine:
                 user_id=user_id,
                 user_model=user_model,
                 body_state=body_state,
+                attention=list(attention or []),
                 regulation=regulation,
                 intentions=list(intentions or []),
                 due_intentions=list(due_intentions or []),
