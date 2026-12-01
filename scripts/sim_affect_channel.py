@@ -143,6 +143,9 @@ def advance_affect(st: AffectState, dv: float, da: float,
     a += da * ATTACK_GAIN_A
     v = max(v_ref - MAX_DELTA_V, min(v_ref + MAX_DELTA_V, v))
     a = max(REF_A - MAX_DELTA_A, min(REF_A + MAX_DELTA_A, a))
+    # Absolute circumplex bounds, mirroring AffectModel.advance().
+    v = max(-1.0, min(1.0, v))
+    a = max(0.0, min(1.0, a))
     # P6: reference slowly follows valence (mood residue / sulk)
     if patches.p6_residue:
         new_ref = v_ref + (v - v_ref) * RESIDUE_RATE

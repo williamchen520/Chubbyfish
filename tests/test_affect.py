@@ -5,6 +5,7 @@ from chubbyfish.affect import AffectModel, AffectState, analytic_half_life
 from chubbyfish.config import contracts_dir, load_config
 
 CFG = load_config(contracts_dir() / "personalities" / "chubby_calm.json")
+AB_CFG = load_config(contracts_dir() / "personalities" / "chubby_ab.json")
 
 
 def _residue_off_cfg():
@@ -70,16 +71,15 @@ class AffectTest(unittest.TestCase):
         self.assertFalse(hasattr(self.model, "traits"))
 
     def test_residue_drifts_reference_down_after_hostility(self):
-        # P6: a strong negative episode sinks the reference point slightly
-        # (mood residue), bounded by max_shift, and never below the absolute
-        # bound.
-        state = self.model.initial()
-        ref0 = float(self.model.ref["valence"])
-        state = self.model.advance(state, [(-0.55, 0.35)], dt=1.0)
+        # P6 is enabled only in the chubby_ab profile after the profile gate.
+        model = AffectModel(AB_CFG.affect_cfg)
+        state = model.initial()
+        ref0 = float(model.ref["valence"])
+        state = model.advance(state, [(-0.55, 0.35)], dt=1.0)
         self.assertLess(state.ref_valence, ref0)
         for _ in range(40):
-            state = self.model.advance(state, [(-0.55, 0.35)], dt=1.0)
-        max_shift = self.model.residue_max_shift
+            state = model.advance(state, [(-0.55, 0.35)], dt=1.0)
+        max_shift = model.residue_max_shift
         self.assertGreaterEqual(state.ref_valence, ref0 - max_shift - 1e-9)
         self.assertLess(state.ref_valence, ref0)
         self.assertGreaterEqual(state.valence, -1.0)  # absolute bound holds
@@ -93,7 +93,8 @@ class AffectTest(unittest.TestCase):
         self.assertIsNone(state.ref_valence)
 
     def test_state_roundtrip_keeps_reference(self):
-        state = self.model.advance(self.model.initial(), [(-0.55, 0.35)], dt=1.0)
+        model = AffectModel(AB_CFG.affect_cfg)
+        state = model.advance(model.initial(), [(-0.55, 0.35)], dt=1.0)
         restored = AffectState(
             state.valence, state.arousal, state.t,
             ref_valence=state.ref_valence, ref_arousal=state.ref_arousal,

@@ -10,6 +10,18 @@ from chubbyfish.types import EmotionEvent, StepInput
 CFG = load_config(contracts_dir() / "personalities" / "chubby_ab.json")
 
 
+class ProfileGatingTest(unittest.TestCase):
+    def test_patches_stay_in_chubby_ab(self):
+        calm = load_config(contracts_dir() / "personalities" / "chubby_calm.json")
+        ab = load_config(contracts_dir() / "personalities" / "chubby_ab.json")
+        self.assertEqual(calm.raw["modulation"].get("affect_gain", 1.0), 1.0)
+        self.assertFalse(calm.raw["appraisal"].get("enabled", False))
+        self.assertNotIn("residue", calm.raw.get("affect", {}))
+        self.assertEqual(ab.raw["modulation"]["affect_gain"], 2.5)
+        self.assertTrue(ab.raw["appraisal"]["enabled"])
+        self.assertTrue(ab.raw["affect"]["residue"]["enabled"])
+
+
 class HostileEvidenceTest(unittest.TestCase):
     def test_evidence_accumulates_and_confirms(self):
         ev = HostileEvidence({"enabled": True, "threshold": 1.6, "half_life_turns": 12.0})

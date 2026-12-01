@@ -217,7 +217,7 @@
   },
   "modulation": {
     "trait_gain": 1.0,
-    "affect_gain": 2.5,
+    "affect_gain": 1.0,
     "trait_matrix": {
       "prudence": {
         "deliberate": 1.1,
@@ -346,11 +346,6 @@
     "max_abs_delta": {
       "valence": 1.0,
       "arousal": 0.75
-    },
-    "residue": {
-      "enabled": true,
-      "rate": 0.02,
-      "max_shift": 0.30
     },
     "events": {
       "user_praise": {
@@ -883,19 +878,10 @@
     "active_weights": "policy"
   },
   "appraisal": {
-    "enabled": true,
-    "tendency_gain": 1.5,
+    "enabled": false,
+    "tendency_gain": 0.6,
     "sequence_enabled": true,
-    "momentum": 0.3,
-    "anger_formula": "simplified",
-    "asymmetric_momentum": true,
-    "evidence": {
-      "enabled": true,
-      "threshold": 1.6,
-      "half_life_turns": 12.0,
-      "probe_gain": 1.2,
-      "boundary_bonus": 0.5
-    }
+    "momentum": 0.3
   },
   "prospect": {
     "enabled": false,
