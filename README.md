@@ -12,7 +12,7 @@
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
-- `tests/`：239 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
+- `tests/`：241 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
 
 ## 30 秒跑通
 
@@ -96,7 +96,7 @@ CI 在 `.github/workflows/ci.yml`，与本地脚本同一组检查，不安装�
 | 文档（`docs/`） | 34 | 4,471 |
 | **合计** | **190** | **约 2.39 万行** |
 
-仓库 tracked 文件 253 个（含图片、数据摘要等）。测试：239 个 Python + 8 个 Node。
+仓库 tracked 文件 253 个（含图片、数据摘要等）。测试：241 个 Python + 8 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 

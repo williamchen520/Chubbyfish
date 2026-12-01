@@ -27,7 +27,7 @@ from chubbyfish.memory import PersonalityMemory, memory_importance
 from chubbyfish.memory.sync import append as append_memory_event
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
-from chubbyfish.types import EmotionEvent, StepInput
+from chubbyfish.types import EmotionEvent, EventEnvelope, StepInput
 from .store import SessionStore
 from .tokens import (
     DEFAULT_TOKEN_PATH,
@@ -301,10 +301,21 @@ class ChubbyService:
         if not text and not scenario:
             raise ServiceError("provide either 'text' or 'scenario'")
 
-        events = [
-            EmotionEvent(str(e["type"]), _clamp_intensity(e.get("intensity", 1.0)))
-            for e in payload.get("events", [])
-        ]
+        recorded_at = datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds")
+        events = []
+        for index, raw in enumerate(payload.get("events", [])):
+            if not isinstance(raw, dict) or not raw.get("type"):
+                continue
+            events.append(EventEnvelope(
+                type=str(raw["type"]),
+                intensity=_clamp_intensity(raw.get("intensity", 1.0)),
+                occurred_at=raw.get("occurred_at"),
+                recorded_at=raw.get("recorded_at") or recorded_at,
+                source=str(raw.get("source") or "api"),
+                sequence=int(raw.get("sequence", index)),
+                event_id=str(raw.get("event_id") or uuid.uuid4().hex),
+                payload=raw.get("payload") if isinstance(raw.get("payload"), dict) else {},
+            ))
         feedback: Dict[str, float] = {}
         for key, value in (payload.get("feedback") or {}).items():
             if key not in ("explicit", "task", "text"):

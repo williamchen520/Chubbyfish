@@ -11,7 +11,7 @@
 P0-1  ACT-R t_j 改为真实秒                  已完成
 P0-2  affect / relationship / evidence 走 elapsed  已完成
 P0-3  载入时按墙钟差一次补算                 已完成
-P1    EventEnvelope + occurred_at            待做
+P1    EventEnvelope + occurred_at            已完成
 ```
 
 P0-2 当前使用：
@@ -27,6 +27,23 @@ P0-2 当前使用：
 
 P0-3 由 `PersonalityEngine.advance_elapsed()` 完成：恢复会话后先推进连续状态，
 再以 `dt_turns=0` 进入本轮事件，避免同一段时间被计算两次。
+
+P1 的 `EventEnvelope` 已进入 API 和审计：
+
+```json
+{
+  "type": "user_hostility",
+  "intensity": 1.0,
+  "occurred_at": "2026-12-01T09:00:00+08:00",
+  "recorded_at": "2026-12-01T10:00:00+08:00",
+  "source": "import",
+  "sequence": 3,
+  "event_id": "evt-api"
+}
+```
+
+`occurred_at` 是事件在世界中发生的时间；`recorded_at` 是 Chubbyfish 收到它的时间。
+两者不同时不会被合并成同一个时间戳。
 
 ---
 

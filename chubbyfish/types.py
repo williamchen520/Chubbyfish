@@ -44,6 +44,29 @@ class EmotionEvent:
 
 
 @dataclass(frozen=True)
+class EventEnvelope:
+    """One event on the event line.
+
+    ``occurred_at`` is when the event happened in the world; ``recorded_at`` is
+    when Chubbyfish received it.  They differ for delayed/imported messages and
+    must not be collapsed into one timestamp.
+    """
+
+    type: str
+    intensity: float = 1.0
+    occurred_at: Optional[str] = None
+    recorded_at: Optional[str] = None
+    source: str = "api"
+    sequence: int = 0
+    event_id: str = ""
+    payload: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.intensity <= 2.0:
+            raise ValueError(f"event intensity out of range [0,2]: {self.intensity}")
+
+
+@dataclass(frozen=True)
 class StepInput:
     """One decision point.
 

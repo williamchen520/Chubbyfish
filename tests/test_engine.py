@@ -8,7 +8,7 @@ from chubbyfish.config import ConfigError, contracts_dir, load_config
 from chubbyfish.engine import PersonalityEngine, rare_choice_alert
 from chubbyfish.memory import PersonalityMemory
 from chubbyfish.traits import TraitModel
-from chubbyfish.types import TRAITS, EmotionEvent, StepInput
+from chubbyfish.types import TRAITS, EmotionEvent, EventEnvelope, StepInput
 
 CFG = load_config(contracts_dir() / "personalities" / "chubby_calm.json")
 
@@ -233,6 +233,34 @@ class TraitModelTest(unittest.TestCase):
             self.assertEqual(engine.turn, 1)
         finally:
             engine.close()
+
+    def test_event_envelope_preserves_world_and_record_time(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "audit.jsonl"
+            engine = PersonalityEngine(CFG, seed=9, audit_path=path)
+            try:
+                envelope = EventEnvelope(
+                    type="user_hostility",
+                    intensity=1.0,
+                    occurred_at="2026-12-01T09:00:00+08:00",
+                    recorded_at="2026-12-01T10:00:00+08:00",
+                    source="import",
+                    sequence=7,
+                    event_id="evt-test",
+                )
+                engine.step(StepInput(
+                    "user_hostility", turn=0, events=[envelope],
+                    elapsed_seconds=0.0,
+                ))
+            finally:
+                engine.close()
+            rows = AuditLogger.read(path)
+            event = rows[-1]["events"][0]
+            self.assertEqual(event["event_id"], "evt-test")
+            self.assertEqual(event["occurred_at"], "2026-12-01T09:00:00+08:00")
+            self.assertEqual(event["recorded_at"], "2026-12-01T10:00:00+08:00")
+            self.assertEqual(event["source"], "import")
+            self.assertEqual(event["sequence"], 7)
 
     def test_real_elapsed_seconds_drive_affect_decay(self):
         def residual(seconds):

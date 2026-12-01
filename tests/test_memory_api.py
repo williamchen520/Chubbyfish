@@ -97,6 +97,27 @@ class MemoryApiTest(unittest.TestCase):
         self.assertIn("last_appraisal", state)
         self.assertIn("state_particles", state)
 
+    def test_decide_accepts_event_envelope_timestamps(self):
+        result = self.service.decide({
+            "session_id": "s-envelope",
+            "personality": "chubby_calm",
+            "text": "你不必理我",
+            "events": [{
+                "type": "user_hostility",
+                "intensity": 1.0,
+                "occurred_at": "2026-12-01T09:00:00+08:00",
+                "recorded_at": "2026-12-01T10:00:00+08:00",
+                "source": "import",
+                "sequence": 3,
+                "event_id": "evt-api",
+            }],
+        })
+        rows = self.service.audit(result["session_id"], limit=1)
+        event = rows[0]["events"][0]
+        self.assertEqual(event["event_id"], "evt-api")
+        self.assertEqual(event["occurred_at"], "2026-12-01T09:00:00+08:00")
+        self.assertEqual(event["recorded_at"], "2026-12-01T10:00:00+08:00")
+
     def test_decide_fast_forwards_from_updated_at(self):
         first = self.service.decide({
             "session_id": "s1",

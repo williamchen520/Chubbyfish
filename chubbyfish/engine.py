@@ -31,7 +31,9 @@ from .redact import redact_text
 from .router import ScenarioRouter
 from .severity import estimate_severity
 from .traits import TraitModel
-from .types import BEHAVIORS, TRAITS, EmotionEvent, PolicyFeatures, StepInput, StepOutput
+from .types import (
+    BEHAVIORS, TRAITS, EmotionEvent, EventEnvelope, PolicyFeatures, StepInput, StepOutput,
+)
 
 
 from .decision.utility import (
@@ -42,6 +44,20 @@ from .decision.utility import (
     rare_choice_alert,
     score_features,
 )
+
+
+def _audit_event(event: Any) -> Dict[str, Any]:
+    row = {"type": event.type, "intensity": event.intensity}
+    if isinstance(event, EventEnvelope):
+        row.update({
+            "event_id": event.event_id,
+            "occurred_at": event.occurred_at,
+            "recorded_at": event.recorded_at,
+            "source": event.source,
+            "sequence": event.sequence,
+            "payload": event.payload,
+        })
+    return row
 
 
 def _now() -> str:
@@ -433,7 +449,7 @@ class PersonalityEngine:
             "scenario_label": scenario_spec.get("label", inp.scenario),
             "scenario_meta": inp.scenario_meta or {},
             "context_summary": redact_text(inp.context_summary) if cfg.audit_cfg.get("include_context_summary", True) else "",
-            "events": [{"type": e.type, "intensity": e.intensity} for e in inp.events],
+            "events": [_audit_event(e) for e in inp.events],
             "feedback": dict(inp.feedback or {}),
             "tool_available": inp.tool_available,
             "policy": self.backend.name,
@@ -550,7 +566,7 @@ class PersonalityEngine:
         """
         normalised: List[EmotionEvent] = []
         for event in events:
-            if isinstance(event, EmotionEvent):
+            if isinstance(event, (EmotionEvent, EventEnvelope)):
                 normalised.append(event)
             elif isinstance(event, str):
                 intensity = 1.0
