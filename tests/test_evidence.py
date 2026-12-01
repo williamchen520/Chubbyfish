@@ -20,6 +20,7 @@ class ProfileGatingTest(unittest.TestCase):
         self.assertEqual(ab.raw["modulation"]["affect_gain"], 2.5)
         self.assertTrue(ab.raw["appraisal"]["enabled"])
         self.assertTrue(ab.raw["affect"]["residue"]["enabled"])
+        self.assertEqual(ab.raw["appraisal"]["evidence"]["release_half_life_turns"], 24.0)
 
 
 class HostileEvidenceTest(unittest.TestCase):
@@ -43,6 +44,19 @@ class HostileEvidenceTest(unittest.TestCase):
         ev = HostileEvidence({"enabled": False})
         ev.update([EmotionEvent("user_hostility", 1.0)], dt=1.0)
         self.assertEqual(ev.evidence, 0.0)
+        self.assertFalse(ev.confirmed)
+
+    def test_confirmation_releases_after_a_calm_gap(self):
+        ev = HostileEvidence({
+            "enabled": True, "threshold": 1.0, "half_life_turns": 12.0,
+            "release_half_life_turns": 4.0,
+        })
+        ev.update([EmotionEvent("user_hostility", 1.0)], dt=1.0)
+        self.assertTrue(ev.confirmed)
+        ev.update([], dt=8.0)
+        self.assertFalse(ev.confirmed)
+        self.assertEqual(ev.confirmed_strength, 0.0)
+        ev.update([], dt=1.0)
         self.assertFalse(ev.confirmed)
 
     def test_unconfirmed_evidence_pulls_probe(self):
@@ -138,6 +152,12 @@ class SeverityTest(unittest.TestCase):
         sev = estimate_severity("你真烦人")
         self.assertGreaterEqual(sev, 0.3)
         self.assertLess(sev, 0.7)
+
+    def test_ambiguous_and_negated_words_do_not_trigger(self):
+        self.assertEqual(estimate_severity("这个滚轮坏了"), 0.0)
+        self.assertEqual(estimate_severity("你不笨"), 0.0)
+        self.assertEqual(estimate_severity("not bad at all"), 0.0)
+        self.assertEqual(estimate_severity("傻瓜你好"), 0.0)
 
     def test_hedged_hostility_is_capped(self):
         self.assertLessEqual(estimate_severity("你真笨，哈哈开玩笑的 lol"), 0.3)

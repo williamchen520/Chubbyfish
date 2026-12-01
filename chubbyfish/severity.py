@@ -16,6 +16,8 @@ replace.  Do not treat its output as ground truth; treat it as a prior.
 
 from __future__ import annotations
 
+import re
+
 STRONG_MARKERS = (
     "去死", "滚蛋", "滚", "废物", "垃圾", "白痴", "蠢货", "智障", "闭嘴",
     "变态", "贱", "滚开", "有病",
@@ -29,10 +31,27 @@ MODERATE_MARKERS = (
     "annoying", "boring", "bad", "hate you", "suck", "dumb", "fool",
 )
 
+# Keep the bare characters out: "滚轮" and "傻瓜" are common benign words.
+STRONG_MARKERS = tuple(w for w in STRONG_MARKERS if w != "\u6eda")
+MODERATE_MARKERS = tuple(w for w in MODERATE_MARKERS if w != "\u50bb")
+
 HEDGE_MARKERS = (
     "开玩笑", "逗你", "哈哈", "嘻嘻", "笑了", "233", "hhh",
     "joke", "jk", "lol", "lmao", "kidding", "haha",
 )
+
+
+_NEGATED_HOSTILITY = re.compile(
+    r"(?:\u4e0d|\u6ca1|\u522b|\u4e0d\u662f|\u5e76\u4e0d|\u624d\u4e0d|\u54ea\u6709).{0,6}"
+    r"(?:\u7b28|\u50bb|\u574f|\u70e6|\u8ba8\u538c|\u5e9f\u7269|\u6eda|\u6b7b|\u8d31)"
+)
+_NOT_HOSTILE = ("not bad", "no problem", "ä¸æ˜¯å", "ä¸ç®—å")
+
+
+def _count_marker(text: str, marker: str) -> int:
+    if all(ord(ch) < 128 for ch in marker):
+        return len(re.findall(r"\b" + re.escape(marker) + r"\b", text))
+    return 1 if marker in text else 0
 
 
 def estimate_severity(text: str) -> float:
@@ -41,8 +60,11 @@ def estimate_severity(text: str) -> float:
     if not lowered:
         return 0.0
 
-    strong = sum(1 for w in STRONG_MARKERS if w in lowered)
-    moderate = sum(1 for w in MODERATE_MARKERS if w in lowered)
+    if any(phrase in lowered for phrase in _NOT_HOSTILE) or _NEGATED_HOSTILITY.search(lowered):
+        return 0.0
+
+    strong = sum(_count_marker(lowered, w) for w in STRONG_MARKERS)
+    moderate = sum(_count_marker(lowered, w) for w in MODERATE_MARKERS)
     hedged = any(h in lowered for h in HEDGE_MARKERS)
 
     if strong:

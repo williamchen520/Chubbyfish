@@ -533,6 +533,10 @@
               "minimum": 0,
               "exclusiveMinimum": 0
             },
+            "release_half_life_turns": {
+              "type": "number",
+              "minimum": 0
+            },
             "probe_gain": {
               "type": "number",
               "minimum": 0,

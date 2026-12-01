@@ -104,7 +104,8 @@
         "threshold": 1.6,
         "half_life_turns": 12.0,
         "probe_gain": 1.2,
-        "boundary_bonus": 0.5
+        "boundary_bonus": 0.5,
+        "release_half_life_turns": 24.0
       }
     },
     "goals": {
