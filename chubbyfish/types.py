@@ -107,6 +107,8 @@ class StepInput:
     objective_elapsed_seconds: Optional[float] = None
     local_hour: Optional[float] = None
     self_model: Optional[Dict[str, Any]] = None
+    user_id: str = "default"
+    user_model: Optional[Dict[str, Any]] = None
     intentions: Optional[List[Dict[str, Any]]] = None
     due_intentions: Optional[List[Dict[str, Any]]] = None
     scenario_meta: Optional[Dict[str, Any]] = None
@@ -148,6 +150,8 @@ class StepOutput:
     temperature_suggested: Optional[float] = None
     subjective_time: Optional[Dict[str, Any]] = None
     self_model: Optional[Dict[str, Any]] = None
+    user_id: str = "default"
+    user_model: Optional[Dict[str, Any]] = None
     intentions: List[Dict[str, Any]] = field(default_factory=list)
     intentions_due: List[Dict[str, Any]] = field(default_factory=list)
 
@@ -170,6 +174,8 @@ class StepOutput:
             "temperature_suggested": self.temperature_suggested,
             "subjective_time": dict(self.subjective_time) if self.subjective_time else None,
             "self_model": dict(self.self_model) if self.self_model else None,
+            "user_id": self.user_id,
+            "user_model": dict(self.user_model) if self.user_model else None,
             "intentions": list(self.intentions),
             "intentions_due": list(self.intentions_due),
             "audit_id": self.audit_id,

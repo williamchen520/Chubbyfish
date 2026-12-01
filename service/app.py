@@ -6,6 +6,8 @@ Endpoints (all JSON, bind 127.0.0.1 by default):
 
     GET  /v1/health
     GET  /v1/personalities
+    GET  /v1/user?personality=<id>&user_id=<id>
+    POST /v1/user  {"personality"?, "user_id"?, "patch": {...}, "source"?, "confidence"?}
     GET  /v1/intentions?personality=<id>&status=<status>
     POST /v1/intentions  {"personality"?, "action", "text"?, "id"?, "due_at"?}
     GET  /v1/self?personality=<id>
@@ -113,6 +115,13 @@ class Handler(BaseHTTPRequestHandler):
                     "sessions": self.service.store.count(),
                     "schema_version": self.service.store.schema_version(),
                 })
+            elif parsed.path == "/v1/user":
+                query = parse_qs(parsed.query)
+                personality = (query.get("personality") or [DEFAULT_PERSONALITY])[0]
+                user_id = (query.get("user_id") or ["default"])[0]
+                self._send(200, self.service.user_get({
+                    "personality": personality, "user_id": user_id,
+                }))
             elif parsed.path == "/v1/intentions":
                 query = parse_qs(parsed.query)
                 personality = (query.get("personality") or [DEFAULT_PERSONALITY])[0]
@@ -149,7 +158,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             payload = self._read_json()
-            if self.path == "/v1/intentions":
+            if self.path == "/v1/user":
+                self._send(200, self.service.user_update(payload))
+            elif self.path == "/v1/intentions":
                 self._send(200, self.service.intention_update(payload))
             elif self.path == "/v1/self":
                 self._send(200, self.service.self_update(payload))

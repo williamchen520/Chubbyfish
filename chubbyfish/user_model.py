@@ -1,0 +1,158 @@
+"""Per-person user model and a minimal theory-of-mind layer (M3).
+
+This is not mind reading.  It records what the character was told, what it
+observed, and what it merely infers, keeping source and confidence separate.
+The distinction is the point: a stated preference and a guess must never be
+rendered with the same certainty.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+from typing import Any, Dict, Iterable, List, Optional
+
+SECTIONS = ("facts", "preferences", "boundaries", "beliefs", "user_beliefs")
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
+
+def _text(value: Any) -> str:
+    return " ".join(str(value or "").split()).strip()
+
+
+def empty(personality: str, user_id: str = "default", display_name: str = "") -> Dict[str, Any]:
+    now = _now()
+    return {
+        "version": 1,
+        "personality": personality,
+        "user_id": user_id,
+        "display_name": display_name or user_id,
+        "facts": [],
+        "preferences": [],
+        "boundaries": [],
+        "beliefs": [],
+        "user_beliefs": [],
+        "updated_at": now,
+    }
+
+
+def _items(value: Any) -> List[Any]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, (list, tuple)):
+        return list(value)
+    return []
+
+
+def _item(raw: Any, source: str, confidence: float, now: str) -> Optional[Dict[str, Any]]:
+    if isinstance(raw, str):
+        text, extra = _text(raw), {}
+    elif isinstance(raw, dict):
+        text = _text(raw.get("text") or raw.get("value") or "")
+        extra = dict(raw)
+    else:
+        return None
+    if not text:
+        return None
+    return {
+        "id": str(extra.get("id") or uuid.uuid4().hex),
+        "text": text[:260],
+        "source": str(extra.get("source") or source)[:40],
+        "confidence": round(max(0.0, min(1.0, float(extra.get("confidence", confidence)))), 4),
+        "created_at": str(extra.get("created_at") or now),
+        "updated_at": now,
+    }
+
+
+def normalize(raw: Optional[Dict[str, Any]], personality: str, user_id: str) -> Dict[str, Any]:
+    base = empty(personality, user_id)
+    if not isinstance(raw, dict):
+        return base
+    for key in ("display_name",):
+        if raw.get(key):
+            base[key] = str(raw[key])
+    for section in SECTIONS:
+        rows = []
+        for item in raw.get(section) or []:
+            normalized = _item(item, "stated", 0.8, _now())
+            if normalized:
+                rows.append(normalized)
+        base[section] = rows
+    base["updated_at"] = raw.get("updated_at") or base["updated_at"]
+    return base
+
+
+def apply_patch(model: Dict[str, Any], patch: Dict[str, Any], *, source: str = "stated",
+                confidence: float = 0.8, now: Optional[str] = None) -> Dict[str, Any]:
+    updated = normalize(model, str(model.get("personality", "")), str(model.get("user_id", "default")))
+    now = now or _now()
+    if patch.get("display_name"):
+        updated["display_name"] = _text(patch["display_name"])[:80]
+    for section in SECTIONS:
+        if section not in patch:
+            continue
+        rows = updated.setdefault(section, [])
+        index = {_text(row.get("text", "")).casefold(): row for row in rows if isinstance(row, dict)}
+        for raw in _items(patch[section]):
+            item = _item(raw, source, confidence, now)
+            if item is None:
+                continue
+            key = item["text"].casefold()
+            old = index.get(key)
+            if old is not None:
+                old["confidence"] = max(float(old.get("confidence", 0.0)), item["confidence"])
+                old["source"] = item["source"]
+                old["updated_at"] = now
+                continue
+            rows.append(item)
+            index[key] = item
+    updated["updated_at"] = now
+    return updated
+
+
+def summary(model: Optional[Dict[str, Any]], limit: int = 4) -> str:
+    """Render stated and inferred content with visibly different certainty."""
+    if not model:
+        return ""
+    lines = []
+    name = _text(model.get("display_name"))
+    if name:
+        lines.append(f"对象：{name}")
+    labels = (
+        ("facts", "已知事实"),
+        ("preferences", "偏好"),
+        ("boundaries", "边界"),
+        ("beliefs", "我对你的判断"),
+        ("user_beliefs", "你认为"),
+    )
+    for section, label in labels:
+        rows = model.get(section) or []
+        stated = []
+        inferred = []
+        for row in rows:
+            if not isinstance(row, dict) or not _text(row.get("text")):
+                continue
+            text = _text(row["text"])
+            source = str(row.get("source") or "")
+            if source in ("stated", "observed", "memory", "user"):
+                stated.append(text)
+            else:
+                inferred.append(f"{text}（{float(row.get('confidence', 0.0)):.0%}）")
+            if len(stated) + len(inferred) >= limit:
+                break
+        if stated:
+            lines.append(f"{label}：" + "；".join(stated))
+        if inferred:
+            lines.append(f"推测·{label}：" + "；".join(inferred))
+    return "\n".join(lines)
+
+
+def digest(model: Optional[Dict[str, Any]]) -> str:
+    raw = repr(sorted((model or {}).items())).encode("utf-8")
+    import hashlib
+    return hashlib.sha256(raw).hexdigest()[:16]

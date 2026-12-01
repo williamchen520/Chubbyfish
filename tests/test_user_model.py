@@ -1,0 +1,67 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+
+class UserModelTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        from service.core import ChubbyService
+        self.service = ChubbyService(
+            db_path=root / "sessions.db",
+            audit_path=root / "audit.jsonl",
+            memory_path=root / "memory.jsonl",
+            rate_limit_per_minute=0,
+            global_per_minute=0,
+            auth_token="test-token",
+        )
+
+    def tearDown(self):
+        self.service.store.close()
+        self.tmp.cleanup()
+
+    def test_stated_and_inferred_are_separate(self):
+        self.service.user_update({
+            "personality": "mao", "user_id": "u1",
+            "patch": {"preferences": ["喜欢安静"]},
+            "source": "stated", "confidence": 0.95,
+        })
+        self.service.user_update({
+            "personality": "mao", "user_id": "u1",
+            "patch": {"beliefs": ["今天可能很累"]},
+            "source": "inferred", "confidence": 0.6,
+        })
+        data = self.service.user_get({"personality": "mao", "user_id": "u1"})
+        summary = data["summary"]
+        self.assertIn("偏好：喜欢安静", summary)
+        self.assertIn("推测", summary)
+        self.assertIn("60%", summary)
+
+    def test_user_model_persists_and_is_keyed_by_user(self):
+        self.service.user_update({
+            "personality": "mao", "user_id": "u1",
+            "patch": {"facts": ["在写论文"]}, "source": "stated",
+        })
+        self.service.user_update({
+            "personality": "mao", "user_id": "u2",
+            "patch": {"facts": ["在做设计"]}, "source": "stated",
+        })
+        self.assertIn("写论文", self.service.user_get({"personality": "mao", "user_id": "u1"})["summary"])
+        self.assertNotIn("写论文", self.service.user_get({"personality": "mao", "user_id": "u2"})["summary"])
+
+    def test_user_model_reaches_prompt_and_result(self):
+        self.service.user_update({
+            "personality": "mao", "user_id": "u-prompt",
+            "patch": {"facts": ["喜欢猫"]}, "source": "stated",
+        })
+        result = self.service.decide({
+            "personality": "mao", "user_id": "u-prompt", "text": "你好",
+        })
+        self.assertEqual(result["user_id"], "u-prompt")
+        self.assertIn("喜欢猫", result["user_model"]["facts"][0]["text"])
+        self.assertIn("【关于你】", result["chat_directive"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -27,6 +27,7 @@ from chubbyfish.memory import PersonalityMemory, memory_importance
 from chubbyfish.memory.sync import append as append_memory_event
 from chubbyfish import intention as intention_module
 from chubbyfish import self_model as self_model_module
+from chubbyfish import user_model as user_model_module
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, EventEnvelope, StepInput
@@ -166,6 +167,7 @@ class ChubbyService:
         self.memory_sync_path = self.audit_path.parent / "memory_sync.jsonl"
         self.self_model_audit_path = self.audit_path.parent / "self_model_audit.jsonl"
         self.intention_audit_path = self.audit_path.parent / "intention_audit.jsonl"
+        self.user_model_audit_path = self.audit_path.parent / "user_model_audit.jsonl"
         self.memory = PersonalityMemory(
             memory_path or self.contracts.parent / "out" / "personality_memory.jsonl",
             max_total_rows=memory_max_rows,
@@ -307,6 +309,12 @@ class ChubbyService:
         self_model = self_model_module.normalize(
             self_record, personality, cfg.display_name
         )
+        user_id = str(payload.get("user_id") or "default")[:64]
+        if not re.fullmatch(r"[A-Za-z0-9_.:@-]{1,64}", user_id):
+            raise ServiceError("invalid user_id", 400)
+        user_model = user_model_module.normalize(
+            self.store.get_user_model(personality, user_id), personality, user_id
+        )
         stored_intentions = self.store.list_intentions(personality)
         due_intentions = intention_module.due(stored_intentions)
         if due_intentions:
@@ -401,6 +409,8 @@ class ChubbyService:
                         objective_elapsed_seconds=objective_elapsed,
                         local_hour=local_hour,
                         self_model=self_model,
+                        user_id=user_id,
+                        user_model=user_model,
                         intentions=stored_intentions,
                         due_intentions=due_intentions,
                         scenario_meta={"matched": "explicit", "confidence": 1.0},
@@ -417,6 +427,8 @@ class ChubbyService:
                         objective_elapsed_seconds=objective_elapsed,
                         local_hour=local_hour,
                         self_model=self_model,
+                        user_id=user_id,
+                        user_model=user_model,
                         intentions=stored_intentions,
                         due_intentions=due_intentions,
                         feedback=feedback or None,
@@ -542,6 +554,55 @@ class ChubbyService:
             "mode": mode,
             "elapsed_seconds": elapsed_seconds,
         }
+
+    # -- user model / ToM ------------------------------------------------
+    def user_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        user_id = str(payload.get("user_id") or "default")[:64]
+        if not re.fullmatch(r"[A-Za-z0-9_.:@-]{1,64}", user_id):
+            raise ServiceError("invalid user_id", 400)
+        model = user_model_module.normalize(
+            self.store.get_user_model(personality, user_id), personality, user_id
+        )
+        return {"personality": personality, "user_id": user_id,
+                "user_model": model, "summary": user_model_module.summary(model)}
+
+    def user_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        user_id = str(payload.get("user_id") or "default")[:64]
+        if not re.fullmatch(r"[A-Za-z0-9_.:@-]{1,64}", user_id):
+            raise ServiceError("invalid user_id", 400)
+        patch = payload.get("patch")
+        if not isinstance(patch, dict) or not patch:
+            raise ServiceError("user update requires a non-empty 'patch' object")
+        source = str(payload.get("source") or "stated")[:40]
+        confidence = _clamp_number(payload.get("confidence", 0.8), 0.0, 1.0, 0.8)
+        current = user_model_module.normalize(
+            self.store.get_user_model(personality, user_id), personality, user_id
+        )
+        model = user_model_module.apply_patch(
+            current, patch, source=source, confidence=confidence
+        )
+        self.store.upsert_user_model(model)
+        record = {
+            "timestamp": datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds"),
+            "personality": personality,
+            "user_id": user_id,
+            "source": source,
+            "confidence": confidence,
+            "patch": patch,
+            "digest": user_model_module.digest(model),
+        }
+        try:
+            self.user_model_audit_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.user_model_audit_path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+        return {"ok": True, "personality": personality, "user_id": user_id,
+                "user_model": model, "summary": user_model_module.summary(model)}
 
     # -- intentions ------------------------------------------------------
     def intention_list(self, payload: Dict[str, Any]) -> Dict[str, Any]:

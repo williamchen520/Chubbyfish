@@ -61,10 +61,25 @@ def _migration_003(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_004(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS user_models (
+            personality TEXT NOT NULL,
+            user_id TEXT NOT NULL,
+            data TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY(personality, user_id)
+        )
+        """
+    )
+
+
 MIGRATIONS = {
     1: (_migration_001,),
     2: (_migration_002,),
     3: (_migration_003,),
+    4: (_migration_004,),
 }
 CURRENT_SCHEMA_VERSION = max(MIGRATIONS)
 
@@ -168,6 +183,30 @@ class SessionStore:
                     str(intention["id"]),
                     str(intention["personality"]),
                     json.dumps(intention, ensure_ascii=False),
+                    now,
+                ),
+            )
+            self._conn.commit()
+
+    def get_user_model(self, personality: str, user_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT data FROM user_models WHERE personality = ? AND user_id = ?",
+                (personality, user_id),
+            ).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def upsert_user_model(self, model: Dict[str, Any]) -> None:
+        now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO user_models(personality, user_id, data, updated_at) "
+                "VALUES(?,?,?,?) ON CONFLICT(personality, user_id) DO UPDATE SET "
+                "data=excluded.data, updated_at=excluded.updated_at",
+                (
+                    str(model["personality"]),
+                    str(model["user_id"]),
+                    json.dumps(model, ensure_ascii=False),
                     now,
                 ),
             )

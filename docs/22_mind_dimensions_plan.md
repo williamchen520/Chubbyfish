@@ -112,7 +112,8 @@ D04 决定她是不是“活在一个身体里”
 ```text
 M1  Self-model    已完成第一版
 M2  Intention     已完成第一版
-M3–M9             待做
+M3  User model    已完成第一版
+M4–M9             待做
 ```
 
 M1 已落地：
@@ -155,6 +156,27 @@ M2 暂不含：
 重复任务 recurrence
 后台常驻提醒
 自动从对话抽取承诺
+```
+
+M3 已落地：
+
+```text
+UserModel：facts / preferences / boundaries / beliefs / user_beliefs
+stated / inferred / observed 区分
+source + confidence + timestamp
+SessionStore user_models 表（schema 4）
+GET  /v1/user
+POST /v1/user
+decision prompt 注入【关于你】
+```
+
+M3 暂不含：
+
+```text
+自动读心
+自动情绪推断
+敏感属性推断
+跨用户共享
 ```
 
 ## 4. 建议执行顺序

@@ -18,6 +18,7 @@ from . import salience
 from . import temperature
 from . import uncertainty
 from . import self_model as self_model_module
+from . import user_model as user_model_module
 from . import visual
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
@@ -498,6 +499,7 @@ class PersonalityEngine:
             "style": style,
             "affect_label": self.affect_model.describe(self.affect_state),
             "self_model_digest": self_model_module.digest(inp.self_model),
+            "user_model_digest": user_model_module.digest(inp.user_model),
             "intentions": [
                 {"id": row.get("id"), "status": row.get("status"), "due_at": row.get("due_at")}
                 for row in (inp.intentions or [])
@@ -578,6 +580,8 @@ class PersonalityEngine:
             appraisal=appraisal.as_dict(),
             subjective_time=subjective_time,
             self_model=dict(inp.self_model) if inp.self_model else None,
+            user_id=inp.user_id,
+            user_model=dict(inp.user_model) if inp.user_model else None,
             intentions=list(inp.intentions or []),
             intentions_due=list(inp.due_intentions or []),
             goals=self.goals,
@@ -641,6 +645,8 @@ class PersonalityEngine:
         objective_elapsed_seconds: Optional[float] = None,
         local_hour: Optional[float] = None,
         self_model: Optional[Dict[str, Any]] = None,
+        user_id: str = "default",
+        user_model: Optional[Dict[str, Any]] = None,
         intentions: Optional[Sequence[Dict[str, Any]]] = None,
         due_intentions: Optional[Sequence[Dict[str, Any]]] = None,
     ) -> StepOutput:
@@ -662,6 +668,8 @@ class PersonalityEngine:
                 objective_elapsed_seconds=objective_elapsed_seconds,
                 local_hour=local_hour,
                 self_model=self_model,
+                user_id=user_id,
+                user_model=user_model,
                 intentions=list(intentions or []),
                 due_intentions=list(due_intentions or []),
                 scenario_meta=route.as_dict(),
