@@ -113,6 +113,20 @@ ACTION_COSTS = {
 }
 
 
+def affect_bias(state: Optional[Dict[str, Any]]) -> Dict[str, float]:
+    """Low energy/sleep and high tension/pain bias affect."""
+    if not state:
+        return {"dv": 0.0, "da": 0.0}
+    energy = float(state.get("energy", 0.72))
+    debt = float(state.get("sleep_debt", 0.18))
+    tension = float(state.get("tension", 0.0))
+    pain = float(state.get("pain", 0.0))
+    dv = -0.12 * max(0.0, 0.5 - energy) - 0.08 * max(0.0, debt - 0.5) - 0.06 * pain
+    da = 0.12 * max(0.0, tension - 0.5) + 0.06 * pain
+    return {"dv": round(max(-0.2, min(0.2, dv)), 6),
+            "da": round(max(-0.2, min(0.2, da)), 6)}
+
+
 def action_cost(behaviour: str) -> Dict[str, float]:
     energy, tension = ACTION_COSTS.get(behaviour, (0.02, 0.02))
     return {"energy": energy, "tension": tension}

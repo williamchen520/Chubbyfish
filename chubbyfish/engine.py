@@ -26,6 +26,7 @@ from . import attention as attention_module
 from . import development as development_module
 from . import morality as morality_module
 from . import echo as echo_module
+from . import future as future_module
 from . import visual
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
@@ -290,11 +291,19 @@ class PersonalityEngine:
             cfg=cfg.affect_cfg.get("echo", {}),
         )
         resolved = []
+        affect_drivers = []
+        body_drive = body_state_module.affect_bias(inp.body_state)
+        future_drive = future_module.affect_bias(inp.future)
+        for source, drive in (("body", body_drive), ("future", future_drive)):
+            if drive["dv"] or drive["da"]:
+                resolved.append((drive["dv"], drive["da"], 1.0))
+                affect_drivers.append({"source": source, **drive})
         for event in inp.events:
             dv, da = cfg.resolve_event(event)
             resolved.append((dv, da, float(event.intensity)))
         if echo["enabled"] and (echo["dv"] or echo["da"]):
             resolved.append((echo["dv"], echo["da"], 1.0))
+            affect_drivers.append({"source": "echo", "dv": echo["dv"], "da": echo["da"]})
         self.affect_state = self.affect_model.apply_events(
             self.affect_state, resolved, dt=dt,
             local_hour=inp.local_hour,
@@ -464,6 +473,19 @@ class PersonalityEngine:
             if appraisal_cfg.get("enabled") and appraisal_cfg.get("sequence_enabled", True)
             else [behavior]
         )
+        morality = morality_module.evaluate(
+            behavior, inp.scenario, inp.self_model, inp.events
+        )
+        moral_drive = morality_module.affect_bias(morality)
+        if moral_drive["dv"] or moral_drive["da"]:
+            self.affect_state = self.affect_model.apply_events(
+                self.affect_state,
+                [(moral_drive["dv"], moral_drive["da"], 1.0)],
+                dt=0.0,
+                local_hour=inp.local_hour,
+            )
+            affect_drivers.append({"source": "morality", **moral_drive})
+
         visual_intent = visual.build(
             behavior,
             sequence,
@@ -521,9 +543,6 @@ class PersonalityEngine:
             store_memory = decision["store"]
             duplicate = decision["duplicate"]
 
-        morality = morality_module.evaluate(
-            behavior, inp.scenario, inp.self_model, inp.events
-        )
         action_cost = body_state_module.action_cost(behavior)
         record = {
             "audit_id": audit_id,
@@ -569,6 +588,7 @@ class PersonalityEngine:
             "echo": echo,
             "reconsolidation": reconsolidation,
             "affect_before": affect_before.as_dict(),
+            "affect_drivers": affect_drivers,
             "future": inp.future,
             "action_cost": action_cost,
             "attention": focus,
@@ -663,6 +683,7 @@ class PersonalityEngine:
             emotion_regulation=emotion_regulation,
             morality=morality,
             echo=echo,
+            affect_drivers=affect_drivers,
             reconsolidation=reconsolidation,
             future=dict(inp.future) if inp.future else None,
             action_cost=action_cost,

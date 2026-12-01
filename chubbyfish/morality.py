@@ -125,6 +125,24 @@ def evaluate(behaviour: str, scenario: str, self_model: Optional[Dict[str, Any]]
     }
 
 
+def affect_bias(moral: Optional[Dict[str, Any]]) -> Dict[str, float]:
+    """Pride/guilt/shame as a bounded affect impulse."""
+    if not moral:
+        return {"dv": 0.0, "da": 0.0}
+    dv = 0.0
+    da = 0.0
+    for row in moral.get("emotions") or []:
+        intensity = float(row.get("intensity", 0.0))
+        name = row.get("name")
+        if name == "pride":
+            dv += 0.12 * intensity
+        elif name in ("guilt", "shame"):
+            dv -= 0.14 * intensity
+            da += 0.05 * intensity
+    return {"dv": round(max(-0.2, min(0.2, dv)), 6),
+            "da": round(max(-0.2, min(0.2, da)), 6)}
+
+
 def summary(moral: Optional[Dict[str, Any]], limit: int = 3) -> str:
     if not moral:
         return ""

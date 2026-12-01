@@ -512,3 +512,14 @@ emotion_regulation.cost.tension → body_state.tension
 emotion_regulation.cost.fatigue → body_state.sleep_debt
 visual.build(..., regulation=...) → intensity × expression_ratio
 ```
+
+
+## 13. 身体/未来/道德 → affect（已完成）
+
+```text
+body low energy/high tension → dv/da impulse
+future hope/fear → dv/da impulse
+morality pride/guilt/shame → dv/da impulse
+```
+
+多个来源同时进入 `apply_events`，允许正负同时存在，审计字段：`affect_drivers`。

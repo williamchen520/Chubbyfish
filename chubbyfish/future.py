@@ -121,6 +121,18 @@ def prospect(rows: Iterable[Dict[str, Any]], now: Optional[datetime] = None) -> 
     }
 
 
+def affect_bias(prospect_data: Optional[Dict[str, Any]]) -> Dict[str, float]:
+    """Hope/fear as a bounded affect impulse."""
+    if not prospect_data:
+        return {"dv": 0.0, "da": 0.0}
+    hope = float(prospect_data.get("hope", 0.0))
+    fear = float(prospect_data.get("fear", prospect_data.get("dread", 0.0)))
+    return {
+        "dv": round(max(-0.2, min(0.2, 0.18 * hope - 0.18 * fear)), 6),
+        "da": round(max(0.0, min(0.2, 0.12 * fear)), 6),
+    }
+
+
 def summary(prospect_data: Optional[Dict[str, Any]]) -> str:
     if not prospect_data:
         return ""
