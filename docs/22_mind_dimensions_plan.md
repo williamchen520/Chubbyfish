@@ -533,3 +533,12 @@ session state["emotion_episodes"]
 同键合并
 多情绪并存
 ```
+
+
+## 15. episode → affect（已完成）
+
+```text
+persistent emotion_episodes
+  → bounded affect bias
+  → 下一轮 sampling
+```

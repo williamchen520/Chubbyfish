@@ -531,3 +531,15 @@ emotion_episodes 存入 session state
 不同情绪并存，不强行收敛
 prompt 增加【持续情绪】
 ```
+
+
+## 11. episode → affect 持续偏置（已完成）
+
+```text
+prior emotion_episodes → affect_bias
+anger / sadness / anxiety / joy / tenderness 各自有方向
+episode_carryover_gain = 0.15
+max_episode_bias = 0.12
+```
+
+这让持续情绪不只停留在 prompt，而是进入下一轮采样前的 affect。

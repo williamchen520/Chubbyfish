@@ -58,6 +58,25 @@ class EmotionEpisodeTest(unittest.TestCase):
         self.assertTrue(second["emotion_episodes"])
         self.assertIn("【持续情绪】", second["chat_directive"])
 
+    def test_persistent_episode_biases_affect(self):
+        episodes = [{
+            "name": "anger", "label": "生气", "object": "user", "cause": "hostility",
+            "felt_intensity": 0.5, "expressed_intensity": 0.4,
+            "action_tendency": "set_boundary", "regulation": "none",
+        }]
+        bias = emotion.affect_bias(episodes, {"episode_carryover_gain": 0.15})
+        self.assertLess(bias["dv"], 0)
+        self.assertGreater(bias["da"], 0)
+        engine = PersonalityEngine(load_config(contracts_dir() / "personalities" / "mao.json"),
+                                   seed=15, audit=False)
+        try:
+            out = engine.step(StepInput(
+                "casual_chat", turn=0, emotion_episodes=episodes, elapsed_seconds=0.0,
+            ))
+        finally:
+            engine.close()
+        self.assertIn("episode", {row["source"] for row in out.affect_drivers})
+
     def test_episode_prompt_from_engine(self):
         cfg = load_config(contracts_dir() / "personalities" / "mao.json")
         episodes = [{

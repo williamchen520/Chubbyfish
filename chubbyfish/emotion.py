@@ -153,6 +153,60 @@ def regulate(
     }
 
 
+EPISODE_AFFECT_WEIGHTS = {
+    "joy": (0.14, 0.02),
+    "tenderness": (0.10, 0.01),
+    "anger": (-0.18, 0.06),
+    "sadness": (-0.13, 0.02),
+    "anxiety": (-0.14, 0.06),
+    "fatigue": (-0.08, 0.0),
+    "loneliness": (-0.12, 0.02),
+}
+
+
+def affect_bias(
+    episodes: Optional[List[Dict[str, Any]]],
+    cfg: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Persistent emotion episodes bias the next affect state.
+
+    This is deliberately a bounded carry-over.  Repeated episodes can keep a
+    mood tilted (positive feedback), but each step is capped.
+    """
+    if not episodes:
+        return {"dv": 0.0, "da": 0.0, "sources": []}
+    cfg = dict(cfg or {})
+    gain = max(0.0, float(cfg.get("episode_carryover_gain", 0.15)))
+    max_bias = max(0.0, float(cfg.get("max_episode_bias", 0.12)))
+    total_v = 0.0
+    total_a = 0.0
+    sources = []
+    for row in episodes:
+        name = str(row.get("name", ""))
+        weight = EPISODE_AFFECT_WEIGHTS.get(name)
+        if weight is None:
+            continue
+        felt = float(row.get("felt_intensity", 0.0))
+        if felt <= 0.02:
+            continue
+        dv = gain * felt * weight[0]
+        da = gain * felt * weight[1]
+        total_v += dv
+        total_a += da
+        sources.append({
+            "name": name,
+            "object": row.get("object"),
+            "felt": round(felt, 4),
+            "dv": round(dv, 6),
+            "da": round(da, 6),
+        })
+    return {
+        "dv": round(max(-max_bias, min(max_bias, total_v)), 6),
+        "da": round(max(-max_bias, min(max_bias, total_a)), 6),
+        "sources": sources[:8],
+    }
+
+
 def merge(
     prior: Optional[List[Dict[str, Any]]],
     incoming: Optional[List[Dict[str, Any]]],
