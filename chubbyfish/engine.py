@@ -201,6 +201,31 @@ class PersonalityEngine:
             return float(inp.dt_turns)
         return max(0.0, float(inp.elapsed_seconds) / seconds_per_turn)
 
+    def _elapsed_dt(self, elapsed_seconds: float) -> float:
+        temporal = self.cfg.raw.get("temporal", {})
+        seconds = min(
+            max(0.0, float(elapsed_seconds)),
+            float(temporal.get("max_gap_seconds", 259200.0)),
+        )
+        scale = float(temporal.get("seconds_per_turn", 60.0))
+        return seconds / scale if scale > 0 else 0.0
+
+    def advance_elapsed(self, elapsed_seconds: float) -> None:
+        """Fast-forward continuous state after loading a session.
+
+        This is the P0-3 load-time catch-up: no event, no decision, no
+        fabricated history.  It advances only time-dependent state.
+        """
+        dt = self._elapsed_dt(elapsed_seconds)
+        if dt <= 0:
+            return
+        self.affect_state = self.affect_model.advance(self.affect_state, [], dt=dt)
+        self.evidence.update([], dt=dt)
+        if self.adaptive is not None:
+            self.adaptive.observe({}, dt=dt)
+        if self.particles is not None and self.adaptive is not None:
+            self.particles.update(self.adaptive.states, dt=dt)
+
     # -- the one public call ---------------------------------------------
     def step(self, inp: StepInput) -> StepOutput:
         cfg = self.cfg

@@ -10,7 +10,7 @@
 ```text
 P0-1  ACT-R t_j 改为真实秒                  已完成
 P0-2  affect / relationship / evidence 走 elapsed  已完成
-P0-3  载入时按墙钟差一次补算                 待做
+P0-3  载入时按墙钟差一次补算                 已完成
 P1    EventEnvelope + occurred_at            待做
 ```
 
@@ -24,6 +24,9 @@ P0-2 当前使用：
 ```
 
 `elapsed_seconds` 优先；没有真实时间戳的旧调用仍可回退到 `dt_turns`。
+
+P0-3 由 `PersonalityEngine.advance_elapsed()` 完成：恢复会话后先推进连续状态，
+再以 `dt_turns=0` 进入本轮事件，避免同一段时间被计算两次。
 
 ---
 

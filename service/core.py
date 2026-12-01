@@ -321,6 +321,7 @@ class ChubbyService:
         if backend not in ("table", "mlp"):
             raise ServiceError(f"unknown backend {backend!r}")
 
+        step_dt = 0.0 if elapsed_seconds is not None else _clamp_dt(payload.get("dt_turns", 1.0))
         with self._lock(session_id):
             engine = PersonalityEngine(
                 cfg,
@@ -334,6 +335,8 @@ class ChubbyService:
             try:
                 if existing:
                     engine.restore_state(existing["state"])
+                    if elapsed_seconds is not None:
+                        engine.advance_elapsed(elapsed_seconds)
                 if scenario:
                     out = engine.step(StepInput(
                         scenario=str(scenario),
@@ -341,8 +344,7 @@ class ChubbyService:
                         events=events,
                         context_summary=str(payload.get("context_summary", "")),
                         tool_available=bool(payload.get("tool_available", True)),
-                        dt_turns=_clamp_dt(payload.get("dt_turns", 1.0)),
-                        elapsed_seconds=elapsed_seconds,
+                        dt_turns=step_dt,
                         scenario_meta={"matched": "explicit", "confidence": 1.0},
                         feedback=feedback or None,
                     ))
@@ -353,8 +355,7 @@ class ChubbyService:
                         tool_available=bool(payload.get("tool_available", True)),
                         tool_result=bool(payload.get("tool_result", False)),
                         context_summary=str(payload.get("context_summary", "")),
-                        dt_turns=_clamp_dt(payload.get("dt_turns", 1.0)),
-                        elapsed_seconds=elapsed_seconds,
+                        dt_turns=step_dt,
                         feedback=feedback or None,
                     )
                 state = engine.export_state()
@@ -431,9 +432,8 @@ class ChubbyService:
             try:
                 if existing:
                     engine.restore_state(existing["state"])
-                engine.affect_state = engine.affect_model.advance(engine.affect_state, [], dt=dt)
-                if engine.adaptive is not None:
-                    engine.adaptive.observe({}, dt=dt)
+                    if elapsed_seconds is not None:
+                        engine.advance_elapsed(elapsed_seconds)
                 state = engine.export_state()
                 label = engine.affect_model.describe(engine.affect_state)
                 style = engine.affect_model.style_modifiers(engine.affect_state)

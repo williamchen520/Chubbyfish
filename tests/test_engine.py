@@ -218,6 +218,22 @@ class TraitModelTest(unittest.TestCase):
         self.assertEqual(model.drift(), model.values)
 
 
+    def test_advance_elapsed_fast_forwards_without_an_event(self):
+        engine = PersonalityEngine(CFG, seed=8, audit=False)
+        try:
+            first = engine.step(StepInput(
+                "user_hostility", turn=0,
+                events=[EmotionEvent("user_hostility", 1.0)],
+                elapsed_seconds=0.0,
+            ))
+            before = abs(first.affect["valence"])
+            engine.advance_elapsed(3600.0)
+            after = abs(engine.affect_state.valence)
+            self.assertLess(after, before)
+            self.assertEqual(engine.turn, 1)
+        finally:
+            engine.close()
+
     def test_real_elapsed_seconds_drive_affect_decay(self):
         def residual(seconds):
             engine = PersonalityEngine(CFG, seed=7, audit=False)

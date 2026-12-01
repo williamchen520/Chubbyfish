@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from service.core import ChubbyService
@@ -95,6 +96,27 @@ class MemoryApiTest(unittest.TestCase):
         self.assertIn("goals", state)
         self.assertIn("last_appraisal", state)
         self.assertIn("state_particles", state)
+
+    def test_decide_fast_forwards_from_updated_at(self):
+        first = self.service.decide({
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "text": "你真是个废物",
+            "events": [{"type": "user_hostility", "intensity": 1.0}],
+        })
+        old = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat(timespec="seconds")
+        self.service.store._conn.execute(
+            "UPDATE sessions SET updated_at = ? WHERE session_id = ?", (old, "s1")
+        )
+        self.service.store._conn.commit()
+        second = self.service.decide({
+            "session_id": "s1",
+            "personality": "chubby_calm",
+            "text": "帮我查资料",
+        })
+        self.assertGreaterEqual(second["elapsed_seconds"], 3500)
+        self.assertLessEqual(second["elapsed_seconds"], 3700)
+        self.assertLess(abs(second["affect"]["valence"]), abs(first["affect"]["valence"]))
 
     def test_correct_supersedes_old_memory(self):
         first = self.service.memory_admit({
