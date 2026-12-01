@@ -28,6 +28,7 @@ from chubbyfish.memory.sync import append as append_memory_event
 from chubbyfish import intention as intention_module
 from chubbyfish import self_model as self_model_module
 from chubbyfish import user_model as user_model_module
+from chubbyfish import body_state as body_state_module
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, EventEnvelope, StepInput
@@ -168,6 +169,7 @@ class ChubbyService:
         self.self_model_audit_path = self.audit_path.parent / "self_model_audit.jsonl"
         self.intention_audit_path = self.audit_path.parent / "intention_audit.jsonl"
         self.user_model_audit_path = self.audit_path.parent / "user_model_audit.jsonl"
+        self.body_audit_path = self.audit_path.parent / "body_audit.jsonl"
         self.memory = PersonalityMemory(
             memory_path or self.contracts.parent / "out" / "personality_memory.jsonl",
             max_total_rows=memory_max_rows,
@@ -315,12 +317,6 @@ class ChubbyService:
         user_model = user_model_module.normalize(
             self.store.get_user_model(personality, user_id), personality, user_id
         )
-        stored_intentions = self.store.list_intentions(personality)
-        due_intentions = intention_module.due(stored_intentions)
-        if due_intentions:
-            intention_module.mark_notified(due_intentions)
-            for row in due_intentions:
-                self.store.upsert_intention(row)
         local_hour = _local_hour(payload.get("local_hour"))
         elapsed_seconds = _elapsed_since(existing, payload)
         if elapsed_seconds is not None:
@@ -328,6 +324,20 @@ class ChubbyService:
                 elapsed_seconds,
                 float(cfg.temporal_cfg.get("max_gap_seconds", 259200.0)),
             )
+        body = body_state_module.normalize(
+            self.store.get_body_state(personality), personality
+        )
+        if elapsed_seconds is not None:
+            body = body_state_module.advance(
+                body, elapsed_seconds, local_hour=local_hour
+            )
+            self.store.upsert_body_state(body)
+        stored_intentions = self.store.list_intentions(personality)
+        due_intentions = intention_module.due(stored_intentions)
+        if due_intentions:
+            intention_module.mark_notified(due_intentions)
+            for row in due_intentions:
+                self.store.upsert_intention(row)
 
         text = payload.get("text")
         scenario = payload.get("scenario")
@@ -411,6 +421,7 @@ class ChubbyService:
                         self_model=self_model,
                         user_id=user_id,
                         user_model=user_model,
+                        body_state=body,
                         intentions=stored_intentions,
                         due_intentions=due_intentions,
                         scenario_meta={"matched": "explicit", "confidence": 1.0},
@@ -429,6 +440,7 @@ class ChubbyService:
                         self_model=self_model,
                         user_id=user_id,
                         user_model=user_model,
+                        body_state=body,
                         intentions=stored_intentions,
                         due_intentions=due_intentions,
                         feedback=feedback or None,
@@ -451,6 +463,7 @@ class ChubbyService:
             "config_digest": cfg.digest,
             "elapsed_seconds": elapsed_seconds,
             "local_hour": local_hour,
+            "body_state": body,
         })
         result["behavior_label"] = cfg.raw["behaviors"]["definitions"][out.behavior].get("label", out.behavior)
         result["directive"] = render_directive(
@@ -529,6 +542,13 @@ class ChubbyService:
                     else dt * float(cfg.temporal_cfg.get("seconds_per_turn", 60.0))
                 )
                 engine.advance_elapsed(advance_seconds, local_hour=local_hour)
+                body = body_state_module.normalize(
+                    self.store.get_body_state(personality), personality
+                )
+                body = body_state_module.advance(
+                    body, advance_seconds, local_hour=local_hour
+                )
+                self.store.upsert_body_state(body)
                 state = engine.export_state()
                 label = engine.affect_model.describe(engine.affect_state)
                 style = engine.affect_model.style_modifiers(engine.affect_state)
@@ -554,6 +574,50 @@ class ChubbyService:
             "mode": mode,
             "elapsed_seconds": elapsed_seconds,
         }
+
+    # -- body / interoception -------------------------------------------
+    def body_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        state = body_state_module.normalize(
+            self.store.get_body_state(personality), personality
+        )
+        return {"personality": personality, "body_state": state,
+                "summary": body_state_module.summary(state)}
+
+    def body_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        current = body_state_module.normalize(
+            self.store.get_body_state(personality), personality
+        )
+        action = str(payload.get("action") or "update")
+        if action == "sleep":
+            state = body_state_module.set_sleep(current, True)
+        elif action == "wake":
+            state = body_state_module.set_sleep(current, False)
+        elif action == "update":
+            patch = payload.get("patch")
+            if not isinstance(patch, dict) or not patch:
+                raise ServiceError("body update requires a non-empty 'patch' object")
+            state = body_state_module.apply_patch(current, patch)
+        else:
+            raise ServiceError("unknown body action")
+        self.store.upsert_body_state(state)
+        record = {
+            "timestamp": datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds"),
+            "personality": personality,
+            "action": action,
+            "body_state": state,
+        }
+        try:
+            self.body_audit_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.body_audit_path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+        return {"ok": True, "personality": personality,
+                "body_state": state, "summary": body_state_module.summary(state)}
 
     # -- user model / ToM ------------------------------------------------
     def user_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:

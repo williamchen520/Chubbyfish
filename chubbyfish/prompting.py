@@ -11,6 +11,7 @@ from typing import Dict, Iterable
 
 from . import intention as intention_module
 from . import self_model as self_model_module
+from . import body_state as body_state_module
 from . import user_model as user_model_module
 from .config import Config
 from .types import StepOutput
@@ -95,6 +96,9 @@ def render_anchor(out: StepOutput, cfg: Config) -> str:
     user_summary = user_model_module.summary(out.user_model)
     if user_summary:
         lines.append("【关于你】\n" + user_summary)
+    body_summary = body_state_module.summary(out.body_state)
+    if body_summary:
+        lines.append("【身体】\n" + body_summary)
     lines.extend(_profile_lines(cfg))
     if out.mode:
         lines.append(f"【当前模式】{out.mode}")
@@ -165,6 +169,9 @@ def render_chat_anchor(
     user_summary = user_model_module.summary(out.user_model)
     if user_summary:
         lines.append("【关于你】\n" + user_summary)
+    body_summary = body_state_module.summary(out.body_state)
+    if body_summary:
+        lines.append("【身体】\n" + body_summary)
     lines.extend(_profile_lines(cfg))
     if out.states:
         states = " ".join(f"{STATE_LABELS.get(k, k)}{v:.2f}" for k, v in out.states.items())

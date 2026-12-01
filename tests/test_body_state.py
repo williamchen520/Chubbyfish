@@ -1,0 +1,63 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from chubbyfish import body_state
+from chubbyfish.config import contracts_dir, load_config
+from chubbyfish.engine import PersonalityEngine
+from chubbyfish.prompting import render_chat_anchor
+from chubbyfish.types import StepInput
+from service.core import ChubbyService
+
+
+class BodyStateTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.service = ChubbyService(
+            db_path=root / "sessions.db",
+            audit_path=root / "audit.jsonl",
+            memory_path=root / "memory.jsonl",
+            rate_limit_per_minute=0,
+            global_per_minute=0,
+            auth_token="test-token",
+        )
+
+    def tearDown(self):
+        self.service.store.close()
+        self.tmp.cleanup()
+
+    def test_awake_and_asleep_have_opposite_energy_effects(self):
+        state = body_state.empty("mao")
+        awake = body_state.advance(state, 8 * 3600)
+        asleep = body_state.advance({**state, "asleep": True}, 8 * 3600)
+        self.assertLess(awake["energy"], state["energy"])
+        self.assertGreater(asleep["energy"], state["energy"])
+        self.assertGreater(awake["sleep_debt"], asleep["sleep_debt"])
+
+    def test_body_api_persists_and_sleeps(self):
+        slept = self.service.body_update({"personality": "mao", "action": "sleep"})
+        self.assertTrue(slept["body_state"]["asleep"])
+        loaded = self.service.body_get({"personality": "mao"})
+        self.assertTrue(loaded["body_state"]["asleep"])
+        woke = self.service.body_update({"personality": "mao", "action": "wake"})
+        self.assertFalse(woke["body_state"]["asleep"])
+
+    def test_body_reaches_prompt(self):
+        state = body_state.empty("mao")
+        state["energy"] = 0.2
+        state["sleep_debt"] = 0.8
+        cfg = load_config(contracts_dir() / "personalities" / "mao.json")
+        engine = PersonalityEngine(cfg, seed=4, audit=False)
+        try:
+            out = engine.step(StepInput("casual_chat", turn=0, body_state=state))
+        finally:
+            engine.close()
+        text = render_chat_anchor(out, cfg)
+        self.assertIn("【身体】", text)
+        self.assertIn("精力偏低", text)
+        self.assertIn("睡眠债偏高", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

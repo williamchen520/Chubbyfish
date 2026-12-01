@@ -113,7 +113,8 @@ D04 决定她是不是“活在一个身体里”
 M1  Self-model    已完成第一版
 M2  Intention     已完成第一版
 M3  User model    已完成第一版
-M4–M9             待做
+M4  Interoception  已完成第一版
+M5–M9             待做
 ```
 
 M1 已落地：
@@ -177,6 +178,25 @@ M3 暂不含：
 自动情绪推断
 敏感属性推断
 跨用户共享
+```
+
+M4 已落地：
+
+```text
+BodyState：energy / sleep_debt / tension / pain / asleep
+按真实 elapsed 推进
+sleep / wake / update API
+SessionStore body_states 表（schema 5）
+decision prompt 注入【身体】
+```
+
+M4 暂不含：
+
+```text
+生理测量
+自动睡眠检测
+疾病/疼痛诊断
+行动成本进入策略
 ```
 
 ## 4. 建议执行顺序

@@ -1,0 +1,128 @@
+"""Minimal interoceptive body state (M4).
+
+This is a functional energy/sleep/tension budget, not a physiological
+measurement.  It gives affect and expression a bodily source: low energy can
+shorten replies, sleep debt can lower patience, tension can raise caution.
+
+The body only advances with real elapsed time.  It never invents sleep or pain;
+sleep/wake and symptom changes are explicit API actions.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from datetime import datetime, timezone
+from typing import Any, Dict, Optional
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
+
+def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
+    return max(low, min(high, float(value)))
+
+
+def empty(personality: str) -> Dict[str, Any]:
+    return {
+        "version": 1,
+        "personality": personality,
+        "energy": 0.72,
+        "sleep_debt": 0.18,
+        "tension": 0.20,
+        "pain": 0.0,
+        "asleep": False,
+        "last_sleep_at": None,
+        "updated_at": _now(),
+    }
+
+
+def normalize(raw: Optional[Dict[str, Any]], personality: str) -> Dict[str, Any]:
+    base = empty(personality)
+    if not isinstance(raw, dict):
+        return base
+    for key in ("energy", "sleep_debt", "tension", "pain"):
+        try:
+            base[key] = round(_clamp(float(raw.get(key, base[key]))), 6)
+        except (TypeError, ValueError):
+            pass
+    base["asleep"] = bool(raw.get("asleep", False))
+    base["last_sleep_at"] = raw.get("last_sleep_at")
+    base["updated_at"] = raw.get("updated_at") or base["updated_at"]
+    return base
+
+
+def advance(
+    state: Dict[str, Any],
+    elapsed_seconds: float,
+    *,
+    local_hour: Optional[float] = None,
+    max_hours: float = 72.0,
+) -> Dict[str, Any]:
+    """Advance energy/sleep/tension by real elapsed time."""
+    hours = min(max(0.0, float(elapsed_seconds)) / 3600.0, max_hours)
+    if hours <= 0:
+        return dict(state)
+    out = dict(state)
+    asleep = bool(out.get("asleep"))
+    if asleep:
+        out["energy"] = _clamp(float(out.get("energy", 0.5)) + hours * 0.16)
+        out["sleep_debt"] = _clamp(float(out.get("sleep_debt", 0.5)) - hours * 0.12)
+    else:
+        out["energy"] = _clamp(float(out.get("energy", 0.5)) - hours * 0.045)
+        out["sleep_debt"] = _clamp(float(out.get("sleep_debt", 0.5)) + hours * 0.035)
+    # Tension relaxes with an approximately 2-hour half-life.
+    out["tension"] = _clamp(float(out.get("tension", 0.0)) * (0.5 ** (hours / 2.0)))
+    out["pain"] = _clamp(float(out.get("pain", 0.0)) * (0.5 ** (hours / 6.0)))
+    out["updated_at"] = _now()
+    return out
+
+
+def set_sleep(state: Dict[str, Any], asleep: bool) -> Dict[str, Any]:
+    out = dict(state)
+    out["asleep"] = bool(asleep)
+    if asleep:
+        out["last_sleep_at"] = _now()
+    out["updated_at"] = _now()
+    return out
+
+
+def apply_patch(state: Dict[str, Any], patch: Dict[str, Any]) -> Dict[str, Any]:
+    out = normalize(state, str(state.get("personality", "")))
+    for key in ("energy", "sleep_debt", "tension", "pain"):
+        if key in patch:
+            try:
+                out[key] = round(_clamp(float(patch[key])), 6)
+            except (TypeError, ValueError):
+                pass
+    if "asleep" in patch:
+        out = set_sleep(out, bool(patch["asleep"]))
+    out["updated_at"] = _now()
+    return out
+
+
+def summary(state: Optional[Dict[str, Any]]) -> str:
+    if not state:
+        return ""
+    energy = float(state.get("energy", 0.0))
+    debt = float(state.get("sleep_debt", 0.0))
+    tension = float(state.get("tension", 0.0))
+    pain = float(state.get("pain", 0.0))
+    lines = [
+        f"精力 {energy:.2f} / 睡眠债 {debt:.2f} / 紧张 {tension:.2f}"
+        + (f" / 疼痛 {pain:.2f}" if pain > 0.05 else ""),
+    ]
+    if state.get("asleep"):
+        lines.append("状态：睡眠中")
+    if energy < 0.35:
+        lines.append("信号：精力偏低，优先短句，避免承诺长任务。")
+    if debt > 0.65:
+        lines.append("信号：睡眠债偏高，耐心和复杂任务能力下降。")
+    if tension > 0.65:
+        lines.append("信号：紧张偏高，先降低刺激，避免升级冲突。")
+    return "\n".join(lines)
+
+
+def digest(state: Optional[Dict[str, Any]]) -> str:
+    raw = repr(sorted((state or {}).items())).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:16]
