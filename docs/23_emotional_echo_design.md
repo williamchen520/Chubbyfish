@@ -1,6 +1,6 @@
 # Chubbyfish 情绪回响（Emotional Echo）设计方案
 
-状态：设计草案（待 DSH 评估可行性与实现）  
+状态：**已实现**（`chubbyfish/echo.py`；`engine.step()` L288 估算、L319 与本轮事件合并进 `apply_events`、L329 再巩固；`affect.echo.enabled` 默认关，`reconsolidation.enabled` 默认关，参数取值与本文 §3 一致）。下文为原始设计，行号以实现时为准。  
 日期：2026-12-01（M9 提交后复核代码锚点）  
 范围：`chubbyfish/affect.py`、`chubbyfish/memory/*`、`chubbyfish/engine.py` 的 `step()`、`contracts/*.json`  
 不包含：Mao/GHOST 展示层、Live2D、TTS、ASR  
