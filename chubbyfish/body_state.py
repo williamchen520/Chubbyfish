@@ -101,6 +101,23 @@ def apply_patch(state: Dict[str, Any], patch: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+ACTION_COSTS = {
+    "soothe": (0.015, 0.01),
+    "banter": (0.02, 0.01),
+    "probe": (0.02, 0.02),
+    "terse": (0.005, 0.005),
+    "deliberate": (0.04, 0.03),
+    "tool_report": (0.05, 0.02),
+    "set_boundary": (0.025, 0.05),
+    "handoff": (0.01, 0.02),
+}
+
+
+def action_cost(behaviour: str) -> Dict[str, float]:
+    energy, tension = ACTION_COSTS.get(behaviour, (0.02, 0.02))
+    return {"energy": energy, "tension": tension}
+
+
 def summary(state: Optional[Dict[str, Any]]) -> str:
     if not state:
         return ""

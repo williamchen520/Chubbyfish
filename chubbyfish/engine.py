@@ -497,6 +497,7 @@ class PersonalityEngine:
         morality = morality_module.evaluate(
             behavior, inp.scenario, inp.self_model, inp.events
         )
+        action_cost = body_state_module.action_cost(behavior)
         record = {
             "audit_id": audit_id,
             "timestamp": _now(),
@@ -538,6 +539,8 @@ class PersonalityEngine:
             "development_digest": development_module.digest(inp.development),
             "emotion_regulation": emotion_regulation,
             "morality": morality,
+            "future": inp.future,
+            "action_cost": action_cost,
             "attention": focus,
             "inner_thought": inner_thought,
             "intentions": [
@@ -628,6 +631,8 @@ class PersonalityEngine:
             inner_thought=inner_thought,
             emotion_regulation=emotion_regulation,
             morality=morality,
+            future=dict(inp.future) if inp.future else None,
+            action_cost=action_cost,
             intentions=list(inp.intentions or []),
             intentions_due=list(inp.due_intentions or []),
             goals=self.goals,
@@ -695,6 +700,7 @@ class PersonalityEngine:
         user_model: Optional[Dict[str, Any]] = None,
         body_state: Optional[Dict[str, Any]] = None,
         development: Optional[Dict[str, Any]] = None,
+        future: Optional[Dict[str, Any]] = None,
         attention: Optional[Sequence[Dict[str, Any]]] = None,
         regulation: str = "auto",
         intentions: Optional[Sequence[Dict[str, Any]]] = None,
@@ -722,6 +728,7 @@ class PersonalityEngine:
                 user_model=user_model,
                 body_state=body_state,
                 development=development,
+                future=future,
                 attention=list(attention or []),
                 regulation=regulation,
                 intentions=list(intentions or []),

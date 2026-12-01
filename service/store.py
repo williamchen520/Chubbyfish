@@ -99,6 +99,23 @@ def _migration_006(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_007(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS anticipations (
+            id TEXT PRIMARY KEY,
+            personality TEXT NOT NULL,
+            data TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_anticipations_personality "
+        "ON anticipations(personality)"
+    )
+
+
 MIGRATIONS = {
     1: (_migration_001,),
     2: (_migration_002,),
@@ -106,6 +123,7 @@ MIGRATIONS = {
     4: (_migration_004,),
     5: (_migration_005,),
     6: (_migration_006,),
+    7: (_migration_007,),
 }
 CURRENT_SCHEMA_VERSION = max(MIGRATIONS)
 
@@ -271,6 +289,33 @@ class SessionStore:
                 "ON CONFLICT(personality) DO UPDATE SET data=excluded.data, "
                 "updated_at=excluded.updated_at",
                 (str(state["personality"]), json.dumps(state, ensure_ascii=False), now),
+            )
+            self._conn.commit()
+
+    def list_anticipations(self, personality: str) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT data FROM anticipations WHERE personality = ? ORDER BY updated_at DESC",
+                (personality,),
+            ).fetchall()
+        return [json.loads(row[0]) for row in rows]
+
+    def get_anticipation(self, anticipation_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT data FROM anticipations WHERE id = ?", (anticipation_id,)
+            ).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def upsert_anticipation(self, row: Dict[str, Any]) -> None:
+        now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO anticipations(id, personality, data, updated_at) "
+                "VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET personality=excluded.personality, "
+                "data=excluded.data, updated_at=excluded.updated_at",
+                (str(row["id"]), str(row["personality"]),
+                 json.dumps(row, ensure_ascii=False), now),
             )
             self._conn.commit()
 

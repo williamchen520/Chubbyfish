@@ -30,6 +30,7 @@ from chubbyfish import self_model as self_model_module
 from chubbyfish import user_model as user_model_module
 from chubbyfish import body_state as body_state_module
 from chubbyfish import development as development_module
+from chubbyfish import future as future_module
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, EventEnvelope, StepInput
@@ -172,6 +173,7 @@ class ChubbyService:
         self.user_model_audit_path = self.audit_path.parent / "user_model_audit.jsonl"
         self.body_audit_path = self.audit_path.parent / "body_audit.jsonl"
         self.development_audit_path = self.audit_path.parent / "development_audit.jsonl"
+        self.future_audit_path = self.audit_path.parent / "future_audit.jsonl"
         self.memory = PersonalityMemory(
             memory_path or self.contracts.parent / "out" / "personality_memory.jsonl",
             max_total_rows=memory_max_rows,
@@ -334,6 +336,8 @@ class ChubbyService:
         development = development_module.normalize(
             self.store.get_development(personality), personality
         )
+        anticipations = self.store.list_anticipations(personality)
+        future_view = future_module.prospect(anticipations)
         if elapsed_seconds is not None:
             body = body_state_module.advance(
                 body, elapsed_seconds, local_hour=local_hour
@@ -430,6 +434,7 @@ class ChubbyService:
                         user_model=user_model,
                         body_state=body,
                         development=development,
+                        future=future_view,
                         attention=prior_attention,
                         regulation=regulation,
                         intentions=stored_intentions,
@@ -452,6 +457,7 @@ class ChubbyService:
                         user_model=user_model,
                         body_state=body,
                         development=development,
+                        future=future_view,
                         attention=prior_attention,
                         regulation=regulation,
                         intentions=stored_intentions,
@@ -588,6 +594,54 @@ class ChubbyService:
             "mode": mode,
             "elapsed_seconds": elapsed_seconds,
         }
+
+    # -- future / anticipation ------------------------------------------
+    def future_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        rows = self.store.list_anticipations(personality)
+        return {"personality": personality, "anticipations": rows,
+                "prospect": future_module.prospect(rows)}
+
+    def future_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        action = str(payload.get("action") or "add")
+        if action == "add":
+            text = str(payload.get("text") or "")
+            if not text.strip():
+                raise ServiceError("future add requires text")
+            row = future_module.new(
+                personality, text,
+                at=payload.get("at"),
+                valence=_clamp_number(payload.get("valence", 0.0), -1.0, 1.0, 0.0),
+                likelihood=_clamp_number(payload.get("likelihood", 0.6), 0.0, 1.0, 0.6),
+                source=str(payload.get("source") or "user"),
+                confidence=_clamp_number(payload.get("confidence", 0.7), 0.0, 1.0, 0.7),
+            )
+        elif action in ("complete", "cancel"):
+            anticipation_id = str(payload.get("id") or "")
+            row = self.store.get_anticipation(anticipation_id)
+            if row is None or row.get("personality") != personality:
+                raise ServiceError("anticipation not found", 404)
+            row["status"] = "done" if action == "complete" else "cancelled"
+            row["updated_at"] = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+        else:
+            raise ServiceError("unknown future action")
+        self.store.upsert_anticipation(row)
+        record = {
+            "timestamp": datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds"),
+            "personality": personality,
+            "action": action,
+            "anticipation": row,
+        }
+        try:
+            self.future_audit_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.future_audit_path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+        return {"ok": True, "personality": personality, "anticipation": row}
 
     # -- learning / development -----------------------------------------
     def development_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:

@@ -16,6 +16,7 @@ from . import emotion as emotion_module
 from . import attention as attention_module
 from . import development as development_module
 from . import morality as morality_module
+from . import future as future_module
 from . import user_model as user_model_module
 from .config import Config
 from .types import StepOutput
@@ -115,6 +116,16 @@ def render_anchor(out: StepOutput, cfg: Config) -> str:
     moral_summary = morality_module.summary(out.morality)
     if moral_summary:
         lines.append("【道德】\n" + moral_summary)
+    future_summary = future_module.summary(out.future)
+    if future_summary:
+        lines.append("【未来】\n" + future_summary)
+    if out.action_cost:
+        lines.append(
+            "【行动成本】精力 -{:.2f} / 紧张 +{:.2f}".format(
+                float(out.action_cost.get("energy", 0.0)),
+                float(out.action_cost.get("tension", 0.0)),
+            )
+        )
     lines.extend(_profile_lines(cfg))
     if out.mode:
         lines.append(f"【当前模式】{out.mode}")
@@ -200,6 +211,16 @@ def render_chat_anchor(
     moral_summary = morality_module.summary(out.morality)
     if moral_summary:
         lines.append("【道德】\n" + moral_summary)
+    future_summary = future_module.summary(out.future)
+    if future_summary:
+        lines.append("【未来】\n" + future_summary)
+    if out.action_cost:
+        lines.append(
+            "【行动成本】精力 -{:.2f} / 紧张 +{:.2f}".format(
+                float(out.action_cost.get("energy", 0.0)),
+                float(out.action_cost.get("tension", 0.0)),
+            )
+        )
     lines.extend(_profile_lines(cfg))
     if out.states:
         states = " ".join(f"{STATE_LABELS.get(k, k)}{v:.2f}" for k, v in out.states.items())

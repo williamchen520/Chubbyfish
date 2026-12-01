@@ -111,6 +111,7 @@ class StepInput:
     user_model: Optional[Dict[str, Any]] = None
     body_state: Optional[Dict[str, Any]] = None
     development: Optional[Dict[str, Any]] = None
+    future: Optional[Dict[str, Any]] = None
     attention: Optional[List[Dict[str, Any]]] = None
     regulation: str = "auto"
     intentions: Optional[List[Dict[str, Any]]] = None
@@ -158,6 +159,8 @@ class StepOutput:
     user_model: Optional[Dict[str, Any]] = None
     body_state: Optional[Dict[str, Any]] = None
     development: Optional[Dict[str, Any]] = None
+    future: Optional[Dict[str, Any]] = None
+    action_cost: Optional[Dict[str, float]] = None
     attention: List[Dict[str, Any]] = field(default_factory=list)
     inner_thought: str = ""
     emotion_regulation: Optional[Dict[str, Any]] = None
@@ -188,6 +191,8 @@ class StepOutput:
             "user_model": dict(self.user_model) if self.user_model else None,
             "body_state": dict(self.body_state) if self.body_state else None,
             "development": dict(self.development) if self.development else None,
+            "future": dict(self.future) if self.future else None,
+            "action_cost": dict(self.action_cost) if self.action_cost else None,
             "attention": list(self.attention),
             "inner_thought": self.inner_thought,
             "emotion_regulation": dict(self.emotion_regulation) if self.emotion_regulation else None,

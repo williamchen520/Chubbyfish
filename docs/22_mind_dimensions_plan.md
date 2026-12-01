@@ -118,7 +118,7 @@ M5  Emotion        已完成第一版
 M6  Attention      已完成第一版
 M7  Learning       已完成第一版
 M8  Values / moral 已完成第一版
-M9                 待做
+M9  Future / embodiment 已完成第一版
 ```
 
 M1 已落地：
@@ -283,6 +283,27 @@ M8 暂不含：
 内疚/羞耻的长期累积
 价值观冲突调解
 外部规范学习
+```
+
+M9 已落地：
+
+```text
+Anticipation：text / at / valence / likelihood / source / confidence
+hope / fear / dread 由 valence × likelihood × proximity 推导
+SessionStore anticipations 表（schema 7）
+GET  /v1/future
+POST /v1/future：add / complete / cancel
+action_cost：每个行为的精力/紧张成本
+decision prompt 注入【未来】【行动成本】
+```
+
+M9 暂不含：
+
+```text
+完整期望效用规划
+自动从日历发现未来事件
+行动成本真正写回 body_state
+具身环境反馈
 ```
 
 ## 4. 建议执行顺序

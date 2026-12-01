@@ -6,6 +6,8 @@ Endpoints (all JSON, bind 127.0.0.1 by default):
 
     GET  /v1/health
     GET  /v1/personalities
+    GET  /v1/future?personality=<id>
+    POST /v1/future  {"personality"?, "action": "add|complete|cancel", ...}
     GET  /v1/development?personality=<id>
     POST /v1/development  {"personality"?, "action": "practice|life_event", ...}
     GET  /v1/body?personality=<id>
@@ -119,6 +121,10 @@ class Handler(BaseHTTPRequestHandler):
                     "sessions": self.service.store.count(),
                     "schema_version": self.service.store.schema_version(),
                 })
+            elif parsed.path == "/v1/future":
+                query = parse_qs(parsed.query)
+                personality = (query.get("personality") or [DEFAULT_PERSONALITY])[0]
+                self._send(200, self.service.future_get({"personality": personality}))
             elif parsed.path == "/v1/development":
                 query = parse_qs(parsed.query)
                 personality = (query.get("personality") or [DEFAULT_PERSONALITY])[0]
@@ -170,7 +176,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             payload = self._read_json()
-            if self.path == "/v1/development":
+            if self.path == "/v1/future":
+                self._send(200, self.service.future_update(payload))
+            elif self.path == "/v1/development":
                 self._send(200, self.service.development_update(payload))
             elif self.path == "/v1/body":
                 self._send(200, self.service.body_update(payload))
