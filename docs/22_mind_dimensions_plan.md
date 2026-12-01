@@ -111,7 +111,8 @@ D04 决定她是不是“活在一个身体里”
 
 ```text
 M1  Self-model    已完成第一版
-M2–M9             待做
+M2  Intention     已完成第一版
+M3–M9             待做
 ```
 
 M1 已落地：
@@ -132,6 +133,28 @@ M1 暂不含：
 自动从对话抽取自我事实
 自我叙事生成模型
 价值观冲突推理
+```
+
+M2 已落地：
+
+```text
+Intention 数据模型
+SessionStore intentions 表
+GET  /v1/intentions
+POST /v1/intentions
+create / update / complete / cancel
+due_at / status / source / confidence
+intention_audit.jsonl
+due intention 进入 prompt
+```
+
+M2 暂不含：
+
+```text
+完整规划器
+重复任务 recurrence
+后台常驻提醒
+自动从对话抽取承诺
 ```
 
 ## 4. 建议执行顺序

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Dict, Iterable
 
+from . import intention as intention_module
 from . import self_model as self_model_module
 from .config import Config
 from .types import StepOutput
@@ -87,6 +88,9 @@ def render_anchor(out: StepOutput, cfg: Config) -> str:
     self_summary = self_model_module.summary(out.self_model)
     if self_summary:
         lines.append("【自我】\n" + self_summary)
+    active_intentions = out.intentions_due or out.intentions
+    if active_intentions:
+        lines.append("【待办】\n" + intention_module.summary(active_intentions))
     lines.extend(_profile_lines(cfg))
     if out.mode:
         lines.append(f"【当前模式】{out.mode}")
@@ -151,6 +155,9 @@ def render_chat_anchor(
     self_summary = self_model_module.summary(out.self_model)
     if self_summary:
         lines.append("【自我】\n" + self_summary)
+    active_intentions = out.intentions_due or out.intentions
+    if active_intentions:
+        lines.append("【待办】\n" + intention_module.summary(active_intentions))
     lines.extend(_profile_lines(cfg))
     if out.states:
         states = " ".join(f"{STATE_LABELS.get(k, k)}{v:.2f}" for k, v in out.states.items())

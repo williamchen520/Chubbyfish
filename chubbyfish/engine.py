@@ -498,6 +498,14 @@ class PersonalityEngine:
             "style": style,
             "affect_label": self.affect_model.describe(self.affect_state),
             "self_model_digest": self_model_module.digest(inp.self_model),
+            "intentions": [
+                {"id": row.get("id"), "status": row.get("status"), "due_at": row.get("due_at")}
+                for row in (inp.intentions or [])
+            ],
+            "intentions_due": [
+                {"id": row.get("id"), "due_at": row.get("due_at")}
+                for row in (inp.due_intentions or [])
+            ],
             "subjective_time": subjective_time,
             "adaptive": self.adaptive.describe() if self.adaptive is not None else None,
             "appraisal": appraisal.as_dict(),
@@ -570,6 +578,8 @@ class PersonalityEngine:
             appraisal=appraisal.as_dict(),
             subjective_time=subjective_time,
             self_model=dict(inp.self_model) if inp.self_model else None,
+            intentions=list(inp.intentions or []),
+            intentions_due=list(inp.due_intentions or []),
             goals=self.goals,
             uncertainty=uncertainty_info,
             soft_mix=soft_mix,
@@ -631,6 +641,8 @@ class PersonalityEngine:
         objective_elapsed_seconds: Optional[float] = None,
         local_hour: Optional[float] = None,
         self_model: Optional[Dict[str, Any]] = None,
+        intentions: Optional[Sequence[Dict[str, Any]]] = None,
+        due_intentions: Optional[Sequence[Dict[str, Any]]] = None,
     ) -> StepOutput:
         """Route free text to a scenario with the configured rules, then step."""
         if self._router is None:
@@ -650,6 +662,8 @@ class PersonalityEngine:
                 objective_elapsed_seconds=objective_elapsed_seconds,
                 local_hour=local_hour,
                 self_model=self_model,
+                intentions=list(intentions or []),
+                due_intentions=list(due_intentions or []),
                 scenario_meta=route.as_dict(),
                 feedback=feedback,
             )

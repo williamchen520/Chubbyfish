@@ -44,9 +44,27 @@ def _migration_002(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_003(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS intentions (
+            id TEXT PRIMARY KEY,
+            personality TEXT NOT NULL,
+            data TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_intentions_personality "
+        "ON intentions(personality)"
+    )
+
+
 MIGRATIONS = {
     1: (_migration_001,),
     2: (_migration_002,),
+    3: (_migration_003,),
 }
 CURRENT_SCHEMA_VERSION = max(MIGRATIONS)
 
@@ -121,6 +139,37 @@ class SessionStore:
                 "ON CONFLICT(personality) DO UPDATE SET model=excluded.model, "
                 "updated_at=excluded.updated_at",
                 (personality, json.dumps(model, ensure_ascii=False), now),
+            )
+            self._conn.commit()
+
+    def get_intention(self, intention_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT data FROM intentions WHERE id = ?", (intention_id,)
+            ).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def list_intentions(self, personality: str) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT data FROM intentions WHERE personality = ? ORDER BY updated_at DESC",
+                (personality,),
+            ).fetchall()
+        return [json.loads(row[0]) for row in rows]
+
+    def upsert_intention(self, intention: Dict[str, Any]) -> None:
+        now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO intentions(id, personality, data, updated_at) VALUES(?,?,?,?) "
+                "ON CONFLICT(id) DO UPDATE SET personality=excluded.personality, "
+                "data=excluded.data, updated_at=excluded.updated_at",
+                (
+                    str(intention["id"]),
+                    str(intention["personality"]),
+                    json.dumps(intention, ensure_ascii=False),
+                    now,
+                ),
             )
             self._conn.commit()
 

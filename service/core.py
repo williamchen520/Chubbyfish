@@ -25,6 +25,7 @@ from chubbyfish.engine import PersonalityEngine
 from chubbyfish.explain import ExplainUnavailable, explain_table
 from chubbyfish.memory import PersonalityMemory, memory_importance
 from chubbyfish.memory.sync import append as append_memory_event
+from chubbyfish import intention as intention_module
 from chubbyfish import self_model as self_model_module
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
@@ -164,6 +165,7 @@ class ChubbyService:
         self.audit_path = Path(audit_path) if audit_path else self.contracts.parent / "out" / "audit.jsonl"
         self.memory_sync_path = self.audit_path.parent / "memory_sync.jsonl"
         self.self_model_audit_path = self.audit_path.parent / "self_model_audit.jsonl"
+        self.intention_audit_path = self.audit_path.parent / "intention_audit.jsonl"
         self.memory = PersonalityMemory(
             memory_path or self.contracts.parent / "out" / "personality_memory.jsonl",
             max_total_rows=memory_max_rows,
@@ -305,6 +307,12 @@ class ChubbyService:
         self_model = self_model_module.normalize(
             self_record, personality, cfg.display_name
         )
+        stored_intentions = self.store.list_intentions(personality)
+        due_intentions = intention_module.due(stored_intentions)
+        if due_intentions:
+            intention_module.mark_notified(due_intentions)
+            for row in due_intentions:
+                self.store.upsert_intention(row)
         local_hour = _local_hour(payload.get("local_hour"))
         elapsed_seconds = _elapsed_since(existing, payload)
         if elapsed_seconds is not None:
@@ -393,6 +401,8 @@ class ChubbyService:
                         objective_elapsed_seconds=objective_elapsed,
                         local_hour=local_hour,
                         self_model=self_model,
+                        intentions=stored_intentions,
+                        due_intentions=due_intentions,
                         scenario_meta={"matched": "explicit", "confidence": 1.0},
                         feedback=feedback or None,
                     ))
@@ -407,6 +417,8 @@ class ChubbyService:
                         objective_elapsed_seconds=objective_elapsed,
                         local_hour=local_hour,
                         self_model=self_model,
+                        intentions=stored_intentions,
+                        due_intentions=due_intentions,
                         feedback=feedback or None,
                     )
                 state = engine.export_state()
@@ -530,6 +542,68 @@ class ChubbyService:
             "mode": mode,
             "elapsed_seconds": elapsed_seconds,
         }
+
+    # -- intentions ------------------------------------------------------
+    def intention_list(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        rows = self.store.list_intentions(personality)
+        status = payload.get("status")
+        if status in intention_module.STATUSES:
+            rows = [row for row in rows if row.get("status") == status]
+        return {
+            "personality": personality,
+            "intentions": rows,
+            "due": intention_module.due(rows),
+        }
+
+    def intention_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        action = str(payload.get("action") or "create")
+        if action == "create":
+            text = str(payload.get("text") or "")
+            if not text.strip():
+                raise ServiceError("intention create requires text")
+            row = intention_module.new(
+                personality, text,
+                due_at=payload.get("due_at"),
+                source=str(payload.get("source") or "user"),
+                confidence=_clamp_number(payload.get("confidence", 0.8), 0.0, 1.0, 0.8),
+                priority=int(payload.get("priority", 3)),
+            )
+        elif action in ("update", "complete", "cancel"):
+            intention_id = str(payload.get("id") or "")
+            row = self.store.get_intention(intention_id)
+            if row is None or row.get("personality") != personality:
+                raise ServiceError("intention not found", 404)
+            if action == "update":
+                for key in ("text", "due_at", "priority", "status"):
+                    if key in payload:
+                        row[key] = payload[key]
+            else:
+                row = intention_module.complete(
+                    row, status="done" if action == "complete" else "cancelled"
+                )
+            row = intention_module.normalize(row, personality)
+            if row is None:
+                raise ServiceError("invalid intention")
+        else:
+            raise ServiceError("unknown intention action")
+        self.store.upsert_intention(row)
+        record = {
+            "timestamp": datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds"),
+            "personality": personality,
+            "action": action,
+            "intention": row,
+        }
+        try:
+            self.intention_audit_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.intention_audit_path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+        return {"ok": True, "personality": personality, "intention": row}
 
     # -- self model ------------------------------------------------------
     def self_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
