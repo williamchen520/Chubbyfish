@@ -464,6 +464,9 @@ class ChubbyService:
                         due_intentions=due_intentions,
                         feedback=feedback or None,
                     )
+                if out.action_cost:
+                    body = body_state_module.apply_action_cost(body, out.action_cost)
+                    self.store.upsert_body_state(body)
                 state = engine.export_state()
                 state["attention"] = list(out.attention)
                 if fallback_relationship is not None:

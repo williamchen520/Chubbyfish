@@ -43,6 +43,20 @@ class BodyStateTest(unittest.TestCase):
         woke = self.service.body_update({"personality": "mao", "action": "wake"})
         self.assertFalse(woke["body_state"]["asleep"])
 
+    def test_action_cost_is_written_back_after_decide(self):
+        before = self.service.body_get({"personality": "mao"})["body_state"]
+        result = self.service.decide({
+            "personality": "mao", "text": "帮我查资料", "user_id": "u-body",
+        })
+        after = result["body_state"]
+        cost = result["action_cost"]
+        self.assertAlmostEqual(
+            before["energy"] - after["energy"], cost["energy"], places=5
+        )
+        self.assertAlmostEqual(
+            after["tension"] - before["tension"], cost["tension"], places=5
+        )
+
     def test_body_reaches_prompt(self):
         state = body_state.empty("mao")
         state["energy"] = 0.2

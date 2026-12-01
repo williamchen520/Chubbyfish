@@ -491,3 +491,15 @@ M10-B 心境一致性检索已完成：`memory.activation.mood_weight = 0.1`（�
 M10-C 再巩固已完成：`echo.reconsolidation = {enabled: true, rate: 0.05}`（仅 ab/mao）。
 
 详见 [`25_design_supplement.md`](25_design_supplement.md)。
+
+
+## 11. M9 闭环补充（已完成）
+
+`action_cost` 已由 service 在本轮结束后写回 `body_state`：
+
+```text
+energy -= action_cost.energy
+tension += action_cost.tension
+```
+
+下一次决策会读取扣减后的身体状态。
