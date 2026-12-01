@@ -311,6 +311,8 @@ class ChubbyService:
                         feedback=feedback or None,
                     )
                 state = engine.export_state()
+                if existing and existing["state"].get("relationship"):
+                    state["relationship"] = existing["state"]["relationship"]
             finally:
                 engine.close()
 
@@ -330,6 +332,20 @@ class ChubbyService:
             out, cfg, str(payload.get("context_summary", "")), out.memories
         )
         return result
+
+    def _decay_relationship(self, state: Dict[str, Any], cfg: Config, dt: float) -> Dict[str, float]:
+        """Slow fallback drift used when the adaptive layer is disabled."""
+        raw = state.get("relationship") or {}
+        out: Dict[str, float] = {}
+        for name, spec in (cfg.adaptive_cfg.get("states") or {}).items():
+            value = float(raw.get(name, spec.get("init", 0.5)))
+            setpoint = float(spec.get("setpoint", spec.get("init", 0.5)))
+            half = float(spec.get("half_life", 8.0))
+            factor = 1.0 - 0.5 ** (max(0.0, dt) / half) if half > 0 else 1.0
+            value += factor * (setpoint - value)
+            lo, hi = (spec.get("bounds") or [0.0, 1.0])[:2]
+            out[name] = round(max(float(lo), min(float(hi), value)), 6)
+        return out
 
     def affect_tick(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """Advance the fast affect layer without making a behavioural decision."""
@@ -359,10 +375,19 @@ class ChubbyService:
                 if existing:
                     engine.restore_state(existing["state"])
                 engine.affect_state = engine.affect_model.advance(engine.affect_state, [], dt=dt)
+                if engine.adaptive is not None:
+                    engine.adaptive.observe({}, dt=dt)
                 state = engine.export_state()
                 label = engine.affect_model.describe(engine.affect_state)
                 style = engine.affect_model.style_modifiers(engine.affect_state)
                 affect = engine.affect_state.as_dict()
+                if engine.adaptive is not None:
+                    relationship = dict(engine.adaptive.states)
+                    mode = engine.adaptive.mode
+                else:
+                    relationship = self._decay_relationship(existing["state"] if existing else {}, cfg, dt)
+                    state["relationship"] = relationship
+                    mode = "normal"
             finally:
                 engine.close()
         self.store.upsert(session_id, personality, state)
@@ -373,6 +398,8 @@ class ChubbyService:
             "affect": affect,
             "label": label,
             "style": style,
+            "relationship": relationship,
+            "mode": mode,
         }
 
     # -- memory broker ---------------------------------------------------

@@ -79,6 +79,8 @@ class MemoryApiTest(unittest.TestCase):
         self.assertIn("valence", first["affect"])
         self.assertEqual(first["label"], "neutral")
         self.assertIn("warmth", first["style"])
+        self.assertIn("trust", first["relationship"])
+        self.assertIn("mode", first)
 
     def test_decide_persists_extended_engine_state(self):
         self.service.decide({
