@@ -142,16 +142,17 @@ episode → session → emotion_objects → emotion_knot memory
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
 | 核心运行时（`chubbyfish/` + `service/`） | 58 | 10,139 |
+| 测试（`tests/`） | 48 | 4,381 |
 | 桌宠/LLM 接入（`integrations/`） | 15 | 1,107 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
-| 测试（`tests/`） | 48 | 4,381 |
-| 研究脚本（`research/`） | 29 | 3,748 |
+| 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
 | 工具脚本（`scripts/`） | 11 | 1,496 |
 | 合约（`contracts/`） | 9 | 3,400 |
-| 文档（`docs/`） | 14 | 7,348 |
-| **合计** | **283** | **约 3.99 万行** |
+| 文档（`docs/`） | 38 | 7,737 |
+| 其他（根目录 / CI / 资源） | 55 | 6,089 |
+| **合计** | **283** | **约 4.00 万行** |
 
-仓库 tracked 文件 283 个（含图片、数据摘要等）。测试：299 个 Python + 8 个 Node。
+仓库 tracked 文件 283 个（280 个文本 + 3 个二进制）。文本合计 40,013 行；Python 21,090 行、Markdown 9,097 行、JSON 8,076 行。测试：299 个 Python + 8 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
