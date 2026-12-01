@@ -101,7 +101,7 @@ reconsolidation
 ```text
 M10-A  affect_tag + 非对称 fade + echo  已完成
 M10-B  mood-congruent recall             已完成
-M10-C  reconsolidation                   未做
+M10-C  reconsolidation                   已完成
 ```
 
 M10-A 的实际行为：
@@ -121,6 +121,15 @@ recall 使用事件前 affect_before 计算 mood_dev
 带 affect_tag 的记忆增加 cosine 偏置
 mood_weight 默认 0（全局关闭）
 chubby_ab / mao 显式设为 0.1
+```
+
+M10-C 已实现：
+
+```text
+被召回的记忆按 rate 向当前 mood_dev 移动
+rate = 0.05
+仅对带 affect_tag 的记忆生效
+默认全局关闭；chubby_ab / mao 开启
 ```
 
 边界：

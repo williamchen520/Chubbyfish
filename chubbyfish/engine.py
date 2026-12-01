@@ -301,6 +301,21 @@ class PersonalityEngine:
         )
         self.evidence.update(inp.events, dt=dt)
 
+        reconsolidation = None
+        recon_cfg = cfg.affect_cfg.get("echo", {}).get("reconsolidation", {})
+        if (
+            self.memory is not None
+            and recalled
+            and recon_cfg.get("enabled", False)
+            and float(recon_cfg.get("rate", 0.05)) > 0
+        ):
+            reconsolidation = self.memory.reconsolidate(
+                self.run_id,
+                recalled,
+                self.affect_model.tag(self.affect_state),
+                rate=float(recon_cfg.get("rate", 0.05)),
+            )
+
         traits = self.trait_model.drift() if self.trait_model.drift_enabled else self.trait_model.values
 
         focus = attention_module.select(
@@ -551,6 +566,7 @@ class PersonalityEngine:
             "emotion_regulation": emotion_regulation,
             "morality": morality,
             "echo": echo,
+            "reconsolidation": reconsolidation,
             "affect_before": affect_before.as_dict(),
             "future": inp.future,
             "action_cost": action_cost,
@@ -646,6 +662,7 @@ class PersonalityEngine:
             emotion_regulation=emotion_regulation,
             morality=morality,
             echo=echo,
+            reconsolidation=reconsolidation,
             future=dict(inp.future) if inp.future else None,
             action_cost=action_cost,
             intentions=list(inp.intentions or []),

@@ -233,6 +233,39 @@ class PersonalityMemory:
                 best, best_score = row, score
         return best if best is not None and best_score >= float(threshold) else None
 
+    def reconsolidate(
+        self,
+        session_id: str,
+        recalled: List[Dict],
+        target: Dict[str, float],
+        rate: float = 0.05,
+    ) -> List[Dict]:
+        """Move recalled memories' affect tags toward the current mood."""
+        if rate <= 0 or not recalled:
+            return []
+        updated = []
+        with self._lock:
+            self._ensure_loaded()
+            rows = {row.get("memory_id"): row for row in self._cache.get(session_id, [])}
+            for item in recalled:
+                row = rows.get(item.get("memory_id"))
+                tag = row.get("affect_tag") if row else None
+                if not isinstance(tag, dict):
+                    continue
+                old_v = float(tag.get("v", 0.0))
+                old_a = float(tag.get("a", 0.0))
+                new_v = max(-1.0, min(1.0, old_v + rate * (float(target.get("v", 0.0)) - old_v)))
+                new_a = max(-1.0, min(1.0, old_a + rate * (float(target.get("a", 0.0)) - old_a)))
+                row["affect_tag"] = {"v": round(new_v, 6), "a": round(new_a, 6)}
+                updated.append({
+                    "memory_id": row.get("memory_id"),
+                    "before": {"v": old_v, "a": old_a},
+                    "after": dict(row["affect_tag"]),
+                })
+            if updated:
+                self._flush()
+        return updated
+
     def reinforce(self, session_id: str, row: Dict, turn: int,
                   max_accesses: int = 20) -> None:
         with self._lock:

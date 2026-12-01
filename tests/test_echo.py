@@ -56,6 +56,19 @@ class EchoTest(unittest.TestCase):
             self.assertLess(out.echo["dv"], 0)
             self.assertTrue(out.echo["sources"])
 
+    def test_reconsolidation_moves_tag_toward_current_mood(self):
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl")
+            row = memory.add("s", 0, "alpha beta", "probe",
+                             affect_tag={"v": -0.8, "a": 0.0})
+            updated = memory.reconsolidate(
+                "s", [{"memory_id": row["memory_id"]}], {"v": 0.5, "a": 0.0}, rate=0.05
+            )
+            self.assertEqual(len(updated), 1)
+            stored = memory._cache["s"][0]["affect_tag"]
+            self.assertGreater(stored["v"], -0.8)
+            self.assertLess(stored["v"], -0.7)
+
     def test_affect_tag_is_deviation_from_reference(self):
         model = AffectModel(CFG.affect_cfg)
         tag = model.tag(AffectState(0.4, 0.6))

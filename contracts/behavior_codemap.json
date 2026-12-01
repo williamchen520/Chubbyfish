@@ -424,6 +424,10 @@
       "fade_half_life_days": {
         "negative": 30,
         "positive": 120
+      },
+      "reconsolidation": {
+        "enabled": false,
+        "rate": 0.05
       }
     }
   },

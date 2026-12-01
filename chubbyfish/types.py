@@ -166,6 +166,7 @@ class StepOutput:
     emotion_regulation: Optional[Dict[str, Any]] = None
     morality: Optional[Dict[str, Any]] = None
     echo: Optional[Dict[str, Any]] = None
+    reconsolidation: Optional[List[Dict[str, Any]]] = None
     intentions: List[Dict[str, Any]] = field(default_factory=list)
     intentions_due: List[Dict[str, Any]] = field(default_factory=list)
 
@@ -199,6 +200,7 @@ class StepOutput:
             "emotion_regulation": dict(self.emotion_regulation) if self.emotion_regulation else None,
             "morality": dict(self.morality) if self.morality else None,
             "echo": dict(self.echo) if self.echo else None,
+            "reconsolidation": list(self.reconsolidation or []),
             "intentions": list(self.intentions),
             "intentions_due": list(self.intentions_due),
             "audit_id": self.audit_id,

@@ -416,6 +416,23 @@
                   "minimum": 0.1
                 }
               }
+            },
+            "reconsolidation": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "enabled"
+              ],
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "rate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.5
+                }
+              }
             }
           }
         }
