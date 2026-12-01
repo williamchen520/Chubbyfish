@@ -228,3 +228,41 @@ out/experiment/summary.json
 ```
 
 再进入 30 天正式采集。
+
+## 11. 每日自动导出
+
+安装：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install_daily_export_task.ps1
+```
+
+默认每日 23:55 运行，先导出：
+
+```text
+out/experiment/daily.csv
+out/experiment/decisions.csv
+out/experiment/events.csv
+out/experiment/summary.json
+```
+
+再生成不可变日快照：
+
+```text
+out/experiment/snapshots/YYYY-MM-DD/
+```
+
+快照包含当天 CSV、原始 audit / event 日志、manifest 和问卷。
+
+检查任务：
+
+```powershell
+Get-ScheduledTask -TaskName "Chubbyfish Daily Experiment Export"
+Get-ScheduledTaskInfo -TaskName "Chubbyfish Daily Experiment Export"
+```
+
+如果任务失败，先看：
+
+```text
+out/experiment/export.log
+```

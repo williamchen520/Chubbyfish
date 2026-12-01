@@ -146,13 +146,13 @@ episode → session → emotion_objects → emotion_knot memory
 | 桌宠/LLM 接入（`integrations/`） | 15 | 1,141 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
-| 工具脚本（`scripts/`） | 14 | 2,100 |
+| 工具脚本（`scripts/`） | 16 | 2,229 |
 | 合约（`contracts/`） | 10 | 3,999 |
-| 文档（`docs/`） | 45 | 8,891 |
-| 其他（根目录 / CI / 资源） | 59 | 6,513 |
-| **合计** | **299** | **约 4.30 万行** |
+| 文档（`docs/`） | 45 | 8,929 |
+| 其他（根目录 / CI / 资源） | 59 | 6,558 |
+| **合计** | **301** | **约 4.32 万行** |
 
-仓库 tracked 文件 299 个（296 个文本 + 3 个二进制）。文本合计 43,006 行；其中 Python 22,028 行。测试：302 个 Python + 9 个 Node。
+仓库 tracked 文件 301 个（298 个文本 + 3 个二进制）。文本合计 43,218 行；其中 Python 22,028 行。测试：302 个 Python + 9 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -243,6 +243,14 @@ Mao bridge  builtin
 ```powershell
 python scripts/export_experiment.py
 ```
+
+每日自动导出与快照：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install_daily_export_task.ps1
+```
+
+计划任务每日 23:55 运行，快照写入 `out/experiment/snapshots/YYYY-MM-DD/`。
 
 输出：
 
