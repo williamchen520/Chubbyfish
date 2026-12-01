@@ -22,6 +22,14 @@ class ProfileGatingTest(unittest.TestCase):
         self.assertTrue(ab.raw["affect"]["residue"]["enabled"])
         self.assertEqual(ab.raw["appraisal"]["evidence"]["release_half_life_turns"], 24.0)
 
+    def test_mao_is_an_independent_explicit_profile(self):
+        mao = load_config(contracts_dir() / "personalities" / "mao.json")
+        self.assertEqual(mao.personality_id, "mao")
+        self.assertEqual(mao.raw["modulation"]["affect_gain"], 2.5)
+        self.assertTrue(mao.raw["appraisal"]["enabled"])
+        self.assertTrue(mao.raw["affect"]["residue"]["enabled"])
+        self.assertEqual(mao.raw["appraisal"]["evidence"]["release_half_life_turns"], 24.0)
+
 
 class HostileEvidenceTest(unittest.TestCase):
     def test_evidence_accumulates_and_confirms(self):
