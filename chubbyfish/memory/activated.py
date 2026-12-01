@@ -4,19 +4,43 @@ from __future__ import annotations
 
 import math
 import random
+import time
+from datetime import datetime
 from typing import Dict, List, Optional
 
 from .. import activation
 from .tokens import _tokens
 
 
+def _access_times(row: Dict, now: float) -> List[float]:
+    values = row.get("access_times")
+    if isinstance(values, list):
+        times = []
+        for value in values:
+            try:
+                times.append(float(value))
+            except (TypeError, ValueError):
+                continue
+        if times:
+            return times
+    stamp = row.get("ts")
+    if isinstance(stamp, str):
+        try:
+            return [datetime.fromisoformat(stamp).timestamp()]
+        except ValueError:
+            pass
+    return [now]
+
+
 def recall(memory, session_id: str, query: str, current_turn: int,
            k: int = 3, activation_cfg: Optional[Dict] = None,
-           rng: Optional[random.Random] = None) -> List[Dict]:
+           rng: Optional[random.Random] = None,
+           now: Optional[float] = None) -> List[Dict]:
     """Probabilistic ACT-R recall; low emission is a latent memory, not a delete."""
     if not query:
         return []
     cfg = dict(activation_cfg or {})
+    now = time.time() if now is None else float(now)
     if not cfg.get("enabled", True):
         return memory.recall(session_id, query, k=k, current_turn=current_turn)
     with memory._lock:
@@ -36,9 +60,12 @@ def recall(memory, session_id: str, query: str, current_turn: int,
         union = len(q | t) or 1
         relevance = overlap / union
         access_turns = row.get("access_turns") or [row.get("turn", 0)]
+        access_times = _access_times(row, now)
+        row["access_times"] = access_times
         info = activation.activation_score(
             access_turns, current_turn, relevance,
             float(row.get("importance", 5.0)), cfg, rng,
+            access_times=access_times, current_time=now,
         )
         if row.get("consolidated_into"):
             info = activation.offset(
@@ -138,6 +165,10 @@ def recall(memory, session_id: str, query: str, current_turn: int,
             turns.append(int(current_turn))
             if len(turns) > cap:
                 row["access_turns"] = turns[-cap:]
+            times = row.setdefault("access_times", [])
+            times.append(round(now, 6))
+            if len(times) > cap:
+                row["access_times"] = times[-cap:]
         memory._flush()
     return [
         {

@@ -113,7 +113,7 @@ memory 检索
 idle 判断
 ```
 
-### 1.5 ACT-R 激活也按轮数，不是真实秒数
+### 1.5 ACT-R 激活原来也按轮数，不是真实秒数（已修）
 
 [`activation.py`](../chubbyfish/activation.py) 的
 `base_activation(access_turns, current_turn, decay)` 用：
@@ -143,6 +143,23 @@ B = ln(Σ t_j^(-d))
 ```
 
 这不是“参数没调好”，而是**时间单位错了**。
+
+修复状态：
+
+```text
+activation.base_activation_time(access_times, current_time, decay)
+  → t_j 使用 epoch 秒
+
+memory row:
+  access_times / created_at
+  → 新记忆写入真实时间
+
+recall_activated(..., now=...)
+  → 支持 fake clock
+```
+
+旧的 `base_activation(access_turns, current_turn, decay)` 保留为兼容层，
+但运行时 ACT-R 使用秒。
 
 ### 1.6 没有日历和作息
 

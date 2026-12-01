@@ -6,6 +6,7 @@ import json
 import os
 import random
 import threading
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -115,10 +116,13 @@ class PersonalityMemory:
         if not text:
             return None
         text = redact_text(text)
+        now = time.time()
         row = {"session_id": session_id, "turn": turn, "text": text,
                "behavior": behavior, "tags": tags or [],
                "importance": round(float(importance if importance is not None else memory_importance(text)), 2),
                "access_turns": [int(turn)],
+               "access_times": [round(now, 6)],
+               "created_at": round(now, 6),
                "memory_id": memory_id or uuid.uuid4().hex,
                "status": "active",
                "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}
@@ -292,8 +296,9 @@ class PersonalityMemory:
 
     def recall_activated(self, session_id: str, query: str, current_turn: int,
                          k: int = 3, activation_cfg: Optional[Dict] = None,
-                         rng: Optional[random.Random] = None) -> List[Dict]:
-        return activated.recall(self, session_id, query, current_turn, k, activation_cfg, rng)
+                         rng: Optional[random.Random] = None,
+                         now: Optional[float] = None) -> List[Dict]:
+        return activated.recall(self, session_id, query, current_turn, k, activation_cfg, rng, now)
 
     def max_turn(self, session_id: str) -> int:
         with self._lock:

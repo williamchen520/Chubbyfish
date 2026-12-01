@@ -4,7 +4,7 @@ probabilistically when a cue matches.
 This is deliberately separate from the personality traits. Recall changes what
 the character knows; it never edits `theta`, trait bounds or the adaptive state.
 
-    B_i = ln(sum_j age_j^-d)
+    B_i = ln(sum_j age_j^-d)    # age_j in real seconds
     A_i = B_i + w_sem * relevance + w_imp * (importance-5)/5 + noise
     P(recall) = sigmoid((A_i - tau) / scale)
 """
@@ -21,9 +21,29 @@ def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
 
 
 def base_activation(access_turns: Sequence[int], current_turn: int, decay: float) -> float:
+    """Legacy turn-based activation.
+
+    Deprecated for runtime use: ACT-R defines ``t_j`` in real seconds.
+    Kept for callers/tests that still measure elapsed time in turns.
+    """
     ages = [max(0.5, float(current_turn) - float(turn) + 0.5) for turn in access_turns]
     if not ages:
         ages = [max(0.5, float(current_turn) + 0.5)]
+    d = max(0.0, float(decay))
+    return math.log(sum(age ** (-d) for age in ages))
+
+
+def base_activation_time(
+    access_times: Sequence[float], current_time: float, decay: float
+) -> float:
+    """ACT-R base activation with real epoch seconds.
+
+    ``t_j`` is the age of each prior access in seconds, per Anderson &
+    Lebiere (1998), not a conversation-turn index.
+    """
+    ages = [max(0.5, float(current_time) - float(stamp)) for stamp in access_times]
+    if not ages:
+        ages = [0.5]
     d = max(0.0, float(decay))
     return math.log(sum(age ** (-d) for age in ages))
 
@@ -85,8 +105,16 @@ def activation_score(
     importance: float,
     cfg: Dict,
     rng: random.Random | None = None,
+    *,
+    access_times: Sequence[float] | None = None,
+    current_time: float | None = None,
 ) -> Dict[str, float | str]:
-    base = base_activation(access_turns, current_turn, float(cfg.get("decay", 0.5)))
+    if access_times is not None and current_time is not None:
+        base = base_activation_time(
+            access_times, current_time, float(cfg.get("decay", 0.5))
+        )
+    else:
+        base = base_activation(access_turns, current_turn, float(cfg.get("decay", 0.5)))
     semantic = float(cfg.get("semantic_weight", 1.0)) * _clamp(relevance)
     importance_term = float(cfg.get("importance_weight", 0.15)) * ((float(importance) - 5.0) / 5.0)
     noise = 0.0

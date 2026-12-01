@@ -1,9 +1,13 @@
+import math
 import random
 import tempfile
 import unittest
 from pathlib import Path
 
-from chubbyfish.activation import activation_score, base_activation, edge_weight, level, recall_probability
+from chubbyfish.activation import (
+    activation_score, base_activation, base_activation_time,
+    edge_weight, level, recall_probability,
+)
 from chubbyfish.memory import PersonalityMemory
 
 CFG = {"decay": 0.5, "noise": 0.0, "threshold": -5.0, "scale": 0.25,
@@ -18,6 +22,20 @@ class ActivationTest(unittest.TestCase):
         self.assertGreater(young, old)
         reinforced = base_activation([0, 9], 10, 0.5)
         self.assertGreater(reinforced, young)
+
+    def test_base_activation_time_uses_real_seconds(self):
+        fresh = base_activation_time([0.0], 0.0, 0.5)
+        old = base_activation_time([0.0], 3600.0, 0.5)
+        self.assertGreater(fresh, old)
+        self.assertAlmostEqual(old, math.log(3600.0 ** -0.5), places=6)
+
+    def test_time_activation_is_not_turn_activation(self):
+        turns = activation_score([0, 9], 10, 1.0, 5.0, CFG)
+        seconds = activation_score(
+            [0, 9], 10, 1.0, 5.0, CFG,
+            access_times=[100.0, 100.0], current_time=100.0,
+        )
+        self.assertGreater(seconds["base"], turns["base"])
 
     def test_probability_and_levels(self):
         self.assertGreater(recall_probability(2.0, 0.35, 0.25), recall_probability(0.0, 0.35, 0.25))
@@ -49,6 +67,8 @@ class ActivatedMemoryTest(unittest.TestCase):
             self.assertIn(recalled[0]["activation_level"], ("working", "archival"))
             rows = memory._cache["s1"]
             self.assertEqual(rows[0]["access_turns"], [0, 1])
+            self.assertTrue(rows[0]["access_times"])
+            self.assertIn("created_at", rows[0])
 
     def test_weak_cue_returns_nothing_but_keeps_memory(self):
         with tempfile.TemporaryDirectory() as td:
