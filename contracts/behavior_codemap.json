@@ -1035,7 +1035,7 @@
     "longterm_half_life_hours": 48.0,
     "rumination": {
       "enabled": true,
-      "threshold": 0.2,
+      "threshold": 0.15,
       "gain": 0.08,
       "max_bias": 0.06
     }
