@@ -141,18 +141,18 @@ episode → session → emotion_objects → emotion_knot memory
 
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
-| 核心运行时（`chubbyfish/` + `service/`） | 58 | 10,166 |
-| 测试（`tests/`） | 49 | 4,478 |
+| 核心运行时（`chubbyfish/` + `service/`） | 58 | 10,205 |
+| 测试（`tests/`） | 49 | 4,493 |
 | 桌宠/LLM 接入（`integrations/`） | 15 | 1,141 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
 | 工具脚本（`scripts/`） | 14 | 2,100 |
-| 合约（`contracts/`） | 10 | 3,982 |
-| 文档（`docs/`） | 44 | 8,720 |
-| 其他（根目录 / CI / 资源） | 59 | 6,481 |
-| **合计** | **298** | **约 4.27 万行** |
+| 合约（`contracts/`） | 10 | 3,999 |
+| 文档（`docs/`） | 45 | 8,891 |
+| 其他（根目录 / CI / 资源） | 59 | 6,513 |
+| **合计** | **299** | **约 4.30 万行** |
 
-仓库 tracked 文件 298 个（295 个文本 + 3 个二进制）。文本合计 42,732 行；其中 Python 21,974 行。测试：302 个 Python + 9 个 Node。
+仓库 tracked 文件 299 个（296 个文本 + 3 个二进制）。文本合计 43,006 行；其中 Python 22,028 行。测试：302 个 Python + 9 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -198,6 +198,38 @@ experiments/              实验模板：manifest / 每日问卷（真实数据�
 tests/                     单元测试
 out/                       运行产物（报告、图、权重、审计日志）
 ```
+
+## 提示词所有权
+
+语言实现层可以从 Chubbyfish、宿主或无提示词三种方式接管：
+
+```json
+"prompting": {
+  "mode": "full"
+}
+```
+
+```text
+full        当前完整实现层：人格锚 / 姿态 / 风格 / 状态 / 记忆
+state_only  只输出结构化状态，不输出人格散文
+off         不生成 directive，宿主完全接管
+```
+
+Mao bridge 对应：
+
+```text
+GHOST_PROMPT_MODE=builtin | host | none
+GHOST_SYSTEM_PROMPT=...
+```
+
+默认保持：
+
+```text
+Chubbyfish  full
+Mao bridge  builtin
+```
+
+详见 [docs/27_prompt_ownership.md](docs/27_prompt_ownership.md)。
 
 ## 实验采集
 

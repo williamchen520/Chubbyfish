@@ -1063,5 +1063,8 @@
         "patience": 0.65
       }
     }
+  },
+  "prompting": {
+    "mode": "full"
   }
 }

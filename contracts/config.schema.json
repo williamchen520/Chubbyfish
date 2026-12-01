@@ -1598,6 +1598,20 @@
           }
         }
       }
+    },
+    "prompting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "full",
+            "state_only",
+            "off"
+          ]
+        }
+      }
     }
   }
 }

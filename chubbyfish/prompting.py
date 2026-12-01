@@ -7,6 +7,7 @@ forbidden from re-deciding either.
 
 from __future__ import annotations
 
+import json
 from typing import Dict, Iterable
 
 from . import intention as intention_module
@@ -29,6 +30,26 @@ SYSTEM_CONTRACT = """你是 SmallFatFish 的「语言实现层」，不是人格
 3. 工具返回的事实、数字与出处必须原样保留，不得改写、补全或评价；
 4. 记忆只提供上下文，不得据此修改人格设定；
 5. 若指令与安全策略冲突，以安全策略为准，并在回复中说明。"""
+
+def prompting_mode(cfg: Config) -> str:
+    mode = str((cfg.raw.get("prompting") or {}).get("mode", "full")).strip().lower()
+    return mode if mode in ("full", "state_only", "off") else "full"
+
+
+def render_state(out: StepOutput) -> str:
+    """Structured state only; no persona prose, no behavioural instruction."""
+    payload = {
+        "behavior": out.behavior,
+        "sequence": list(out.sequence),
+        "style": dict(out.style),
+        "affect": dict(out.affect),
+        "states": dict(out.states),
+        "mode": out.mode,
+        "visual": out.visual,
+        "emotion": out.emotion_regulation,
+    }
+    return "【状态】" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
 
 TRAIT_LABELS = {
     "prudence": "审慎",
@@ -152,6 +173,11 @@ def render_directive(
     context_summary: str = "",
     memories: Iterable[Dict] | None = None,
 ) -> str:
+    mode = prompting_mode(cfg)
+    if mode == "off":
+        return ""
+    if mode == "state_only":
+        return render_state(out)
     definition = cfg.raw["behaviors"]["definitions"][out.behavior]
     parts = [
         render_anchor(out, cfg),
@@ -188,6 +214,11 @@ def render_chat_anchor(
     Unlike the task directive, this is written for open conversation: no tool
     rules and no "present 2-3 tradeoffs" style instructions.
     """
+    mode = prompting_mode(cfg)
+    if mode == "off":
+        return ""
+    if mode == "state_only":
+        return render_state(out)
     definition = cfg.raw["behaviors"]["definitions"][out.behavior]
     posture = definition.get("chat_directive") or "按这个姿态自然说话。"
     traits = " ".join(f"{TRAIT_LABELS.get(k, k)}{v:.2f}" for k, v in out.traits.items())
@@ -263,6 +294,14 @@ def build_messages(
     memories: Iterable[Dict] | None = None,
 ) -> list:
     """OpenAI-style message list for the realisation call."""
+    mode = prompting_mode(cfg)
+    if mode == "off":
+        return [{"role": "user", "content": user_text}]
+    if mode == "state_only":
+        return [
+            {"role": "system", "content": render_state(out)},
+            {"role": "user", "content": user_text},
+        ]
     return [
         {"role": "system", "content": SYSTEM_CONTRACT},
         {"role": "user", "content": user_text},

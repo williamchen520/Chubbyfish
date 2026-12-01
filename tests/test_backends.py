@@ -113,6 +113,21 @@ class PromptingTest(unittest.TestCase):
         self.assertEqual(len(messages), 3)
         self.assertEqual(messages[0]["role"], "system")
         self.assertEqual(messages[1]["content"], "你好呀")
+        old = CFG.raw.get("prompting")
+        try:
+            CFG.raw["prompting"] = {"mode": "state_only"}
+            state_messages = build_messages(out, CFG, "你好呀")
+            self.assertEqual(len(state_messages), 2)
+            self.assertIn("【状态】", state_messages[0]["content"])
+            self.assertNotIn("语言实现层", state_messages[0]["content"])
+            CFG.raw["prompting"] = {"mode": "off"}
+            off_messages = build_messages(out, CFG, "你好呀")
+            self.assertEqual(off_messages, [{"role": "user", "content": "你好呀"}])
+        finally:
+            if old is None:
+                CFG.raw.pop("prompting", None)
+            else:
+                CFG.raw["prompting"] = old
 
 
 if __name__ == "__main__":
