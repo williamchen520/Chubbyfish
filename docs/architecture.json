@@ -8,7 +8,8 @@
     "state",
     "attention",
     "engine",
-    "service"
+    "service",
+    "research"
   ],
   "modules": [
     {
@@ -238,6 +239,18 @@
         "future.core",
         "emotion.episodes"
       ]
+    },
+    {
+      "id": "experiment.export",
+      "path": "scripts/export_experiment.py",
+      "layer": "research",
+      "diagram_group": "research",
+      "status": "stable",
+      "blast_radius": "L1",
+      "depends_on": [
+        "engine.core",
+        "service.core"
+      ]
     }
   ],
   "edges": [
@@ -380,11 +393,19 @@
     {
       "from": "emotion.episodes",
       "to": "service.core"
+    },
+    {
+      "from": "engine.core",
+      "to": "experiment.export"
+    },
+    {
+      "from": "service.core",
+      "to": "experiment.export"
     }
   ],
   "stats": {
-    "modules": 20,
-    "edges": 35,
-    "layers": 7
+    "modules": 21,
+    "edges": 37,
+    "layers": 8
   }
 }

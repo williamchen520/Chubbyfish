@@ -26,7 +26,7 @@ REQUIRED = {
     "id", "path", "status", "owner", "blast_radius", "tests",
     "kill_switch", "falsification", "layer", "diagram_group", "depends_on",
 }
-LAYERS = {"affect", "emotion", "memory", "state", "attention", "engine", "service"}
+LAYERS = {"affect", "emotion", "memory", "state", "attention", "engine", "service", "research"}
 CARD_FIELDS = ("claim", "prediction", "measurement", "pass", "kill", "ablation", "rollback")
 
 failures: list[str] = []

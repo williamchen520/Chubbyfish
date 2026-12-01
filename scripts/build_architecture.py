@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "contracts" / "module_registry.json"
 OUT = ROOT / "docs" / "architecture.json"
 
-LAYERS = ("affect", "emotion", "memory", "state", "attention", "engine", "service")
+LAYERS = ("affect", "emotion", "memory", "state", "attention", "engine", "service", "research")
 
 
 def build() -> dict:

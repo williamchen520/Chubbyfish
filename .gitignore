@@ -38,3 +38,8 @@ out/consolidation_sweep.log
 
 # regenerable MLP training report
 out/mlp_metrics.json
+
+# Experiment data (local only)
+experiments/manifest.json
+experiments/daily_survey.csv
+out/experiment/

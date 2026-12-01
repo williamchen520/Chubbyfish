@@ -547,6 +547,36 @@
         "future.core",
         "emotion.episodes"
       ]
+    },
+    {
+      "id": "experiment.export",
+      "path": "scripts/export_experiment.py",
+      "status": "stable",
+      "owner": "research",
+      "blast_radius": "L1",
+      "layer": "research",
+      "diagram_group": "research",
+      "depends_on": [
+        "engine.core",
+        "service.core"
+      ],
+      "inputs": [
+        "plugin_audit.jsonl",
+        "mao_events.jsonl",
+        "daily_survey.csv"
+      ],
+      "outputs": [
+        "decisions.csv",
+        "events.csv",
+        "daily.csv",
+        "summary.json"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_experiment_export.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
     }
   ]
 }

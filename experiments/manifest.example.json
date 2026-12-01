@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "status": "pilot",
+  "start_date": null,
+  "days": 30,
+  "user_code": "u-local",
+  "personality": "mao",
+  "session_id": "ghost-mao-v1",
+  "git_commit": null,
+  "config_digest": null,
+  "schema_version": 8,
+  "llm_model": "deepseek-chat",
+  "tts": "SAPI",
+  "notes": "Copy to experiments/manifest.json and fill before Day 1."
+}
