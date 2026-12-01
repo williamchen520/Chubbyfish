@@ -322,6 +322,17 @@ class ChubbyService:
             raise ServiceError(f"unknown backend {backend!r}")
 
         step_dt = 0.0 if elapsed_seconds is not None else _clamp_dt(payload.get("dt_turns", 1.0))
+        fallback_relationship = None
+        if (
+            existing
+            and elapsed_seconds is not None
+            and not bool(cfg.adaptive_cfg.get("enabled", False))
+        ):
+            scale = float(cfg.temporal_cfg.get("seconds_per_turn", 60.0))
+            fallback_dt = elapsed_seconds / scale if scale > 0 else step_dt
+            fallback_relationship = self._decay_relationship(
+                existing["state"], cfg, fallback_dt
+            )
         with self._lock(session_id):
             engine = PersonalityEngine(
                 cfg,
@@ -359,7 +370,9 @@ class ChubbyService:
                         feedback=feedback or None,
                     )
                 state = engine.export_state()
-                if existing and existing["state"].get("relationship"):
+                if fallback_relationship is not None:
+                    state["relationship"] = fallback_relationship
+                elif existing and existing["state"].get("relationship"):
                     state["relationship"] = existing["state"]["relationship"]
             finally:
                 engine.close()
