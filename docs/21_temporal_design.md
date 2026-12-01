@@ -1023,3 +1023,41 @@ affect 的 valence 参考点在一天内做余弦偏移，峰值约 17 点，谷
 ```
 
 没有间隔、间隔不足或没有可合并簇时不会产生新行。
+
+
+## 19. P3 主观时间表达
+
+P3 只做表达层，不写回任何状态：
+
+```text
+subjective_time.estimate(
+  objective_elapsed,
+  affect.valence,
+  affect.arousal,
+  event_count,
+  memory_count,
+)
+```
+
+它返回：
+
+```json
+{
+  "objective_seconds": 3600,
+  "subjective_seconds": 4680,
+  "objective_human": "约 1 小时",
+  "subjective_human": "约 1.3 小时",
+  "ratio": 1.3,
+  "label": "longer"
+}
+```
+
+启发式：
+
+```text
+负效价 + 高唤醒 → 等待显得更长
+正效价 + 沉浸   → 时间显得更短
+记忆/事件密度   → 回溯时显得更长
+```
+
+该结果进入 StepOutput、审计和 prompt，但不会被 affect / relationship / evidence / memory 读取。

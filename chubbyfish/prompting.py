@@ -61,6 +61,25 @@ def _profile_lines(cfg: Config) -> list[str]:
     return lines
 
 
+SUBJECTIVE_LABELS = {
+    "just_now": "几乎同时",
+    "longer": "比钟表更久",
+    "shorter": "比钟表更短",
+    "about_right": "和钟表差不多",
+}
+
+
+def subjective_line(value: Dict | None) -> str | None:
+    if not value:
+        return None
+    label = SUBJECTIVE_LABELS.get(str(value.get("label")), "不确定")
+    return (
+        f"【主观时间】客观{value.get('objective_human', '')}，"
+        f"她感觉{value.get('subjective_human', '')}（{label}）。"
+        "只影响表达，不要求主动报时。"
+    )
+
+
 def render_anchor(out: StepOutput, cfg: Config) -> str:
     traits = " ".join(f"{TRAIT_LABELS.get(k, k)}{v:.2f}" for k, v in out.traits.items())
     lines = [f"【人格锚】{cfg.personality_label}（{cfg.personality_id}）· {traits}"]
@@ -73,6 +92,9 @@ def render_anchor(out: StepOutput, cfg: Config) -> str:
     if out.goals:
         goals = " ".join(f"{GOAL_LABELS.get(k, k)}{v:.2f}" for k, v in out.goals.items())
         lines.append(f"【目标】{goals}")
+    time_line = subjective_line(out.subjective_time)
+    if time_line:
+        lines.append(time_line)
     return "\n".join(lines)
 
 
@@ -129,6 +151,9 @@ def render_chat_anchor(
     if out.goals:
         goals = " ".join(f"{GOAL_LABELS.get(k, k)}{v:.2f}" for k, v in out.goals.items())
         lines.append(f"【目标】{goals}")
+    time_line = subjective_line(out.subjective_time)
+    if time_line:
+        lines.append(time_line)
     lines.append(f"【这一轮】{definition['label']}：{posture}")
     if len(out.sequence) > 1:
         follow = cfg.raw["behaviors"]["definitions"].get(out.sequence[1], {})

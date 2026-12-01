@@ -103,6 +103,8 @@ class StepInput:
     user_valence: Optional[float] = None
     dt_turns: float = 1.0
     elapsed_seconds: Optional[float] = None
+    # Used only for the subjective-time expression, never for dynamics.
+    objective_elapsed_seconds: Optional[float] = None
     local_hour: Optional[float] = None
     scenario_meta: Optional[Dict[str, Any]] = None
     feedback: Optional[Dict[str, float]] = None
@@ -141,6 +143,7 @@ class StepOutput:
     elimination_steps: List[Dict[str, Any]] = field(default_factory=list)
     temperature: float = 1.0
     temperature_suggested: Optional[float] = None
+    subjective_time: Optional[Dict[str, Any]] = None
 
     def as_dict(self) -> Dict[str, Any]:
         return {
@@ -159,6 +162,7 @@ class StepOutput:
             "policy": self.policy,
             "temperature": self.temperature,
             "temperature_suggested": self.temperature_suggested,
+            "subjective_time": dict(self.subjective_time) if self.subjective_time else None,
             "audit_id": self.audit_id,
             "timestamp": self.timestamp,
             "turn": self.turn,

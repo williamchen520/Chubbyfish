@@ -30,6 +30,7 @@ from .memory import PersonalityMemory, is_memorable, memory_importance
 from .redact import redact_text
 from .router import ScenarioRouter
 from .severity import estimate_severity
+from .subjective_time import estimate as estimate_subjective_time
 from .traits import TraitModel
 from .types import (
     BEHAVIORS, TRAITS, EmotionEvent, EventEnvelope, PolicyFeatures, StepInput, StepOutput,
@@ -249,6 +250,14 @@ class PersonalityEngine:
         cfg = self.cfg
         scenario_spec = cfg.scenario(inp.scenario)  # validates the label
         dt = self._effective_dt_turns(inp)
+        objective_elapsed = inp.objective_elapsed_seconds
+        if objective_elapsed is None:
+            objective_elapsed = (
+                inp.elapsed_seconds
+                if inp.elapsed_seconds is not None
+                else dt * float(self.cfg.raw.get("temporal", {}).get("seconds_per_turn", 60.0))
+            )
+        subjective_time = None
 
         resolved = []
         for event in inp.events:
@@ -275,6 +284,14 @@ class PersonalityEngine:
                 )
             else:
                 recalled = self.memory.recall(self.run_id, inp.context_summary, k=3, current_turn=inp.turn)
+
+        subjective_time = estimate_subjective_time(
+            objective_elapsed,
+            self.affect_state.valence,
+            self.affect_state.arousal,
+            event_count=len(inp.events),
+            memory_count=len(recalled),
+        )
 
         if self.adaptive is not None:
             self.adaptive.observe(inp.feedback, dt=dt)
@@ -479,6 +496,7 @@ class PersonalityEngine:
             "jump_tvd": round(jump, 6),
             "style": style,
             "affect_label": self.affect_model.describe(self.affect_state),
+            "subjective_time": subjective_time,
             "adaptive": self.adaptive.describe() if self.adaptive is not None else None,
             "appraisal": appraisal.as_dict(),
             "goals": self.goals,
@@ -548,6 +566,7 @@ class PersonalityEngine:
             weights_version=self.adaptive.weights_version if self.adaptive is not None else None,
             memories=recalled,
             appraisal=appraisal.as_dict(),
+            subjective_time=subjective_time,
             goals=self.goals,
             uncertainty=uncertainty_info,
             soft_mix=soft_mix,
@@ -606,6 +625,7 @@ class PersonalityEngine:
         dt_turns: float = 1.0,
         feedback: Optional[Dict[str, float]] = None,
         elapsed_seconds: Optional[float] = None,
+        objective_elapsed_seconds: Optional[float] = None,
         local_hour: Optional[float] = None,
     ) -> StepOutput:
         """Route free text to a scenario with the configured rules, then step."""
@@ -623,6 +643,7 @@ class PersonalityEngine:
                 tool_available=tool_available,
                 dt_turns=dt_turns,
                 elapsed_seconds=elapsed_seconds,
+                objective_elapsed_seconds=objective_elapsed_seconds,
                 local_hour=local_hour,
                 scenario_meta=route.as_dict(),
                 feedback=feedback,

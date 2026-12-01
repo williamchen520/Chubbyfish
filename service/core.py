@@ -344,6 +344,7 @@ class ChubbyService:
             raise ServiceError(f"unknown backend {backend!r}")
 
         step_dt = 0.0 if elapsed_seconds is not None else _clamp_dt(payload.get("dt_turns", 1.0))
+        objective_elapsed = elapsed_seconds if elapsed_seconds is not None else 0.0
         fallback_relationship = None
         if (
             existing
@@ -383,6 +384,7 @@ class ChubbyService:
                         context_summary=str(payload.get("context_summary", "")),
                         tool_available=bool(payload.get("tool_available", True)),
                         dt_turns=step_dt,
+                        objective_elapsed_seconds=objective_elapsed,
                         local_hour=local_hour,
                         scenario_meta={"matched": "explicit", "confidence": 1.0},
                         feedback=feedback or None,
@@ -395,6 +397,7 @@ class ChubbyService:
                         tool_result=bool(payload.get("tool_result", False)),
                         context_summary=str(payload.get("context_summary", "")),
                         dt_turns=step_dt,
+                        objective_elapsed_seconds=objective_elapsed,
                         local_hour=local_hour,
                         feedback=feedback or None,
                     )
