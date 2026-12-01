@@ -153,6 +153,65 @@ def regulate(
     }
 
 
+def merge(
+    prior: Optional[List[Dict[str, Any]]],
+    incoming: Optional[List[Dict[str, Any]]],
+    *,
+    dt: float = 1.0,
+    half_life_turns: float = 6.0,
+    max_episodes: int = 8,
+) -> List[Dict[str, Any]]:
+    """Decay prior episodes, merge recurring ones, keep distinct emotions.
+
+    Anger and sadness can coexist; they are not collapsed into one label.
+    """
+    decay = 0.5 ** (max(0.0, float(dt)) / max(0.1, float(half_life_turns)))
+    merged: Dict[tuple, Dict[str, Any]] = {}
+    for row in prior or []:
+        if not isinstance(row, dict) or not row.get("name"):
+            continue
+        item = dict(row)
+        item["felt_intensity"] = round(_clamp(float(item.get("felt_intensity", 0.0)) * decay), 6)
+        item["expressed_intensity"] = round(_clamp(float(item.get("expressed_intensity", 0.0)) * decay), 6)
+        if item["felt_intensity"] < 0.04:
+            continue
+        key = (str(item.get("name")), str(item.get("object")), str(item.get("cause")))
+        merged[key] = item
+    for row in incoming or []:
+        if not isinstance(row, dict) or not row.get("name"):
+            continue
+        item = dict(row)
+        key = (str(item.get("name")), str(item.get("object")), str(item.get("cause")))
+        old = merged.get(key)
+        if old is None:
+            merged[key] = item
+        else:
+            # Recurrence strengthens; it does not simply replace.
+            old["felt_intensity"] = round(_clamp(float(old.get("felt_intensity", 0)) + 0.7 * float(item.get("felt_intensity", 0))), 6)
+            old["expressed_intensity"] = round(_clamp(float(old.get("expressed_intensity", 0)) + 0.7 * float(item.get("expressed_intensity", 0))), 6)
+            old.update({
+                "action_tendency": item.get("action_tendency", old.get("action_tendency")),
+                "regulation": item.get("regulation", old.get("regulation")),
+                "updated_at": item.get("updated_at"),
+            })
+    values = sorted(merged.values(), key=lambda item: float(item.get("felt_intensity", 0)), reverse=True)
+    return values[:max(1, int(max_episodes))]
+
+
+def persistent_summary(episodes: Optional[List[Dict[str, Any]]], limit: int = 5) -> str:
+    if not episodes:
+        return ""
+    lines = []
+    for row in episodes[:limit]:
+        lines.append(
+            f"{row.get('label', row.get('name'))}（{row.get('object')}，"
+            f"感受 {float(row.get('felt_intensity', 0)):.2f} / "
+            f"表达 {float(row.get('expressed_intensity', 0)):.2f}，"
+            f"{row.get('action_tendency', 'none')}）"
+        )
+    return "\n".join(lines)
+
+
 def summary(regulation: Optional[Dict[str, Any]], limit: int = 3) -> str:
     if not regulation:
         return ""

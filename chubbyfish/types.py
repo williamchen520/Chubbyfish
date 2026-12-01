@@ -114,6 +114,7 @@ class StepInput:
     future: Optional[Dict[str, Any]] = None
     attention: Optional[List[Dict[str, Any]]] = None
     regulation: str = "auto"
+    emotion_episodes: Optional[List[Dict[str, Any]]] = None
     intentions: Optional[List[Dict[str, Any]]] = None
     due_intentions: Optional[List[Dict[str, Any]]] = None
     scenario_meta: Optional[Dict[str, Any]] = None
@@ -164,6 +165,7 @@ class StepOutput:
     attention: List[Dict[str, Any]] = field(default_factory=list)
     inner_thought: str = ""
     emotion_regulation: Optional[Dict[str, Any]] = None
+    emotion_episodes: List[Dict[str, Any]] = field(default_factory=list)
     morality: Optional[Dict[str, Any]] = None
     echo: Optional[Dict[str, Any]] = None
     affect_drivers: List[Dict[str, Any]] = field(default_factory=list)
@@ -199,6 +201,7 @@ class StepOutput:
             "attention": list(self.attention),
             "inner_thought": self.inner_thought,
             "emotion_regulation": dict(self.emotion_regulation) if self.emotion_regulation else None,
+            "emotion_episodes": list(self.emotion_episodes),
             "morality": dict(self.morality) if self.morality else None,
             "echo": dict(self.echo) if self.echo else None,
             "affect_drivers": list(self.affect_drivers),

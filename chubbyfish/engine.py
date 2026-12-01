@@ -397,6 +397,14 @@ class PersonalityEngine:
             strategy=inp.regulation or "auto",
             body_state=inp.body_state,
         )
+        emotion_cfg = cfg.raw.get("emotion", {})
+        emotion_episodes = emotion_module.merge(
+            inp.emotion_episodes or [],
+            emotion_regulation.get("episodes") or [],
+            dt=dt,
+            half_life_turns=float(emotion_cfg.get("episode_half_life_turns", 6.0)),
+            max_episodes=int(emotion_cfg.get("max_episodes", 8)),
+        )
         appraisal_cfg = cfg.appraisal_cfg
         appraisal_bias = None
         if appraisal_cfg.get("enabled"):
@@ -584,6 +592,7 @@ class PersonalityEngine:
             "body_state_digest": body_state_module.digest(inp.body_state),
             "development_digest": development_module.digest(inp.development),
             "emotion_regulation": emotion_regulation,
+            "emotion_episodes": emotion_episodes,
             "morality": morality,
             "echo": echo,
             "reconsolidation": reconsolidation,
@@ -681,6 +690,7 @@ class PersonalityEngine:
             attention=focus,
             inner_thought=inner_thought,
             emotion_regulation=emotion_regulation,
+            emotion_episodes=emotion_episodes,
             morality=morality,
             echo=echo,
             affect_drivers=affect_drivers,
@@ -757,6 +767,7 @@ class PersonalityEngine:
         future: Optional[Dict[str, Any]] = None,
         attention: Optional[Sequence[Dict[str, Any]]] = None,
         regulation: str = "auto",
+        emotion_episodes: Optional[Sequence[Dict[str, Any]]] = None,
         intentions: Optional[Sequence[Dict[str, Any]]] = None,
         due_intentions: Optional[Sequence[Dict[str, Any]]] = None,
     ) -> StepOutput:
@@ -785,6 +796,7 @@ class PersonalityEngine:
                 future=future,
                 attention=list(attention or []),
                 regulation=regulation,
+                emotion_episodes=list(emotion_episodes or []),
                 intentions=list(intentions or []),
                 due_intentions=list(due_intentions or []),
                 scenario_meta=route.as_dict(),

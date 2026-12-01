@@ -1026,5 +1026,9 @@
       "peak_hour": 17.0,
       "amplitude": 0.06
     }
+  },
+  "emotion": {
+    "episode_half_life_turns": 6.0,
+    "max_episodes": 8
   }
 }

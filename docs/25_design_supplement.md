@@ -520,3 +520,14 @@ M10 才允许影响 affect 动力学
 ```
 
 这条边界保住了，后续加情绪回响才不会把整个人格引擎变成不可审计的黑箱。
+
+
+## 10. 离散情绪 episode 持久化（已完成）
+
+```text
+emotion_episodes 存入 session state
+每轮按 episode_half_life_turns 衰减
+同名/同对象/同原因合并，重复出现会增强
+不同情绪并存，不强行收敛
+prompt 增加【持续情绪】
+```

@@ -1,0 +1,79 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from chubbyfish import emotion
+from chubbyfish.config import contracts_dir, load_config
+from chubbyfish.engine import PersonalityEngine
+from chubbyfish.prompting import render_chat_anchor
+from chubbyfish.types import EmotionEvent, StepInput
+from service.core import ChubbyService
+
+
+class EmotionEpisodeTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.service = ChubbyService(
+            db_path=root / "sessions.db",
+            audit_path=root / "audit.jsonl",
+            memory_path=root / "memory.jsonl",
+            rate_limit_per_minute=0,
+            global_per_minute=0,
+            auth_token="test-token",
+        )
+
+    def tearDown(self):
+        self.service.store.close()
+        self.tmp.cleanup()
+
+    def test_merge_keeps_distinct_emotions_and_merges_repeats(self):
+        prior = [
+            {"name": "anger", "label": "生气", "object": "user", "cause": "hostility",
+             "felt_intensity": 0.5, "expressed_intensity": 0.3, "action_tendency": "set_boundary"},
+            {"name": "sadness", "label": "难过", "object": "user", "cause": "hostility",
+             "felt_intensity": 0.3, "expressed_intensity": 0.2, "action_tendency": "seek_support"},
+        ]
+        incoming = [
+            {"name": "anger", "label": "生气", "object": "user", "cause": "hostility",
+             "felt_intensity": 0.4, "expressed_intensity": 0.2, "action_tendency": "set_boundary"},
+        ]
+        merged = emotion.merge(prior, incoming, dt=0.0, half_life_turns=6)
+        self.assertEqual(len(merged), 2)
+        anger = [row for row in merged if row["name"] == "anger"][0]
+        self.assertGreater(anger["felt_intensity"], 0.5)
+        self.assertEqual(emotion.persistent_summary(merged).count("生气"), 1)
+
+    def test_episodes_persist_across_decisions(self):
+        first = self.service.decide({
+            "personality": "mao", "text": "你根本没用",
+            "events": [{"type": "user_hostility", "intensity": 1.0}],
+        })
+        self.assertTrue(first["emotion_episodes"])
+        stored = self.service.store.get(first["session_id"])
+        self.assertTrue(stored["state"].get("emotion_episodes"))
+        second = self.service.decide({
+            "session_id": first["session_id"], "personality": "mao", "text": "算了",
+        })
+        self.assertTrue(second["emotion_episodes"])
+        self.assertIn("【持续情绪】", second["chat_directive"])
+
+    def test_episode_prompt_from_engine(self):
+        cfg = load_config(contracts_dir() / "personalities" / "mao.json")
+        episodes = [{
+            "name": "anger", "label": "生气", "object": "user", "cause": "hostility",
+            "felt_intensity": 0.5, "expressed_intensity": 0.3,
+            "action_tendency": "set_boundary", "regulation": "none",
+        }]
+        engine = PersonalityEngine(cfg, seed=14, audit=False)
+        try:
+            out = engine.step(StepInput(
+                "casual_chat", turn=0, emotion_episodes=episodes, elapsed_seconds=0.0,
+            ))
+        finally:
+            engine.close()
+        self.assertIn("【持续情绪】", render_chat_anchor(out, cfg))
+
+
+if __name__ == "__main__":
+    unittest.main()

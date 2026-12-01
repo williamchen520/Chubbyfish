@@ -1488,6 +1488,22 @@
           }
         }
       }
+    },
+    "emotion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "episode_half_life_turns": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 100
+        },
+        "max_episodes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        }
+      }
     }
   }
 }

@@ -330,6 +330,7 @@ class ChubbyService:
                 float(cfg.temporal_cfg.get("max_gap_seconds", 259200.0)),
             )
         prior_attention = list((existing or {}).get("state", {}).get("attention") or [])
+        prior_emotions = list((existing or {}).get("state", {}).get("emotion_episodes") or [])
         body = body_state_module.normalize(
             self.store.get_body_state(personality), personality
         )
@@ -437,6 +438,7 @@ class ChubbyService:
                         future=future_view,
                         attention=prior_attention,
                         regulation=regulation,
+                        emotion_episodes=prior_emotions,
                         intentions=stored_intentions,
                         due_intentions=due_intentions,
                         scenario_meta={"matched": "explicit", "confidence": 1.0},
@@ -460,6 +462,7 @@ class ChubbyService:
                         future=future_view,
                         attention=prior_attention,
                         regulation=regulation,
+                        emotion_episodes=prior_emotions,
                         intentions=stored_intentions,
                         due_intentions=due_intentions,
                         feedback=feedback or None,
@@ -473,6 +476,7 @@ class ChubbyService:
                     self.store.upsert_body_state(body)
                 state = engine.export_state()
                 state["attention"] = list(out.attention)
+                state["emotion_episodes"] = list(out.emotion_episodes)
                 if fallback_relationship is not None:
                     state["relationship"] = fallback_relationship
                 elif existing and existing["state"].get("relationship"):

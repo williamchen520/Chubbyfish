@@ -523,3 +523,13 @@ morality pride/guilt/shame → dv/da impulse
 ```
 
 多个来源同时进入 `apply_events`，允许正负同时存在，审计字段：`affect_drivers`。
+
+
+## 14. 离散情绪 episode 持久化（已完成）
+
+```text
+session state["emotion_episodes"]
+每轮衰减
+同键合并
+多情绪并存
+```
