@@ -33,17 +33,24 @@ def base_activation(access_turns: Sequence[int], current_turn: int, decay: float
     return math.log(sum(age ** (-d) for age in ages))
 
 
+SECONDS_PER_DAY = 86400.0
+
+
 def base_activation_time(
     access_times: Sequence[float], current_time: float, decay: float
 ) -> float:
     """ACT-R base activation with real epoch seconds.
 
-    ``t_j`` is the age of each prior access in seconds, per Anderson &
-    Lebiere (1998), not a conversation-turn index.
+    Epoch timestamps are in seconds, but the ACT-R decay constant ``d`` is
+    conventionally expressed per day.  Convert ages to days before applying
+    the power law; otherwise a memory becomes unreachable after a few minutes.
     """
-    ages = [max(0.5, float(current_time) - float(stamp)) for stamp in access_times]
+    ages = [
+        max(0.5 / SECONDS_PER_DAY, (float(current_time) - float(stamp)) / SECONDS_PER_DAY)
+        for stamp in access_times
+    ]
     if not ages:
-        ages = [0.5]
+        ages = [0.5 / SECONDS_PER_DAY]
     d = max(0.0, float(decay))
     return math.log(sum(age ** (-d) for age in ages))
 

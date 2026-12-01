@@ -22,8 +22,8 @@ A_i = B_i + w_sem * relevance_i + w_imp * (importance_i - 5)/5 + ε
 P(recall_i) = sigmoid( (A_i - τ) / scale )
 ```
 
-- `age_j`：第 j 次访问距当前轮次的间隔（至少 0.5）；
-- `d`：衰减系数，默认 0.5；
+- `age_j`：第 j 次访问距当前时刻的间隔，由 epoch 秒换算为**天**（最小 0.5 秒对应的天数）；
+- `d`：按天计的衰减系数，默认 0.5；
 - `relevance`：查询与记忆的词面重合（当前是 bigram Jaccard）；
 - `importance`：边界/承诺/冲突/偏好的 1–10 分；
 - `ε`：高斯噪声，默认 σ=0.25；

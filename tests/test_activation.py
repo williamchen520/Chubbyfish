@@ -27,7 +27,14 @@ class ActivationTest(unittest.TestCase):
         fresh = base_activation_time([0.0], 0.0, 0.5)
         old = base_activation_time([0.0], 3600.0, 0.5)
         self.assertGreater(fresh, old)
-        self.assertAlmostEqual(old, math.log(3600.0 ** -0.5), places=6)
+        self.assertAlmostEqual(old, math.log((3600.0 / 86400.0) ** -0.5), places=6)
+
+    def test_time_activation_uses_day_scale(self):
+        day = base_activation_time([0.0], 86400.0, 0.5)
+        month = base_activation_time([0.0], 30 * 86400.0, 0.5)
+        self.assertGreater(day, month)
+        self.assertAlmostEqual(day, math.log(1.0 ** -0.5), places=6)
+        self.assertAlmostEqual(month, math.log(30.0 ** -0.5), places=6)
 
     def test_mood_congruence_biases_activation(self):
         cfg = dict(CFG)
