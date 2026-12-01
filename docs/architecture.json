@@ -251,6 +251,15 @@
         "engine.core",
         "service.core"
       ]
+    },
+    {
+      "id": "identity.core",
+      "path": "chubbyfish/identity.py",
+      "layer": "state",
+      "diagram_group": "state",
+      "status": "stable",
+      "blast_radius": "L1",
+      "depends_on": []
     }
   ],
   "edges": [
@@ -404,7 +413,7 @@
     }
   ],
   "stats": {
-    "modules": 21,
+    "modules": 22,
     "edges": 37,
     "layers": 8
   }

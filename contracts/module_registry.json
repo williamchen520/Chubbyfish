@@ -577,6 +577,29 @@
       ],
       "kill_switch": null,
       "falsification": null
+    },
+    {
+      "id": "identity.core",
+      "path": "chubbyfish/identity.py",
+      "status": "stable",
+      "owner": "state",
+      "blast_radius": "L1",
+      "layer": "state",
+      "diagram_group": "state",
+      "depends_on": [],
+      "inputs": [
+        "user text"
+      ],
+      "outputs": [
+        "self identity name",
+        "user identity name"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_identity.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
     }
   ]
 }

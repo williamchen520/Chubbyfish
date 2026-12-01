@@ -32,6 +32,7 @@ from chubbyfish import body_state as body_state_module
 from chubbyfish import emotion as emotion_module
 from chubbyfish import development as development_module
 from chubbyfish import future as future_module
+from chubbyfish import identity as identity_module
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, EventEnvelope, StepInput
@@ -368,6 +369,20 @@ class ChubbyService:
         scenario = payload.get("scenario")
         if not text and not scenario:
             raise ServiceError("provide either 'text' or 'scenario'")
+
+        identity_match = identity_module.extract(text)
+        if identity_match["self_name"]:
+            self_model = self_model_module.apply_patch(
+                self_model, {"identity": {"name": identity_match["self_name"]}},
+                source="stated", confidence=0.95,
+            )
+            self.store.upsert_self_model(personality, self_model)
+        if identity_match["user_name"]:
+            user_model = user_model_module.apply_patch(
+                user_model, {"name": identity_match["user_name"]},
+                source="stated", confidence=0.95,
+            )
+            self.store.upsert_user_model(user_model)
 
         recorded_at = datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds")
         events = []

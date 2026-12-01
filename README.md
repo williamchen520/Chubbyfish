@@ -14,7 +14,7 @@
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
-- `tests/`：303 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
+- `tests/`：306 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
 
 ## 30 秒跑通
 
@@ -141,18 +141,18 @@ episode → session → emotion_objects → emotion_knot memory
 
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
-| 核心运行时（`chubbyfish/` + `service/`） | 58 | 10,212 |
-| 测试（`tests/`） | 49 | 4,500 |
+| 核心运行时（`chubbyfish/` + `service/`） | 59 | 10,316 |
+| 测试（`tests/`） | 50 | 4,543 |
 | 桌宠/LLM 接入（`integrations/`） | 15 | 1,141 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
 | 工具脚本（`scripts/`） | 16 | 2,229 |
-| 合约（`contracts/`） | 10 | 3,999 |
-| 文档（`docs/`） | 45 | 8,929 |
+| 合约（`contracts/`） | 10 | 4,022 |
+| 文档（`docs/`） | 45 | 8,938 |
 | 其他（根目录 / CI / 资源） | 59 | 6,558 |
-| **合计** | **301** | **约 4.32 万行** |
+| **合计** | **303** | **约 4.34 万行** |
 
-仓库 tracked 文件 301 个（298 个文本 + 3 个二进制）。文本合计 43,232 行；其中 Python 22,042 行。测试：303 个 Python + 10 个 Node。
+仓库 tracked 文件 303 个（300 个文本 + 3 个二进制）。文本合计 43,411 行；其中 Python 22,191 行。测试：306 个 Python + 11 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 

@@ -30,6 +30,13 @@ def empty(personality: str, user_id: str = "default", display_name: str = "") ->
         "personality": personality,
         "user_id": user_id,
         "display_name": display_name or user_id,
+        "identity": {
+            "name": "",
+            "aliases": [],
+            "source": "",
+            "confidence": 0.0,
+            "updated_at": now,
+        },
         "facts": [],
         "preferences": [],
         "boundaries": [],
@@ -82,6 +89,15 @@ def normalize(raw: Optional[Dict[str, Any]], personality: str, user_id: str) -> 
     for key in ("display_name",):
         if raw.get(key):
             base[key] = str(raw[key])
+    identity = raw.get("identity")
+    if isinstance(identity, dict):
+        base["identity"] = {
+            "name": str(identity.get("name") or "")[:80],
+            "aliases": [str(x)[:80] for x in (identity.get("aliases") or [])][:8],
+            "source": str(identity.get("source") or "stated")[:40],
+            "confidence": round(max(0.0, min(1.0, float(identity.get("confidence", 0.8)))), 4),
+            "updated_at": identity.get("updated_at") or base["updated_at"],
+        }
     for section in SECTIONS:
         rows = []
         for item in raw.get(section) or []:
@@ -107,6 +123,17 @@ def apply_patch(model: Dict[str, Any], patch: Dict[str, Any], *, source: str = "
     now = now or _now()
     if patch.get("display_name"):
         updated["display_name"] = _text(patch["display_name"])[:80]
+    identity_patch = patch.get("identity") if isinstance(patch.get("identity"), dict) else {}
+    if patch.get("name") or identity_patch.get("name"):
+        name = _text(patch.get("name") or identity_patch.get("name"))[:80]
+        if name:
+            updated["identity"] = {
+                "name": name,
+                "aliases": list(identity_patch.get("aliases") or updated.get("identity", {}).get("aliases") or [])[:8],
+                "source": str(identity_patch.get("source") or source)[:40],
+                "confidence": round(max(0.0, min(1.0, float(identity_patch.get("confidence", confidence)))), 4),
+                "updated_at": now,
+            }
     for section in SECTIONS:
         if section not in patch:
             continue
@@ -197,6 +224,10 @@ def summary(model: Optional[Dict[str, Any]], limit: int = 4) -> str:
     if not model:
         return ""
     lines = []
+    identity = model.get("identity") or {}
+    identity_name = _text(identity.get("name"))
+    if identity_name:
+        lines.append(f"身份：{identity_name}")
     name = _text(model.get("display_name"))
     if name:
         lines.append(f"对象：{name}")

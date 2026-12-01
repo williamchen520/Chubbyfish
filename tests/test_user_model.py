@@ -50,6 +50,29 @@ class UserModelTest(unittest.TestCase):
         self.assertIn("写论文", self.service.user_get({"personality": "mao", "user_id": "u1"})["summary"])
         self.assertNotIn("写论文", self.service.user_get({"personality": "mao", "user_id": "u2"})["summary"])
 
+    def test_identity_slots_are_extracted_from_chat(self):
+        first = self.service.decide({
+            "personality": "mao", "user_id": "identity-user",
+            "session_id": "identity-session",
+            "text": "记住，你从现在开始叫小鱼",
+        })
+        self.assertTrue(first["self_model"]["identity"]["name"])
+        second = self.service.decide({
+            "personality": "mao", "user_id": "identity-user",
+            "session_id": "identity-session",
+            "text": "我叫阿澈",
+        })
+        self.assertTrue(second["user_model"]["identity"]["name"])
+        self.assertEqual(
+            self.service.self_get({"personality": "mao"})["self_model"]["identity"]["name"],
+            "小鱼",
+        )
+        self.assertEqual(
+            self.service.user_get({"personality": "mao", "user_id": "identity-user"})
+            ["user_model"]["identity"]["name"],
+            "阿澈",
+        )
+
     def test_emotional_stance_is_stored_on_user_model(self):
         self.service.decide({
             "personality": "mao", "user_id": "u-stance",
