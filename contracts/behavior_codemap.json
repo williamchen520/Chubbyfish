@@ -1031,6 +1031,7 @@
     "episode_half_life_turns": 6.0,
     "max_episodes": 8,
     "episode_carryover_gain": 0.15,
-    "max_episode_bias": 0.12
+    "max_episode_bias": 0.12,
+    "longterm_half_life_hours": 48.0
   }
 }

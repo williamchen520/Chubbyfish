@@ -1512,6 +1512,11 @@
           "type": "number",
           "minimum": 0,
           "maximum": 0.5
+        },
+        "longterm_half_life_hours": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 720
         }
       }
     }

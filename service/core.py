@@ -29,6 +29,7 @@ from chubbyfish import intention as intention_module
 from chubbyfish import self_model as self_model_module
 from chubbyfish import user_model as user_model_module
 from chubbyfish import body_state as body_state_module
+from chubbyfish import emotion as emotion_module
 from chubbyfish import development as development_module
 from chubbyfish import future as future_module
 from chubbyfish.prompting import render_chat_anchor, render_directive
@@ -331,6 +332,18 @@ class ChubbyService:
             )
         prior_attention = list((existing or {}).get("state", {}).get("attention") or [])
         prior_emotions = list((existing or {}).get("state", {}).get("emotion_episodes") or [])
+        longterm_emotions = emotion_module.decay_episodes(
+            self.store.list_emotion_objects(personality, user_id),
+            half_life_hours=float(cfg.raw.get("emotion", {}).get("longterm_half_life_hours", 48.0)),
+        )
+        if prior_emotions:
+            prior_emotions = emotion_module.merge(
+                prior_emotions, longterm_emotions, dt=0.0,
+                half_life_turns=float(cfg.raw.get("emotion", {}).get("episode_half_life_turns", 6.0)),
+                max_episodes=int(cfg.raw.get("emotion", {}).get("max_episodes", 8)),
+            )
+        elif longterm_emotions:
+            prior_emotions = longterm_emotions
         body = body_state_module.normalize(
             self.store.get_body_state(personality), personality
         )
@@ -477,6 +490,9 @@ class ChubbyService:
                 state = engine.export_state()
                 state["attention"] = list(out.attention)
                 state["emotion_episodes"] = list(out.emotion_episodes)
+                self.store.replace_emotion_objects(
+                    personality, user_id, list(out.emotion_episodes)
+                )
                 if fallback_relationship is not None:
                     state["relationship"] = fallback_relationship
                 elif existing and existing["state"].get("relationship"):
@@ -653,6 +669,16 @@ class ChubbyService:
         except OSError:
             pass
         return {"ok": True, "personality": personality, "anticipation": row}
+
+    # -- long-term emotion objects ---------------------------------------
+    def emotion_objects_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        user_id = str(payload.get("user_id") or "default")
+        rows = self.store.list_emotion_objects(personality, user_id)
+        return {"personality": personality, "user_id": user_id,
+                "emotions": rows,
+                "summary": emotion_module.persistent_summary(rows)}
 
     # -- learning / development -----------------------------------------
     def development_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:

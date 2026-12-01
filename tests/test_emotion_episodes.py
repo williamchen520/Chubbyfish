@@ -77,6 +77,35 @@ class EmotionEpisodeTest(unittest.TestCase):
             engine.close()
         self.assertIn("episode", {row["source"] for row in out.affect_drivers})
 
+    def test_episodes_survive_a_new_session(self):
+        first = self.service.decide({
+            "personality": "mao", "user_id": "longterm-user",
+            "text": "你根本没用",
+            "events": [{"type": "user_hostility", "intensity": 1.0}],
+        })
+        stored = self.service.emotion_objects_get({
+            "personality": "mao", "user_id": "longterm-user",
+        })
+        self.assertTrue(stored["emotions"])
+        second = self.service.decide({
+            "personality": "mao", "user_id": "longterm-user",
+            "text": "今天怎么样",
+        })
+        self.assertTrue(second["emotion_episodes"])
+        self.assertNotEqual(first["session_id"], second["session_id"])
+
+    def test_longterm_decay_drops_old_episode(self):
+        import time
+        from datetime import datetime, timezone
+        old = datetime.fromtimestamp(time.time() - 10 * 86400, timezone.utc).isoformat()
+        rows = [{
+            "name": "anger", "object": "user", "cause": "hostility",
+            "felt_intensity": 0.9, "expressed_intensity": 0.6,
+            "last_seen_at": old,
+        }]
+        decayed = emotion.decay_episodes(rows, half_life_hours=48)
+        self.assertTrue(not decayed or decayed[0]["felt_intensity"] < 0.05)
+
     def test_episode_prompt_from_engine(self):
         cfg = load_config(contracts_dir() / "personalities" / "mao.json")
         episodes = [{

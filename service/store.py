@@ -116,6 +116,21 @@ def _migration_007(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_008(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS emotion_objects (
+            personality TEXT NOT NULL,
+            user_id TEXT NOT NULL,
+            key TEXT NOT NULL,
+            data TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY(personality, user_id, key)
+        )
+        """
+    )
+
+
 MIGRATIONS = {
     1: (_migration_001,),
     2: (_migration_002,),
@@ -124,6 +139,7 @@ MIGRATIONS = {
     5: (_migration_005,),
     6: (_migration_006,),
     7: (_migration_007,),
+    8: (_migration_008,),
 }
 CURRENT_SCHEMA_VERSION = max(MIGRATIONS)
 
@@ -317,6 +333,32 @@ class SessionStore:
                 (str(row["id"]), str(row["personality"]),
                  json.dumps(row, ensure_ascii=False), now),
             )
+            self._conn.commit()
+
+    def list_emotion_objects(self, personality: str, user_id: str) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT data FROM emotion_objects WHERE personality = ? AND user_id = ? "
+                "ORDER BY updated_at DESC",
+                (personality, user_id),
+            ).fetchall()
+        return [json.loads(row[0]) for row in rows]
+
+    def replace_emotion_objects(self, personality: str, user_id: str,
+                                rows: List[Dict[str, Any]]) -> None:
+        now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+        with self._lock:
+            self._conn.execute(
+                "DELETE FROM emotion_objects WHERE personality = ? AND user_id = ?",
+                (personality, user_id),
+            )
+            for row in rows:
+                key = "|".join(str(row.get(k, "")) for k in ("name", "object", "cause"))
+                self._conn.execute(
+                    "INSERT INTO emotion_objects(personality, user_id, key, data, updated_at) "
+                    "VALUES(?,?,?,?,?)",
+                    (personality, user_id, key, json.dumps(row, ensure_ascii=False), now),
+                )
             self._conn.commit()
 
     def delete(self, session_id: str) -> bool:

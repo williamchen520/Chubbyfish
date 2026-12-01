@@ -543,3 +543,15 @@ max_episode_bias = 0.12
 ```
 
 这让持续情绪不只停留在 prompt，而是进入下一轮采样前的 affect。
+
+
+## 12. 跨 session 长期情绪对象（已完成）
+
+```text
+emotion_objects 表（schema 8）
+key = personality + user_id + name/object/cause
+last_seen_at 按 wall-clock 衰减
+session 结束后写回
+新 session 自动加载
+GET /v1/emotions?personality=&user_id=
+```

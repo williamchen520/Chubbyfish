@@ -10,6 +10,7 @@ This is a rule-based functional model, not a clinical emotion assessment.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
 LABELS = {
@@ -250,6 +251,37 @@ def merge(
             })
     values = sorted(merged.values(), key=lambda item: float(item.get("felt_intensity", 0)), reverse=True)
     return values[:max(1, int(max_episodes))]
+
+
+def decay_episodes(
+    episodes: Optional[List[Dict[str, Any]]],
+    *,
+    now: Optional[float] = None,
+    half_life_hours: float = 48.0,
+) -> List[Dict[str, Any]]:
+    """Decay long-term episodes by wall-clock time since they were last seen."""
+    if not episodes:
+        return []
+    current = float(now) if now is not None else datetime.now(timezone.utc).timestamp()
+    half = max(0.1, float(half_life_hours))
+    out = []
+    for row in episodes:
+        if not isinstance(row, dict) or not row.get("name"):
+            continue
+        item = dict(row)
+        stamp = item.get("last_seen_at") or item.get("updated_at")
+        try:
+            then = datetime.fromisoformat(str(stamp)).timestamp()
+        except (TypeError, ValueError):
+            then = current
+        hours = max(0.0, (current - then) / 3600.0)
+        factor = 0.5 ** (hours / half)
+        item["felt_intensity"] = round(_clamp(float(item.get("felt_intensity", 0.0)) * factor), 6)
+        item["expressed_intensity"] = round(_clamp(float(item.get("expressed_intensity", 0.0)) * factor), 6)
+        if item["felt_intensity"] < 0.04:
+            continue
+        out.append(item)
+    return out
 
 
 def persistent_summary(episodes: Optional[List[Dict[str, Any]]], limit: int = 5) -> str:

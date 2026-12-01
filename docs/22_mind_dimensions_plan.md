@@ -542,3 +542,12 @@ persistent emotion_episodes
   → bounded affect bias
   → 下一轮 sampling
 ```
+
+
+## 16. 跨 session 情绪对象（已完成）
+
+```text
+emotion_objects(personality, user_id, key)
+跨 session 加载 + 时间衰减
+GET /v1/emotions
+```
