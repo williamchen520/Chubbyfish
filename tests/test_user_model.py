@@ -62,6 +62,14 @@ class UserModelTest(unittest.TestCase):
         self.assertTrue(stance["unresolved"])
         self.assertIn("u-stance", data["summary"])
 
+    def test_negative_low_intensity_still_guards(self):
+        from chubbyfish import user_model
+        model = user_model.empty("mao", "u-low")
+        updated = user_model.apply_emotional_stance(model, [{
+            "name": "anger", "object": "user", "cause": "x", "felt_intensity": 0.05,
+        }])
+        self.assertEqual(updated["emotional_stance"]["tone"], "guarded")
+
     def test_user_model_reaches_prompt_and_result(self):
         self.service.user_update({
             "personality": "mao", "user_id": "u-prompt",

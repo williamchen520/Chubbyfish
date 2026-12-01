@@ -172,7 +172,7 @@ def apply_emotional_stance(
                 "felt": round(felt, 4),
             })
     valence = max(-1.0, min(1.0, total / max(0.1, count))) if count else 0.0
-    if unresolved and valence < -0.15:
+    if valence < -0.15:
         tone = "guarded"
     elif valence > 0.15:
         tone = "warm"
