@@ -472,6 +472,7 @@ class PersonalityEngine:
             self.adaptive.mode if self.adaptive is not None else "normal",
             appraisal.as_dict(),
             cfg.visual_cfg,
+            regulation=emotion_regulation,
         )
 
         style = self.affect_model.style_modifiers(self.affect_state)

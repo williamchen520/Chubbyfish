@@ -467,6 +467,10 @@ class ChubbyService:
                 if out.action_cost:
                     body = body_state_module.apply_action_cost(body, out.action_cost)
                     self.store.upsert_body_state(body)
+                regulation_cost = (out.emotion_regulation or {}).get("cost") or {}
+                if any(float(regulation_cost.get(k, 0.0)) for k in ("tension", "fatigue")):
+                    body = body_state_module.apply_regulation_cost(body, regulation_cost)
+                    self.store.upsert_body_state(body)
                 state = engine.export_state()
                 state["attention"] = list(out.attention)
                 if fallback_relationship is not None:

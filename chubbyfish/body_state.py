@@ -118,6 +118,18 @@ def action_cost(behaviour: str) -> Dict[str, float]:
     return {"energy": energy, "tension": tension}
 
 
+def apply_regulation_cost(state: Dict[str, Any], cost: Dict[str, float]) -> Dict[str, Any]:
+    """Apply emotion-regulation costs: tension and sleep debt."""
+    out = normalize(state, str(state.get("personality", "")))
+    try:
+        out["tension"] = round(_clamp(float(out["tension"]) + float(cost.get("tension", 0.0))), 6)
+        out["sleep_debt"] = round(_clamp(float(out["sleep_debt"]) + float(cost.get("fatigue", 0.0))), 6)
+    except (TypeError, ValueError):
+        return out
+    out["updated_at"] = _now()
+    return out
+
+
 def apply_action_cost(state: Dict[str, Any], cost: Dict[str, float]) -> Dict[str, Any]:
     """Apply an action's energy/tension cost to the body state."""
     out = normalize(state, str(state.get("personality", "")))

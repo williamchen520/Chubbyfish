@@ -57,6 +57,29 @@ class BodyStateTest(unittest.TestCase):
             after["tension"] - before["tension"], cost["tension"], places=5
         )
 
+    def test_regulation_cost_is_written_back(self):
+        before = self.service.body_get({"personality": "mao"})["body_state"]
+        result = self.service.decide({
+            "personality": "mao",
+            "text": "你根本没用",
+            "events": [{"type": "user_hostility", "intensity": 1.0}],
+            "regulation": "suppression",
+        })
+        after = result["body_state"]
+        reg_cost = result["emotion_regulation"]["cost"]
+        action_cost = result["action_cost"]
+        self.assertGreater(reg_cost["tension"], 0)
+        self.assertAlmostEqual(
+            after["tension"] - before["tension"],
+            action_cost["tension"] + reg_cost["tension"],
+            places=5,
+        )
+        self.assertAlmostEqual(
+            after["sleep_debt"] - before["sleep_debt"],
+            reg_cost["fatigue"],
+            places=5,
+        )
+
     def test_body_reaches_prompt(self):
         state = body_state.empty("mao")
         state["energy"] = 0.2

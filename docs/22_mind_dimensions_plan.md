@@ -503,3 +503,12 @@ tension += action_cost.tension
 ```
 
 下一次决策会读取扣减后的身体状态。
+
+
+## 12. 情绪调节的实际应用（已完成）
+
+```text
+emotion_regulation.cost.tension → body_state.tension
+emotion_regulation.cost.fatigue → body_state.sleep_debt
+visual.build(..., regulation=...) → intensity × expression_ratio
+```

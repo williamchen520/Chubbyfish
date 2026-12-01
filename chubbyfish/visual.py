@@ -52,6 +52,8 @@ def build(
     mode: str = "normal",
     appraisal: Optional[Dict[str, Any]] = None,
     cfg: Optional[Dict[str, Any]] = None,
+    *,
+    regulation: Optional[Dict[str, Any]] = None,
 ) -> Optional[Dict[str, Any]]:
     cfg = dict(cfg or {})
     if not cfg.get("enabled", True):
@@ -59,6 +61,15 @@ def build(
     affect = affect or {}
     states = states or {}
     emotions = (appraisal or {}).get("emotions") or {}
+    regulation = regulation or {}
+    regulated_episodes = regulation.get("episodes") or []
+    if regulated_episodes:
+        # The visual channel should see the expressed, not the felt, intensity.
+        emotions = {
+            str(row.get("name")): float(row.get("expressed_intensity", 0.0))
+            for row in regulated_episodes
+            if row.get("name")
+        }
     acts = [name for name in (sequence or []) if name in BASE] or ([behavior] if behavior in BASE else [])
     if not acts:
         return None
@@ -87,6 +98,12 @@ def build(
         0.25,
         0.90,
     )
+    regulation_ratio = 1.0
+    if regulated_episodes:
+        felt = sum(float(row.get("felt_intensity", 0.0)) for row in regulated_episodes)
+        expressed = sum(float(row.get("expressed_intensity", 0.0)) for row in regulated_episodes)
+        regulation_ratio = expressed / felt if felt > 0 else 1.0
+        intensity = _clamp(intensity * (0.55 + 0.45 * regulation_ratio), 0.20, 0.90)
     duration = int(_clamp(1000 + intensity * 900, 900, 2200) * float(cfg.get("duration_scale", 1.0)))
     max_queue = max(1, min(4, int(cfg.get("max_queue", 3))))
 
@@ -118,5 +135,7 @@ def build(
             "emotion": top_emotion,
             "mode": mode,
             "sequence": list(sequence or []),
+            "regulation": regulation.get("strategy", "none"),
+            "regulation_ratio": round(regulation_ratio, 4),
         },
     }

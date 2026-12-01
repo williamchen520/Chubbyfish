@@ -27,6 +27,23 @@ class VisualTest(unittest.TestCase):
         out = visual.build("banter", ["banter"], appraisal={"emotions": {"sadness": 0.8}})
         self.assertEqual(out["expression"], "gentle")
 
+    def test_regulation_reduces_visual_intensity(self):
+        affect = {"valence": -0.5, "arousal": 0.8}
+        appraisal = {"emotions": {"anger": 0.8}}
+        plain = visual.build("set_boundary", ["set_boundary"], affect, {}, "normal", appraisal)
+        regulated = visual.build(
+            "set_boundary", ["set_boundary"], affect, {}, "normal", appraisal,
+            regulation={
+                "strategy": "suppression",
+                "episodes": [{
+                    "name": "anger", "felt_intensity": 0.8, "expressed_intensity": 0.24,
+                }],
+            },
+        )
+        self.assertLess(regulated["intensity"], plain["intensity"])
+        self.assertEqual(regulated["source"]["regulation"], "suppression")
+        self.assertLess(regulated["source"]["regulation_ratio"], 1.0)
+
     def test_two_act_sequence_has_delay(self):
         out = visual.build("set_boundary", ["set_boundary", "soothe"])
         self.assertEqual(len(out["queue"]), 2)

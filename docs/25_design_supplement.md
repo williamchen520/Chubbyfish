@@ -481,6 +481,8 @@ importance-weighted tag inheritance
 | P0 | M10-A：标签 + 衰减 + 回响 | 直接回答“记忆有情绪吗” |
 | P1 | M10-B：心境一致性检索 | 让“越想越像”成立 |
 | P1 | 行动成本由宿主写回 | **已完成**，M9 从只读变成闭环 |
+| P1 | 调节成本写回 body | **已完成**，紧张/睡眠债真实变化 |
+| P1 | 调节影响视觉强度 | **已完成**，suppression 降低 visual intensity |
 | P2 | M10-C：再巩固 | 高风险，默认关闭 |
 | P2 | 自动抽取 self/user model | 需要审核，不宜先做 |
 | P3 | chronotype 个性化 | 节律已有，个体差异后置 |
