@@ -303,8 +303,9 @@ class PersonalityMemory:
     def recall_activated(self, session_id: str, query: str, current_turn: int,
                          k: int = 3, activation_cfg: Optional[Dict] = None,
                          rng: Optional[random.Random] = None,
-                         now: Optional[float] = None) -> List[Dict]:
-        return activated.recall(self, session_id, query, current_turn, k, activation_cfg, rng, now)
+                         now: Optional[float] = None,
+                         mood_dev: Optional[List[float]] = None) -> List[Dict]:
+        return activated.recall(self, session_id, query, current_turn, k, activation_cfg, rng, now, mood_dev)
 
     def max_turn(self, session_id: str) -> int:
         with self._lock:

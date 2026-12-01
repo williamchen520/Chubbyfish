@@ -98,6 +98,26 @@ def boosted(info: Dict, boost: float, cfg: Dict) -> Dict:
     return updated
 
 
+def mood_congruence(mood_dev: Sequence[float] | None, affect_tag: Dict | None) -> float:
+    """Cosine between current mood deviation and a memory's affect tag."""
+    if not mood_dev or not isinstance(affect_tag, dict):
+        return 0.0
+    try:
+        if isinstance(mood_dev, dict):
+            mv = float(mood_dev.get("v", 0.0))
+            ma = float(mood_dev.get("a", 0.0))
+        else:
+            mv, ma = float(mood_dev[0]), float(mood_dev[1])
+        tv, ta = float(affect_tag.get("v", 0.0)), float(affect_tag.get("a", 0.0))
+    except (TypeError, ValueError, IndexError):
+        return 0.0
+    m_norm = math.sqrt(mv * mv + ma * ma)
+    t_norm = math.sqrt(tv * tv + ta * ta)
+    if m_norm <= 1e-9 or t_norm <= 1e-9:
+        return 0.0
+    return max(-1.0, min(1.0, (mv * tv + ma * ta) / (m_norm * t_norm)))
+
+
 def activation_score(
     access_turns: Sequence[int],
     current_turn: int,
@@ -108,6 +128,8 @@ def activation_score(
     *,
     access_times: Sequence[float] | None = None,
     current_time: float | None = None,
+    mood_dev: Sequence[float] | None = None,
+    affect_tag: Dict | None = None,
 ) -> Dict[str, float | str]:
     if access_times is not None and current_time is not None:
         base = base_activation_time(
@@ -115,6 +137,8 @@ def activation_score(
         )
     else:
         base = base_activation(access_turns, current_turn, float(cfg.get("decay", 0.5)))
+    mood_term = float(cfg.get("mood_weight", 0.0)) * mood_congruence(mood_dev, affect_tag)
+    base += mood_term
     semantic = float(cfg.get("semantic_weight", 1.0)) * _clamp(relevance)
     importance_term = float(cfg.get("importance_weight", 0.15)) * ((float(importance) - 5.0) / 5.0)
     noise = 0.0
@@ -127,6 +151,7 @@ def activation_score(
     return {
         "activation": round(score, 4),
         "base": round(base, 4),
+        "mood": round(mood_term, 4),
         "semantic": round(semantic, 4),
         "importance": round(importance_term, 4),
         "noise": round(noise, 4),

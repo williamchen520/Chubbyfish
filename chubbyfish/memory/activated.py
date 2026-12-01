@@ -6,7 +6,7 @@ import math
 import random
 import time
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 from .. import activation
 from .tokens import _tokens
@@ -35,7 +35,8 @@ def _access_times(row: Dict, now: float) -> List[float]:
 def recall(memory, session_id: str, query: str, current_turn: int,
            k: int = 3, activation_cfg: Optional[Dict] = None,
            rng: Optional[random.Random] = None,
-           now: Optional[float] = None) -> List[Dict]:
+           now: Optional[float] = None,
+           mood_dev: Optional[Sequence[float]] = None) -> List[Dict]:
     """Probabilistic ACT-R recall; low emission is a latent memory, not a delete."""
     if not query:
         return []
@@ -66,6 +67,7 @@ def recall(memory, session_id: str, query: str, current_turn: int,
             access_turns, current_turn, relevance,
             float(row.get("importance", 5.0)), cfg, rng,
             access_times=access_times, current_time=now,
+            mood_dev=mood_dev, affect_tag=row.get("affect_tag"),
         )
         if row.get("consolidated_into"):
             info = activation.offset(

@@ -1154,6 +1154,11 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100
+            },
+            "mood_weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5
             }
           }
         },

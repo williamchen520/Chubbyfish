@@ -100,7 +100,7 @@ reconsolidation
 
 ```text
 M10-A  affect_tag + 非对称 fade + echo  已完成
-M10-B  mood-congruent recall             未做
+M10-B  mood-congruent recall             已完成
 M10-C  reconsolidation                   未做
 ```
 
@@ -112,6 +112,15 @@ M10-A 的实际行为：
 正/负标签分别按 120/30 天半衰期衰减
 echo 脉冲进入 AffectModel.apply_events
 默认全局关闭；chubby_ab / mao 显式开启
+```
+
+M10-B 已实现：
+
+```text
+recall 使用事件前 affect_before 计算 mood_dev
+带 affect_tag 的记忆增加 cosine 偏置
+mood_weight 默认 0（全局关闭）
+chubby_ab / mao 显式设为 0.1
 ```
 
 边界：

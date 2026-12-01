@@ -29,6 +29,23 @@ class ActivationTest(unittest.TestCase):
         self.assertGreater(fresh, old)
         self.assertAlmostEqual(old, math.log(3600.0 ** -0.5), places=6)
 
+    def test_mood_congruence_biases_activation(self):
+        cfg = dict(CFG)
+        cfg["mood_weight"] = 0.3
+        positive = activation_score(
+            [0], 1, 1.0, 5.0, cfg,
+            access_times=[100.0], current_time=100.0,
+            mood_dev=[0.8, 0.0], affect_tag={"v": 0.9, "a": 0.0},
+        )
+        negative = activation_score(
+            [0], 1, 1.0, 5.0, cfg,
+            access_times=[100.0], current_time=100.0,
+            mood_dev=[0.8, 0.0], affect_tag={"v": -0.9, "a": 0.0},
+        )
+        self.assertGreater(positive["activation"], negative["activation"])
+        self.assertGreater(positive["mood"], 0)
+        self.assertLess(negative["mood"], 0)
+
     def test_time_activation_is_not_turn_activation(self):
         turns = activation_score([0, 9], 10, 1.0, 5.0, CFG)
         seconds = activation_score(
@@ -53,7 +70,7 @@ class ActivationTest(unittest.TestCase):
     def test_score_has_components(self):
         info = activation_score([5], 5, 1.0, 9.0, CFG, random.Random(1))
         self.assertGreater(info["probability"], 0.5)
-        self.assertEqual(set(info), {"activation", "base", "semantic", "importance", "noise", "probability", "level"})
+        self.assertEqual(set(info), {"activation", "base", "mood", "semantic", "importance", "noise", "probability", "level"})
 
 
 class ActivatedMemoryTest(unittest.TestCase):

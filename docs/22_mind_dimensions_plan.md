@@ -487,4 +487,6 @@ affect_tag 编码
 echo 脉冲进入 affect
 ```
 
+M10-B 心境一致性检索已完成：`memory.activation.mood_weight = 0.1`（仅 ab/mao）。
+
 详见 [`25_design_supplement.md`](25_design_supplement.md)。

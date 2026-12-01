@@ -279,6 +279,7 @@ class PersonalityEngine:
                 recalled = self.memory.recall_activated(
                     self.run_id, inp.context_summary, current_turn=inp.turn,
                     k=3, activation_cfg=memory_cfg, rng=self.rng,
+                    mood_dev=self.affect_model.tag(affect_before),
                 )
             else:
                 recalled = self.memory.recall(self.run_id, inp.context_summary, k=3, current_turn=inp.turn)

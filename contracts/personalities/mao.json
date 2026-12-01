@@ -137,6 +137,11 @@
         "peak_hour": 17.0,
         "amplitude": 0.06
       }
+    },
+    "memory": {
+      "activation": {
+        "mood_weight": 0.1
+      }
     }
   },
   "display_name": "Mao",
