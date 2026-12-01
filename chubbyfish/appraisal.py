@@ -14,7 +14,7 @@ inspectable before adding any learned residual (see docs/19).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, Iterable, List, Sequence
+from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 EVENT_VALENCE = {
     "user_praise": 0.9,
@@ -77,7 +77,24 @@ def appraise(
     goals: Dict[str, float] | None = None,
     previous: Dict[str, object] | None = None,
     momentum: float = 0.3,
+    options: Optional[Dict[str, Any]] = None,
+    dt: float = 1.0,
 ) -> Appraisal:
+    """OCC appraisal with optional refinements (see docs/20).
+
+    ``options`` keys (all optional, legacy behaviour when absent):
+
+    * ``anger_formula``: ``"simplified"`` drops the compounded control floor
+      from the anger intensity (patch P2).
+    * ``asymmetric_momentum``: emotions rise instantly and decay smoothly
+      (``max(new, prior * 0.5**(dt/4))``) instead of the symmetric blend
+      that drags new reactions toward the old state (patch P3).
+    * ``hostile_evidence`` / ``evidence_confirmed`` / ``probe_gain`` /
+      ``boundary_bonus``: hostile-intent evidence from ``evidence.py`` --
+      unconfirmed evidence pulls ``probe`` up (attribution checking),
+      confirmed evidence pulls ``set_boundary`` up (patch P4).
+    """
+    opts = options or {}
     state = dict(DEFAULT_STATES)
     state.update(states or {})
     feedback = feedback or {}
@@ -108,7 +125,13 @@ def appraise(
     empathy = float(traits.get("empathy", 0.5))
     arousal_n = _clamp(float(arousal))
     joy = max(0.0, valence) * (0.5 + 0.5 * empathy)
-    anger = max(0.0, -valence) * norm_violation * agency * (0.5 + 0.5 * control) * (0.5 + 0.5 * arousal_n)
+    if opts.get("anger_formula") == "simplified":
+        # P2: keep the meaningful multipliers (norm violation, agency, arousal)
+        # and drop the compounded control floor, which was damping every anger
+        # expression by a further x0.5-x0.75 regardless of situation.
+        anger = max(0.0, -valence) * norm_violation * agency * (0.75 + 0.5 * arousal_n)
+    else:
+        anger = max(0.0, -valence) * norm_violation * agency * (0.5 + 0.5 * control) * (0.5 + 0.5 * arousal_n)
     sadness = max(0.0, -valence) * (1.0 - control) * (0.5 + 0.5 * empathy) * (0.5 + 0.5 * (1.0 - arousal_n))
     anxiety = max(0.0, -valence) * uncertainty * (1.0 - control) * (0.5 + 0.5 * arousal_n)
     fatigue = _clamp((state["fatigue"] - 0.35) * 1.2)
@@ -123,11 +146,20 @@ def appraise(
     trend = {}
     prior = (previous or {}).get("emotions") or {}
     if prior:
-        alpha = max(0.0, min(1.0, float(momentum)))
-        for key in emotions:
-            old = float(prior.get(key, 0.0))
-            trend[key] = round(emotions[key] - old, 4)
-            emotions[key] = round((1.0 - alpha) * emotions[key] + alpha * old, 4)
+        if opts.get("asymmetric_momentum"):
+            # P3: rise instantly, fall smoothly.  The prior decays with a
+            # short half-life instead of blending the new observation away.
+            persistence = 0.5 ** (max(0.0, float(dt)) / 4.0)
+            for key in emotions:
+                old = float(prior.get(key, 0.0))
+                trend[key] = round(emotions[key] - old, 4)
+                emotions[key] = round(max(emotions[key], old * persistence), 4)
+        else:
+            alpha = max(0.0, min(1.0, float(momentum)))
+            for key in emotions:
+                old = float(prior.get(key, 0.0))
+                trend[key] = round(emotions[key] - old, 4)
+                emotions[key] = round((1.0 - alpha) * emotions[key] + alpha * old, 4)
 
     tendency = {
         "soothe": 0.8 * sadness + 0.4 * anxiety - 0.2 * anger,
@@ -139,6 +171,15 @@ def appraise(
         "deliberate": 0.2 * _clamp(abs(valence)),
         "tool_report": 0.0,
     }
+    if opts.get("hostile_evidence"):
+        evidence = float(opts["hostile_evidence"])
+        if not bool(opts.get("evidence_confirmed", False)):
+            # P4: ambiguous hostility -> attribution checking, not escalation.
+            probe_gain = float(opts.get("probe_gain", 1.2))
+            tendency["probe"] = tendency.get("probe", 0.0) + probe_gain * evidence
+        else:
+            boundary_bonus = float(opts.get("boundary_bonus", 0.5))
+            tendency["set_boundary"] = tendency.get("set_boundary", 0.0) + boundary_bonus
     tendency = {k: round(v, 4) for k, v in tendency.items() if abs(v) > 1e-6}
 
     return Appraisal(

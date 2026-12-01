@@ -5,7 +5,7 @@ exact additive answer:
 
     logit_b = base_b(scenario)
             + gain * Σ_k W[k,b] * (trait_k - 0.5)
-            + Σ_m V[m,b] * affect_feature_m
+            + affect_gain * Σ_m V[m,b] * affect_feature_m
             + first_turn_bonus_b
 
 Route B cannot offer this; it is a black box and the service returns 409 with a
@@ -40,6 +40,7 @@ def explain_table(
         AffectState(valence, arousal), affect_names
     )
     gain = float(cfg.modulation.get("trait_gain", 1.0))
+    affect_gain = float(cfg.modulation.get("affect_gain", 1.0))
     order = cfg.behaviors
     base = cfg.scenario(scenario)["base_logits"]
 
@@ -58,7 +59,7 @@ def explain_table(
 
         for name, feature in zip(affect_names, affect_values):
             weight = float(cfg.modulation.get("affect_matrix", {}).get(name, {}).get(behavior, 0.0))
-            value = weight * feature
+            value = affect_gain * weight * feature
             if abs(value) > 1e-9:
                 terms.append({"name": f"affect:{name}", "value": round(value, 6)})
             total += value

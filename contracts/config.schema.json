@@ -149,6 +149,11 @@
           "minimum": 0,
           "maximum": 4
         },
+        "affect_gain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
+        },
         "trait_matrix": {
           "type": "object",
           "additionalProperties": {
@@ -295,6 +300,25 @@
               "maximum": 2
             },
             "arousal": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "residue": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5
+            },
+            "max_shift": {
               "type": "number",
               "minimum": 0,
               "maximum": 1
@@ -484,6 +508,42 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "anger_formula": {
+          "type": "string",
+          "enum": ["legacy", "simplified"]
+        },
+        "asymmetric_momentum": {
+          "type": "boolean"
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "threshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            },
+            "half_life_turns": {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMinimum": 0
+            },
+            "probe_gain": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4
+            },
+            "boundary_bonus": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4
+            }
+          }
         }
       }
     },

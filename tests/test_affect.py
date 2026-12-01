@@ -7,6 +7,12 @@ from chubbyfish.config import contracts_dir, load_config
 CFG = load_config(contracts_dir() / "personalities" / "chubby_calm.json")
 
 
+def _residue_off_cfg():
+    cfg = dict(CFG.affect_cfg)
+    cfg["residue"] = {"enabled": False}
+    return cfg
+
+
 class AffectTest(unittest.TestCase):
     def setUp(self):
         self.model = AffectModel(CFG.affect_cfg)
@@ -17,14 +23,17 @@ class AffectTest(unittest.TestCase):
         self.assertAlmostEqual(self.model.decay_factor("valence", 0.0), 1.0, places=9)
 
     def test_single_pulse_then_exponential_decay(self):
-        state = self.model.initial()
-        state = self.model.advance(state, [(-0.55, 0.35)], dt=1.0)
+        # The pure decay law needs the static reference: residue drifts the
+        # reference on purpose, so disable it for this analytic check.
+        model = AffectModel(_residue_off_cfg())
+        state = model.initial()
+        state = model.advance(state, [(-0.55, 0.35)], dt=1.0)
         peak = state.valence
         self.assertLess(peak, 0)
-        ref = float(self.model.ref["valence"])
+        ref = float(model.ref["valence"])
         series = [peak - ref]
         for _ in range(30):
-            state = self.model.advance(state, [], dt=1.0)
+            state = model.advance(state, [], dt=1.0)
             series.append(state.valence - ref)
         # analytic: delta(t) = delta0 * 0.5 ** (t / half_life)
         for t, delta in enumerate(series):
@@ -59,6 +68,38 @@ class AffectTest(unittest.TestCase):
     def test_events_do_not_mutate_traits(self):
         # affect is a fast variable; the model has no reference to traits at all
         self.assertFalse(hasattr(self.model, "traits"))
+
+    def test_residue_drifts_reference_down_after_hostility(self):
+        # P6: a strong negative episode sinks the reference point slightly
+        # (mood residue), bounded by max_shift, and never below the absolute
+        # bound.
+        state = self.model.initial()
+        ref0 = float(self.model.ref["valence"])
+        state = self.model.advance(state, [(-0.55, 0.35)], dt=1.0)
+        self.assertLess(state.ref_valence, ref0)
+        for _ in range(40):
+            state = self.model.advance(state, [(-0.55, 0.35)], dt=1.0)
+        max_shift = self.model.residue_max_shift
+        self.assertGreaterEqual(state.ref_valence, ref0 - max_shift - 1e-9)
+        self.assertLess(state.ref_valence, ref0)
+        self.assertGreaterEqual(state.valence, -1.0)  # absolute bound holds
+        self.assertLessEqual(state.valence, 1.0)
+
+    def test_residue_disabled_keeps_static_reference(self):
+        model = AffectModel(_residue_off_cfg())
+        state = model.initial()
+        self.assertIsNone(state.ref_valence)
+        state = model.advance(state, [(-0.55, 0.35)], dt=1.0)
+        self.assertIsNone(state.ref_valence)
+
+    def test_state_roundtrip_keeps_reference(self):
+        state = self.model.advance(self.model.initial(), [(-0.55, 0.35)], dt=1.0)
+        restored = AffectState(
+            state.valence, state.arousal, state.t,
+            ref_valence=state.ref_valence, ref_arousal=state.ref_arousal,
+        )
+        self.assertEqual(restored.as_dict(), state.as_dict())
+        self.assertIn("ref_valence", state.as_dict())
 
 
 if __name__ == "__main__":

@@ -35,6 +35,11 @@ class TablePolicy:
                 "trait": cfg.modulation.get("trait_matrix", {}),
                 "affect": cfg.modulation.get("affect_matrix", {}),
                 "gain": float(cfg.modulation.get("trait_gain", 1.0)),
+                # Calibration knob for the state -> behaviour channel (patch
+                # P1, docs/20): the raw affect weights were measured to
+                # attenuate a full-strength insult to a few percent of
+                # probability mass; affect_gain rescales the whole channel.
+                "affect_gain": float(cfg.modulation.get("affect_gain", 1.0)),
                 "first_turn": cfg.modulation.get("context_bonus", {}).get("first_turn", {}),
             }
         assert self._cache is not None
@@ -60,8 +65,9 @@ class TablePolicy:
             row = c["affect"].get(name)
             if not row:
                 continue
+            affect_gain = c["affect_gain"]
             for behavior, weight in row.items():
-                z[order.index(behavior)] += float(weight) * float(value)
+                z[order.index(behavior)] += affect_gain * float(weight) * float(value)
 
         if feats.first_turn:
             for behavior, weight in c["first_turn"].items():

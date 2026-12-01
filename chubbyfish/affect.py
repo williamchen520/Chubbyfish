@@ -27,9 +27,19 @@ class AffectState:
     valence: float
     arousal: float
     t: float = 0.0
+    # Slow reference point (mood residue / sulk).  ``None`` means "use the
+    # configured static reference" so serialised states from older versions
+    # and hand-constructed states keep working unchanged.
+    ref_valence: float | None = None
+    ref_arousal: float | None = None
 
     def as_dict(self) -> Dict[str, float]:
-        return {"valence": round(self.valence, 6), "arousal": round(self.arousal, 6), "t": self.t}
+        out = {"valence": round(self.valence, 6), "arousal": round(self.arousal, 6), "t": self.t}
+        if self.ref_valence is not None:
+            out["ref_valence"] = round(self.ref_valence, 6)
+        if self.ref_arousal is not None:
+            out["ref_arousal"] = round(self.ref_arousal, 6)
+        return out
 
 
 def _clamp(x: float, lo: float, hi: float) -> float:
@@ -48,9 +58,25 @@ class AffectModel:
         self.bounds = cfg.get(
             "bounds", {"valence": [-1.0, 1.0], "arousal": [0.0, 1.0]}
         )
+        # Slow reference drift (mood residue): the reference point itself
+        # follows the observed valence at a small per-turn rate, so strong
+        # affective episodes leave a slowly-decaying trace on the baseline.
+        # Off by default; enable via ``affect.residue`` in the codemap.
+        residue = cfg.get("residue", {})
+        self.residue_enabled = bool(residue.get("enabled", False))
+        self.residue_rate = float(residue.get("rate", 0.01))
+        self.residue_max_shift = float(residue.get("max_shift", 0.30))
 
     # -- state -----------------------------------------------------------
     def initial(self) -> AffectState:
+        if self.residue_enabled:
+            return AffectState(
+                float(self.ref["valence"]),
+                float(self.ref["arousal"]),
+                0.0,
+                ref_valence=float(self.ref["valence"]),
+                ref_arousal=float(self.ref["arousal"]),
+            )
         return AffectState(float(self.ref["valence"]), float(self.ref["arousal"]), 0.0)
 
     def decay_factor(self, dimension: str, dt: float) -> float:
@@ -66,9 +92,14 @@ class AffectModel:
         impulses: Sequence[Tuple[float, float]],
         dt: float = 1.0,
     ) -> AffectState:
-        """Relax toward the reference, then apply this step's impulses."""
+        """Relax toward the (possibly drifting) reference, apply impulses."""
         t = state.t + max(0.0, dt)
-        v_ref, a_ref = float(self.ref["valence"]), float(self.ref["arousal"])
+        v_ref0, a_ref = float(self.ref["valence"]), float(self.ref["arousal"])
+
+        if self.residue_enabled:
+            v_ref = float(state.ref_valence) if state.ref_valence is not None else v_ref0
+        else:
+            v_ref = v_ref0
 
         v = v_ref + (state.valence - v_ref) * self.decay_factor("valence", dt)
         a = a_ref + (state.arousal - a_ref) * self.decay_factor("arousal", dt)
@@ -78,10 +109,25 @@ class AffectModel:
         v += dv
         a += da
 
+        # Clamp to the drift window around the *current* reference first, then
+        # to the absolute bounds -- both must apply, otherwise a sunken
+        # reference would let valence escape [-1, 1].
         v = _clamp(v, v_ref - self.max_delta["valence"], v_ref + self.max_delta["valence"])
         a = _clamp(a, a_ref - self.max_delta["arousal"], a_ref + self.max_delta["arousal"])
         v = _clamp(v, *self.bounds["valence"])
         a = _clamp(a, *self.bounds["arousal"])
+
+        if self.residue_enabled:
+            new_v_ref = v_ref + (v - v_ref) * self.residue_rate
+            new_v_ref = _clamp(
+                new_v_ref,
+                v_ref0 - self.residue_max_shift,
+                v_ref0 + self.residue_max_shift,
+            )
+            return AffectState(
+                round(v, 6), round(a, 6), round(t, 6),
+                ref_valence=round(new_v_ref, 6), ref_arousal=a_ref,
+            )
         return AffectState(round(v, 6), round(a, 6), round(t, 6))
 
     def apply_events(

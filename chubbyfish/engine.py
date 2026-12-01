@@ -25,9 +25,11 @@ from .backends import PolicyBackend
 from .backends.table import TablePolicy
 from .appraisal import appraise, sequence_for
 from .config import Config, load_config
+from .evidence import HostileEvidence
 from .memory import PersonalityMemory, is_memorable, memory_importance
 from .redact import redact_text
 from .router import ScenarioRouter
+from .severity import estimate_severity
 from .traits import TraitModel
 from .types import BEHAVIORS, TRAITS, EmotionEvent, PolicyFeatures, StepInput, StepOutput
 
@@ -85,6 +87,7 @@ class PersonalityEngine:
         )
         self.affect_model = AffectModel(config.affect_cfg)
         self.affect_state: AffectState = self.affect_model.initial()
+        self.evidence = HostileEvidence(config.appraisal_cfg.get("evidence", {}))
         self.backend: PolicyBackend = self._make_backend(backend)
         self.rng = random.Random(seed)
         self.seed = seed
@@ -153,6 +156,7 @@ class PersonalityEngine:
             self.adaptive = AdaptiveModel(self.cfg.adaptive_cfg, self.trait_model.initial_values,
                                           self.weights_key)
         self.affect_state = self.affect_model.initial()
+        self.evidence.reset()
         self.last_behavior = None
         self.goals = dict(goal.DEFAULT)
         self._last_appraisal = None
@@ -198,6 +202,7 @@ class PersonalityEngine:
         self.affect_state = self.affect_model.apply_events(
             self.affect_state, resolved, dt=inp.dt_turns
         )
+        self.evidence.update(inp.events, dt=inp.dt_turns)
 
         traits = self.trait_model.drift() if self.trait_model.drift_enabled else self.trait_model.values
 
@@ -241,6 +246,15 @@ class PersonalityEngine:
             goals=self.goals,
             previous=self._last_appraisal,
             momentum=float(cfg.appraisal_cfg.get("momentum", 0.3)),
+            options={
+                "anger_formula": cfg.appraisal_cfg.get("anger_formula", "legacy"),
+                "asymmetric_momentum": bool(cfg.appraisal_cfg.get("asymmetric_momentum", False)),
+                "hostile_evidence": self.evidence.evidence if self.evidence.enabled else 0.0,
+                "evidence_confirmed": self.evidence.confirmed,
+                "probe_gain": self.evidence.cfg.probe_gain,
+                "boundary_bonus": self.evidence.cfg.boundary_bonus,
+            },
+            dt=inp.dt_turns,
         )
         appraisal_cfg = cfg.appraisal_cfg
         appraisal_bias = None
@@ -392,6 +406,7 @@ class PersonalityEngine:
             "traits": traits,
             "affect": self.affect_state.as_dict(),
             "affect_features": dict(zip(affect_names, [round(x, 6) for x in affect_vec])),
+            "hostile_evidence": self.evidence.as_dict(),
             "logits": {b: round(float(z), 6) for b, z in zip(order, logits)},
             "utilities": {b: round(float(z), 6) for b, z in zip(order, logits)},
             "probs": {b: round(float(p), 8) for b, p in zip(order, probs)},
@@ -485,16 +500,39 @@ class PersonalityEngine:
         )
 
     @staticmethod
-    def _as_events(events: Sequence[Any]) -> List[EmotionEvent]:
-        """Accept EmotionEvent, bare type strings, or (type, intensity) tuples."""
+    def _as_events(
+        events: Sequence[Any],
+        text_severity: Optional[float] = None,
+    ) -> List[EmotionEvent]:
+        """Accept EmotionEvent, bare type strings, or (type, intensity) tuples.
+
+        Bare ``user_hostility`` events get lexical severity grading from the
+        message text (patch P5, docs/20): "你真笨" and sustained abuse no
+        longer land with identical force.  Pass an ``EmotionEvent`` or a
+        ``(type, intensity)`` tuple to control the intensity explicitly.
+        """
         normalised: List[EmotionEvent] = []
         for event in events:
             if isinstance(event, EmotionEvent):
                 normalised.append(event)
             elif isinstance(event, str):
-                normalised.append(EmotionEvent(event))
+                intensity = 1.0
+                if (
+                    event == "user_hostility"
+                    and text_severity is not None
+                    and text_severity > 0.0
+                ):
+                    intensity = float(text_severity)
+                normalised.append(EmotionEvent(event, intensity))
             elif isinstance(event, (tuple, list)) and event:
                 intensity = float(event[1]) if len(event) > 1 else 1.0
+                if (
+                    str(event[0]) == "user_hostility"
+                    and len(event) == 1
+                    and text_severity is not None
+                    and text_severity > 0.0
+                ):
+                    intensity = float(text_severity)
                 normalised.append(EmotionEvent(str(event[0]), intensity))
             else:
                 raise EngineError(f"unsupported emotion event: {event!r}")
@@ -522,7 +560,7 @@ class PersonalityEngine:
             StepInput(
                 scenario=route.scenario,
                 turn=self.turn if turn is None else turn,
-                events=self._as_events(events),
+                events=self._as_events(events, text_severity=estimate_severity(text)),
                 context_summary=context_summary or text[:120],
                 tool_available=tool_available,
                 dt_turns=dt_turns,
@@ -537,6 +575,7 @@ class PersonalityEngine:
         return {
             "traits": self.trait_model.values,
             "affect": self.affect_state.as_dict(),
+            "hostile_evidence": self.evidence.as_dict(),
             "last_behavior": self.last_behavior,
             "goals": self.goals,
             "last_appraisal": self._last_appraisal,
@@ -556,7 +595,10 @@ class PersonalityEngine:
                 float(affect.get("valence", self.affect_state.valence)),
                 float(affect.get("arousal", self.affect_state.arousal)),
                 float(affect.get("t", 0.0)),
+                ref_valence=affect.get("ref_valence"),
+                ref_arousal=affect.get("ref_arousal"),
             )
+        self.evidence.restore(state.get("hostile_evidence"))
         self.last_behavior = state.get("last_behavior")
         self.goals = state.get("goals") or dict(goal.DEFAULT)
         self._last_appraisal = state.get("last_appraisal")
