@@ -54,13 +54,45 @@ Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
 当前明确没有做：
 
 ```text
-持续摄像头/麦克风采集
+持续摄像头/麦克风采集（只有显式 capture）
+liveness 自动作为身份门
 自动回复生成
 Sensory person_id → user_id 自动映射
 把观察直接写入 trait/affect/memory
 ```
 
-Sensory World 是独立仓库：`D:\Sensory`。  
+### 感知栈
+
+Sensory World 是独立仓库：`D:\Sensory`，当前为 `141dd49`。
+
+```text
+8770  Sensory HTTP plugin
+  - face / voice identity
+  - prosody / expression
+  - text + affect fusion
+  - local faster-whisper
+  - explicit capture
+  - blink liveness
+  - consent dashboard / pause / delete
+  - evaluation harness
+
+Plugin Daemon（Chubbyfish tooling）
+  - start / restart / backoff
+  - health loop
+  - Job Object containment
+
+8767  Observation Host
+  - TTL queue
+  - manifests
+  - fail-open
+
+8765  Chubbyfish /v1/decide
+  - auto-drain observations
+  - attention / prompt
+```
+
+Sensory 插件不会直接改 trait/affect/memory；它只产生 `chubbyfish.observation.v1`。
+
 Mao 的 8766 仍然跑 r6 冻结副本，不参与这次感知回路。
 
 架构图与路由图已在 2026-12-02 更新，见 [`docs/assets/architecture.png`](docs/assets/architecture.png) 与 [`docs/assets/routing.png`](docs/assets/routing.png)。
@@ -200,17 +232,17 @@ episode → session → emotion_objects → emotion_knot memory
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
 | 核心运行时（`chubbyfish/` + `service/`） | 70 | 12,147 |
-| 测试（`tests/`） | 61 | 5,332 |
+| 测试（`tests/`） | 61 | 5,344 |
 | 桌宠/LLM 接入（`integrations/`） | 17 | 1,477 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
-| 工具脚本（`scripts/`） | 17 | 2,361 |
+| 工具脚本（`scripts/`） | 17 | 2,410 |
 | 合约（`contracts/`） | 14 | 4,522 |
-| 文档（`docs/`） | 56 | 10,634 |
-| 其他（根目录 / CI / 资源） | 60 | 6,854 |
-| **合计** | **344** | **约 4.90 万行** |
+| 文档（`docs/`） | 57 | 10,783 |
+| 其他（根目录 / CI / 资源） | 60 | 6,910 |
+| **合计** | **345** | **约 4.93 万行** |
 
-仓库 tracked 文件 341 个（338 个文本 + 3 个二进制）。文本合计 48,716 行；其中 Python 25,174 行。测试：338 个 Python + 11 个 Node。
+仓库 tracked 文件 345 个（342 个文本 + 3 个二进制）。文本合计 49,282 行；其中 Python 25,365 行。测试：338 个 Python + 11 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 

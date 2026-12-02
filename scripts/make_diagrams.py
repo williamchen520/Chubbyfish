@@ -88,27 +88,29 @@ def architecture():
     arrow(draw, (320, 245), (380, 245), "token", color="#2563eb", label_pos=(326, 215))
 
     # perception / plugin lane
-    box(draw, 40, 370, 280, 180, "感知 / 插件世界", [
+    box(draw, 40, 370, 280, 195, "感知 / 插件世界", [
         "Sensory World（独立仓库）",
-        "face / voice / fusion",
-        "sensory.adapter",
+        "face / voice / prosody",
+        "HTTP plugin · 8770",
+        "capture / consent / liveness",
         "Observation v1",
-    ], fill=RELATION, title_size=21, body_size=15, body_gap=5)
+    ], fill=RELATION, title_size=21, body_size=15, body_gap=4)
     box(draw, 40, 580, 280, 150, "Observation Host · 8767", [
         "TTL 队列",
         "manifest registry",
         "fail-open",
     ], fill=STORE, title_size=20, body_size=15, body_gap=5)
-    box(draw, 40, 760, 280, 165, "Plugin Supervisor", [
+    box(draw, 40, 760, 280, 180, "Plugin Daemon + Supervisor", [
+        "start / restart",
         "health / timeout",
         "circuit breaker",
         "version audit",
         "Job Object containment",
-    ], fill=AUDIT, title_size=20, body_size=15, body_gap=5)
+    ], fill=AUDIT, title_size=19, body_size=14, body_gap=4)
     arrow(draw, (180, 340), (180, 370), "explicit", color="#7c3aed", label_pos=(190, 345))
     arrow(draw, (180, 550), (180, 580), "POST", color="#7c3aed", label_pos=(190, 555))
     arrow(draw, (320, 655), (370, 655), "drain", color="#7c3aed", label_pos=(326, 625))
-    arrow(draw, (180, 745), (180, 760), "supervise", color="#b91c1c", label_pos=(190, 742))
+    arrow(draw, (180, 760), (180, 730), "supervise", color="#b91c1c", label_pos=(190, 735))
 
     # sidecar shell
     draw.rounded_rectangle([370, 120, 1600, 1380], radius=18, fill=SIDECAR,
@@ -347,16 +349,17 @@ def routing():
     ], fill=LLM, title_size=22, body_size=16)
 
     # perception path
-    box(draw, 70, 120, 500, 100, "Sensory / adapter", [
-        "face / voice / fusion",
+    box(draw, 70, 120, 500, 110, "Sensory plugin · 8770", [
+        "face / voice / prosody / expression",
+        "capture / liveness / consent",
         "→ chubbyfish.observation.v1",
     ], fill=RELATION, title_size=21, body_size=16)
-    box(draw, 70, 245, 500, 110, "Observation Host · 8767", [
+    box(draw, 70, 260, 500, 110, "Observation Host · 8767", [
         "TTL queue + manifest registry",
         "drain by session_id → StepInput.observations",
     ], fill=STORE, title_size=20, body_size=16)
-    arrow(draw, (320, 220), (320, 245), "POST", color="#7c3aed", label_pos=(330, 225))
-    arrow(draw, (570, 300), (700, 285), "observations", color="#7c3aed", label_pos=(575, 270))
+    arrow(draw, (320, 230), (320, 260), "POST", color="#7c3aed", label_pos=(330, 235))
+    arrow(draw, (570, 315), (700, 285), "observations", color="#7c3aed", label_pos=(575, 285))
 
     # side memory
     box(draw, 70, 500, 450, 175, "Memory store", [
