@@ -877,6 +877,32 @@
       ],
       "kill_switch": null,
       "falsification": null
+    },
+    {
+      "id": "service.observation_bridge",
+      "path": "service/observation_bridge.py",
+      "status": "experimental",
+      "owner": "integration",
+      "blast_radius": "L2",
+      "layer": "research",
+      "diagram_group": "research",
+      "depends_on": [
+        "plugin.host_service",
+        "plugin.api"
+      ],
+      "inputs": [
+        "host observations",
+        "user text"
+      ],
+      "outputs": [
+        "core decision"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_observation_bridge.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
     }
   ]
 }

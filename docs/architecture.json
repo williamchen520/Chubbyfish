@@ -377,6 +377,18 @@
       "status": "experimental",
       "blast_radius": "L2",
       "depends_on": []
+    },
+    {
+      "id": "service.observation_bridge",
+      "path": "service/observation_bridge.py",
+      "layer": "research",
+      "diagram_group": "research",
+      "status": "experimental",
+      "blast_radius": "L2",
+      "depends_on": [
+        "plugin.host_service",
+        "plugin.api"
+      ]
     }
   ],
   "edges": [
@@ -571,11 +583,19 @@
     {
       "from": "plugin.api",
       "to": "plugin.process"
+    },
+    {
+      "from": "plugin.host_service",
+      "to": "service.observation_bridge"
+    },
+    {
+      "from": "plugin.api",
+      "to": "service.observation_bridge"
     }
   ],
   "stats": {
-    "modules": 33,
-    "edges": 48,
+    "modules": 34,
+    "edges": 50,
     "layers": 8
   }
 }
