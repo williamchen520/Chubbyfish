@@ -60,7 +60,7 @@ node integrations/chatting-pet/ensure-patch.mjs --check
     "desc": "...",
     "url": "..."
   },
-  "salience_hint": 0.35,
+  "salience_hint": 0.80,
   "retention": "ephemeral",
   "consent": "explicit"
 }
@@ -126,7 +126,7 @@ B站标题 / QQ 文本一律 untrusted=true
 source = screen
 modality = screen
 untrusted = true
-salience = 0.30
+salience = 0.75
 ```
 
 自玩：
@@ -135,7 +135,7 @@ salience = 0.30
 source = self_play
 modality = other
 untrusted = true
-salience = 0.25
+salience = 0.75
 ```
 
 `idleChat` 不再把桌面文字拼进 prompt；`runSelfPlay` 不再把窗口标题拼进 prompt。

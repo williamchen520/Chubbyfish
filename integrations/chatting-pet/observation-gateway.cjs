@@ -48,7 +48,7 @@ function biliObservation(pick) {
       duration: Number(item.duration || 0),
       url: String(item.url || ''),
     },
-    salience_hint: 0.35,
+    salience_hint: 0.8,
   });
 }
 
@@ -65,7 +65,7 @@ function qqObservation(lines, uid) {
       uid: String(uid || ''),
       lines: rows,
     },
-    salience_hint: 0.3,
+    salience_hint: 0.75,
   });
 }
 
@@ -77,7 +77,7 @@ function taskObservation(kind, summary) {
       kind: String(kind || '').slice(0, 40),
       summary: String(summary || '').slice(0, 500),
     },
-    salience_hint: 0.3,
+    salience_hint: 0.75,
   });
 }
 
@@ -92,7 +92,7 @@ function screenObservation(snapshot) {
       process: String(item.processName || '').slice(0, 80),
       text: String(item.text || '').slice(0, 300),
     },
-    salience_hint: 0.3,
+    salience_hint: 0.75,
   });
 }
 
@@ -107,7 +107,7 @@ function selfPlayObservation(snapshot) {
       process: String(item.processName || '').slice(0, 80),
       text: String(item.text || '').slice(0, 200),
     },
-    salience_hint: 0.25,
+    salience_hint: 0.75,
   });
 }
 
@@ -116,7 +116,7 @@ function voiceObservation(transcript) {
     source: 'voice',
     modality: 'voice',
     content: { type: 'voice_transcript', text: String(transcript || '').slice(0, 500) },
-    salience_hint: 0.4,
+    salience_hint: 0.8,
   });
 }
 
