@@ -7,7 +7,10 @@
  * into a system prompt by this module; they become observation rows.
  */
 
-const { randomUUID } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
+const { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } = require('node:fs');
+const { homedir } = require('node:os');
+const { dirname, join } = require('node:path');
 
 const DEFAULT_HOST = 'http://127.0.0.1:8767';
 
@@ -19,17 +22,46 @@ function observationId(prefix) {
   return `${prefix}_${randomUUID().replace(/-/g, '').slice(0, 24)}`;
 }
 
-const recentTexts = new Map();
+const NOVELTY_FILE = process.env.CHUBBYFISH_NOVELTY_FILE
+  || join(homedir(), '.dsh', 'chubbyfish', 'observation-novelty.json');
+const NOVELTY_TTL_MS = 24 * 60 * 60 * 1000;
+const NOVELTY_MAX = 500;
+
+function noveltyKey(text) {
+  const normalized = String(text || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return normalized ? createHash('sha1').update(normalized).digest('hex') : '';
+}
+
+function loadNovelty() {
+  try {
+    const parsed = JSON.parse(readFileSync(NOVELTY_FILE, 'utf8'));
+    const now = Date.now();
+    const keys = parsed && typeof parsed.keys === 'object' ? parsed.keys : {};
+    return Object.fromEntries(Object.entries(keys).filter(([, ts]) => now - Number(ts) < NOVELTY_TTL_MS));
+  } catch {
+    return {};
+  }
+}
+
+function saveNovelty(keys) {
+  try {
+    mkdirSync(dirname(NOVELTY_FILE), { recursive: true });
+    const entries = Object.entries(keys).sort((a, b) => b[1] - a[1]).slice(0, NOVELTY_MAX);
+    const tmp = NOVELTY_FILE + '.tmp';
+    writeFileSync(tmp, JSON.stringify({ keys: Object.fromEntries(entries) }), 'utf8');
+    renameSync(tmp, NOVELTY_FILE);
+  } catch {
+    // fail-open: novelty is only a ranking hint
+  }
+}
 
 function noveltyFor(text) {
-  const key = String(text || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const key = noveltyKey(text);
   if (!key) return 0.5;
-  const seen = recentTexts.has(key);
-  recentTexts.set(key, Date.now());
-  while (recentTexts.size > 200) {
-    const oldest = recentTexts.keys().next().value;
-    recentTexts.delete(oldest);
-  }
+  const keys = loadNovelty();
+  const seen = Boolean(keys[key]);
+  keys[key] = Date.now();
+  saveNovelty(keys);
   return seen ? 0.2 : 0.8;
 }
 

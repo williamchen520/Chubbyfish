@@ -76,8 +76,9 @@ test('task summaries become untrusted observations', () => {
 });
 
 test('repeated content gets lower novelty', () => {
-  const first = gateway.biliObservation({ bvid: 'BVnovelty', title: 'novelty-probe' });
-  const second = gateway.biliObservation({ bvid: 'BVnovelty', title: 'novelty-probe' });
+  const unique = 'novelty-' + Date.now() + '-' + Math.random();
+  const first = gateway.biliObservation({ bvid: unique, title: unique });
+  const second = gateway.biliObservation({ bvid: unique, title: unique });
   assert.equal(first.novelty, 0.8);
   assert.equal(second.novelty, 0.2);
 });
