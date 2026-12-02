@@ -32,7 +32,7 @@ ASR base/small/流式
 ## 当前状态（冻结）
 
 ```text
-冻结点：perception-freeze-2026-12-02-r8
+冻结点：perception-freeze-2026-12-02-r9
 开发/感知实例：D:\Chubbyfish · 8765 · schema 9
 Observation Host：8767
 Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
@@ -110,7 +110,7 @@ Mao 的 8766 仍然跑 r6 冻结副本，不参与这次感知回路。
 `dsh-chatting-pet` 的 B 站 / QQ / 屏幕 / 自玩上下文不再直接拼 prompt：
 
 ```text
-B站 / QQ / 屏幕 / 自玩 / 任务结果
+B站 / QQ / 屏幕 / 自玩 / 任务结果 / 系统音频
   → observation-gateway.cjs
   → 8767 Observation Host
   → /v1/decide 自动 drain
@@ -263,7 +263,7 @@ episode → session → emotion_objects → emotion_knot memory
 | 其他（根目录 / CI / 资源） | 60 | 6,934 |
 | **合计** | **350** | **约 5.00 万行** |
 
-仓库 tracked 文件 350 个（347 个文本 + 3 个二进制）。文本合计 50,032 行；其中 Python 25367 行。测试：338 个 Python + 16 个 Node。
+仓库 tracked 文件 350 个（347 个文本 + 3 个二进制）。文本合计 50,054 行；其中 Python 25367 行。测试：338 个 Python + 16 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 

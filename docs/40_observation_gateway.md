@@ -152,10 +152,30 @@ untrusted = true
 
 微信、问应用、其它任务不再把原始结果直接拼进 prompt。
 
-## 9. 未覆盖
+## 9. 系统音频
 
-```text
-系统音频 / 转写
+独立 producer：
+
+```powershell
+python -m sensory.system_audio --once --seconds 10 --model tiny
 ```
 
-用户主动语音仍作为用户文本进入 `/v1/decide`；系统音频还没有接 observation。
+输出：
+
+```text
+source = system_audio
+modality = audio
+untrusted = true
+retention = ephemeral
+```
+
+它是显式启动的 loopback 采集，不是常驻后台；原始 wav 转写后删除。
+
+## 10. 未覆盖
+
+```text
+系统音频自动开机启动
+实时逐字转写
+```
+
+用户主动语音仍作为用户文本进入 `/v1/decide`。
