@@ -114,6 +114,7 @@ class StepInput:
     future: Optional[Dict[str, Any]] = None
     attention: Optional[List[Dict[str, Any]]] = None
     percepts: Optional[List[Dict[str, Any]]] = None
+    perception_request: Optional[Dict[str, Any]] = None
     regulation: str = "auto"
     emotion_episodes: Optional[List[Dict[str, Any]]] = None
     repair: bool = False
@@ -166,6 +167,7 @@ class StepOutput:
     action_cost: Optional[Dict[str, float]] = None
     attention: List[Dict[str, Any]] = field(default_factory=list)
     percepts: List[Dict[str, Any]] = field(default_factory=list)
+    perception_request: Optional[Dict[str, Any]] = None
     inner_thought: str = ""
     emotion_regulation: Optional[Dict[str, Any]] = None
     emotion_episodes: List[Dict[str, Any]] = field(default_factory=list)
@@ -206,6 +208,7 @@ class StepOutput:
             "action_cost": dict(self.action_cost) if self.action_cost else None,
             "attention": list(self.attention),
             "percepts": list(self.percepts),
+            "perception_request": dict(self.perception_request) if self.perception_request else None,
             "inner_thought": self.inner_thought,
             "emotion_regulation": dict(self.emotion_regulation) if self.emotion_regulation else None,
             "emotion_episodes": list(self.emotion_episodes),

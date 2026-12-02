@@ -164,3 +164,53 @@ dry-run：
 python integrations\screen_observer\screen_observer.py `
   --session-id screen-demo --consent --dry-run
 ```
+
+## 9. 触发策略
+
+Chubbyfish 不自己截图。它只在用户显式要求时返回：
+
+```json
+{
+  "perception_request": {
+    "action": "observe",
+    "reason": "explicit_user_request",
+    "ttl_seconds": 120,
+    "consent": "explicit",
+    "source": "screen"
+  }
+}
+```
+
+触发：
+
+```text
+看看这个
+看一下这个
+看看屏幕
+帮我看一下屏幕
+```
+
+不触发：
+
+```text
+你能看屏幕吗
+不要看屏幕
+今天有点累
+```
+
+调用方看到 `perception_request` 后，才执行一次 observer：
+
+```powershell
+python integrations\screen_observer\screen_observer.py `
+  --session-id <session> --consent
+```
+
+没有 `perception_request`：
+
+```text
+不截图
+不 OCR
+不主动看
+```
+
+这保证“看”是一次动作，不是持续监控。

@@ -53,6 +53,35 @@ def redact(text: Any) -> str:
     return value
 
 
+_LOOK_RE = re.compile(
+    r"(?:帮我)?(?:看看|看一下|看下|瞧瞧|瞅瞅|你看一下|你看下)"
+    r"(?:这个|一下这个|屏幕|当前窗口|这个窗口|这里)?"
+)
+
+
+def request_from_text(text: Any) -> Optional[Dict[str, Any]]:
+    """Return a one-shot observe request only for an explicit imperative.
+
+    Capability questions such as "你能看屏幕吗" are deliberately not requests.
+    """
+    value = _clean(text, 200)
+    if not value or value.startswith("【"):
+        return None
+    if re.search(r"(?:能|可以|会|是否).{0,4}(?:看|看到|看见).{0,4}(?:吗|么|？|\?)", value):
+        return None
+    if re.search(r"(?:别|不要|不用|停止).{0,4}(?:看|观察)", value):
+        return None
+    if not _LOOK_RE.search(value):
+        return None
+    return {
+        "action": "observe",
+        "reason": "explicit_user_request",
+        "ttl_seconds": DEFAULT_TTL,
+        "consent": "explicit",
+        "source": "screen",
+    }
+
+
 def normalize(raw: Optional[Dict[str, Any]], *, now: Optional[str] = None) -> Optional[Dict[str, Any]]:
     if not isinstance(raw, dict):
         return None

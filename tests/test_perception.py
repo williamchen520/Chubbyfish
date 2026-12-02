@@ -36,6 +36,19 @@ class PerceptionTest(unittest.TestCase):
         old = (datetime.now(timezone.utc) - timedelta(seconds=120)).isoformat(timespec="seconds")
         self.assertEqual(perception.active([{**row, "captured_at": old}]), [])
 
+    def test_explicit_look_request_is_one_shot(self):
+        self.assertEqual(perception.request_from_text("看看这个")["action"], "observe")
+        self.assertEqual(perception.request_from_text("帮我看一下屏幕")["action"], "observe")
+        self.assertIsNone(perception.request_from_text("你能看屏幕吗"))
+        self.assertIsNone(perception.request_from_text("不要看屏幕"))
+        result = self.service.decide({
+            "session_id": "look-session", "personality": "mao", "text": "看看这个",
+        })
+        self.assertEqual(result["perception_request"]["action"], "observe")
+        self.assertIsNone(self.service.decide({
+            "session_id": "look-session", "personality": "mao", "text": "今天有点累",
+        })["perception_request"])
+
     def test_screen_reaches_attention_and_prompt(self):
         self.service.perception_update({
             "session_id": "screen-session",
