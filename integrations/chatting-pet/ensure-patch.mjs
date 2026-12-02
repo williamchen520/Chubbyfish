@@ -33,6 +33,9 @@ if (!existsSync(pkg)) {
 
 const indexPath = join(pkg, "lib", "index.js");
 const modulePath = join(pkg, "lib", "chubby-anchor.mjs");
+const observationHelper = join(pkg, "runtime", "electron-helper", "voice-module.js");
+const observationModule = join(pkg, "runtime", "electron-helper", "observation-gateway.cjs");
+const observationSource = join(here, "observation-gateway.cjs");
 if (!existsSync(indexPath)) {
   console.error(`bundle not found: ${indexPath}`);
   process.exit(2);
@@ -51,13 +54,18 @@ const marked = text.includes("chubby-anchor.mjs");
 const moduleSource = readFileSync(join(here, "chubby-anchor.mjs"));
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 const moduleCurrent = existsSync(modulePath) && digest(readFileSync(modulePath)) === digest(moduleSource);
+const observationText = existsSync(observationHelper) ? readFileSync(observationHelper, "utf8") : "";
+const observationPatched = observationText.includes("observation-gateway.cjs");
+const observationCurrent = existsSync(observationModule) && digest(readFileSync(observationModule)) === digest(readFileSync(observationSource));
 
 console.log(`package: ${pkg}`);
 console.log(`version: ${version}`);
 console.log(`index patched: ${marked}`);
 console.log(`module current: ${moduleCurrent}`);
+console.log(`observation patched: ${observationPatched}`);
+console.log(`observation module current: ${observationCurrent}`);
 
-if (marked && moduleCurrent) {
+if (marked && moduleCurrent && observationPatched && observationCurrent) {
   console.log("ok: patch is current");
   process.exit(0);
 }
@@ -65,6 +73,19 @@ if (marked && moduleCurrent) {
 if (!apply) {
   console.error("needs repair: run with --apply");
   process.exit(1);
+}
+
+if (!observationPatched) {
+  const patch = join(here, "patch-observation-gateway.cjs");
+  const result = spawnSync(process.execPath, [patch, "--package", pkg, "--apply"], {
+    stdio: "inherit",
+  });
+  if (result.status !== 0) process.exit(2);
+}
+
+if (!observationCurrent) {
+  copyFileSync(observationSource, observationModule);
+  console.log("observation gateway refreshed from repo");
 }
 
 if (!marked) {

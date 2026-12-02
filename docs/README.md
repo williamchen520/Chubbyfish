@@ -1,6 +1,7 @@
 # 文档入口
 
-- [预研计划表](39_pre_research_plan.md)：未实现/弱实现项、优先级、验收标准、明确不做。
+- - [Observation Gateway](40_observation_gateway.md)：B站 / QQ 外部信息先进入观察，再进入心智引擎。
+[预研计划表](39_pre_research_plan.md)：未实现/弱实现项、优先级、验收标准、明确不做。
 
 
 > 这里只保留五个入口。旧文档已移入 [`archive/`](archive/)，保留编号与原始细节，供追溯；新读者从下面五篇开始即可。

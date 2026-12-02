@@ -105,6 +105,27 @@ Mao 的 8766 仍然跑 r6 冻结副本，不参与这次感知回路。
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
 - `tests/`：338 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
 
+### 外部信息 observe 化
+
+`dsh-chatting-pet` 的 B 站 / QQ 上下文不再直接拼 prompt：
+
+```text
+B站 / QQ
+  → observation-gateway.cjs
+  → 8767 Observation Host
+  → /v1/decide 自动 drain
+  → 【观察】
+```
+
+安装/检查：
+
+```powershell
+node integrations/chatting-pet/patch-observation-gateway.cjs --package <dsh-chatting-pet> --apply
+node integrations/chatting-pet/ensure-patch.mjs --check
+```
+
+详见 [`docs/40_observation_gateway.md`](docs/40_observation_gateway.md)。
+
 ## 30 秒跑通
 
 ```powershell
@@ -233,16 +254,16 @@ episode → session → emotion_objects → emotion_knot memory
 |---|---:|---:|
 | 核心运行时（`chubbyfish/` + `service/`） | 70 | 12,147 |
 | 测试（`tests/`） | 61 | 5,345 |
-| 桌宠/LLM 接入（`integrations/`） | 17 | 1,477 |
+| 桌宠/LLM 接入（`integrations/`） | 20 | 1,807 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
-| 工具脚本（`scripts/`） | 17 | 2,410 |
-| 合约（`contracts/`） | 14 | 4,522 |
-| 文档（`docs/`） | 57 | 10,788 |
-| 其他（根目录 / CI / 资源） | 60 | 6,913 |
-| **合计** | **345** | **约 4.93 万行** |
+| 工具脚本（`scripts/`） | 17 | 2,411 |
+| 合约（`contracts/`） | 14 | 4,547 |
+| 文档（`docs/`） | 58 | 10,917 |
+| 其他（根目录 / CI / 资源） | 60 | 6,934 |
+| **合计** | **349** | **约 4.98 万行** |
 
-仓库 tracked 文件 345 个（342 个文本 + 3 个二进制）。文本合计 49,291 行；其中 Python 25,366 行。测试：338 个 Python + 11 个 Node。
+仓库 tracked 文件 349 个（346 个文本 + 3 个二进制）。文本合计 49,772 行；其中 Python 25,367 行。测试：338 个 Python + 14 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
