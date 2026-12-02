@@ -29,7 +29,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               354 个 Python 测试 + 11 个 Node 测试
+tests/               355 个 Python 测试 + 11 个 Node 测试
 ```
 
 ## 快速开始
@@ -72,3 +72,5 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [记忆激活：忘却不是删除](memory_activation.md)：ACT-R 激活、访问强化、三级激活、概率召回，以及它和人格回路的解耦契约。
 
 - [情绪动力学 P0](47_affect_dynamics.md)：微噪声、软饱和、基线带。
+
+- [记忆污染与名字恢复](48_memory_name_repair.md)：清理旧 idle 记忆，恢复身份优先级。

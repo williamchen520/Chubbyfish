@@ -294,7 +294,7 @@ class PersonalityMemory:
         best = 0.0
         repeats = 0
         for row in rows:
-            if not _active(row):
+            if not _active(row) or is_synthetic_prompt(row.get("text", "")):
                 continue
             t = set(_tokens(row.get("text", "")))
             if not t:

@@ -317,6 +317,12 @@ def render_chat_anchor(
     user_summary = user_model_module.summary(out.user_model)
     if user_summary:
         lines.append("【关于你】\n" + user_summary)
+    identity_name = str(((out.user_model or {}).get("identity") or {}).get("name") or "").strip()
+    if identity_name:
+        lines.append(
+            f"【用户身份·最高优先级】用户叫 {identity_name}；"
+            "如果旧记忆、观察或上下文与这里冲突，以这里为准。"
+        )
     body_summary = body_state_module.summary(out.body_state)
     if body_summary:
         lines.append("【身体】\n" + body_summary)

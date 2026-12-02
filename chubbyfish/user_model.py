@@ -98,6 +98,9 @@ def normalize(raw: Optional[Dict[str, Any]], personality: str, user_id: str) -> 
             "confidence": round(max(0.0, min(1.0, float(identity.get("confidence", 0.8)))), 4),
             "updated_at": identity.get("updated_at") or base["updated_at"],
         }
+        identity_name = base["identity"]["name"]
+        if identity_name and (not raw.get("display_name") or raw.get("display_name") == "default"):
+            base["display_name"] = identity_name
     for section in SECTIONS:
         rows = []
         for item in raw.get(section) or []:

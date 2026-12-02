@@ -5,7 +5,16 @@ from __future__ import annotations
 from typing import List
 
 
-SYNTHETIC_MARKERS = ("【你脑子里的记忆】", "【刚才和主人聊过】")
+SYNTHETIC_MARKERS = (
+    "【你脑子里的记忆】",
+    "【刚才和主人聊过】",
+    "【可聊的素材】",
+    "【任务完成】",
+    "【执行结果】",
+    "【自己玩电脑】",
+    "请从记忆或桌面上",
+    "请从记忆或桌面",
+)
 
 
 def is_synthetic_prompt(text: str) -> bool:

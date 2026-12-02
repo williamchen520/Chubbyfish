@@ -123,3 +123,18 @@ class MemoryTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_synthetic_idle_prompt_is_not_recalled(self):
+        from chubbyfish.memory.store import _encode_row
+        from chubbyfish.memory.tokens import is_synthetic_prompt
+        prompt = "那个叫的嘞，我也没听出个头尾。请从记忆或桌面上正在做的事里挑一个具体的话题。"
+        self.assertTrue(is_synthetic_prompt(prompt))
+        row = {
+            "session_id": "s1", "turn": 1, "text": prompt, "behavior": "idle",
+            "importance": 9.0, "status": "active", "memory_id": "bad",
+        }
+        self.memory.path.write_text(
+            json.dumps(_encode_row(row), ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        self.assertEqual(self.memory.recall("s1", "名字 记忆", k=3), [])
