@@ -289,6 +289,18 @@
       "depends_on": [
         "perception.screen"
       ]
+    },
+    {
+      "id": "perception.look_once",
+      "path": "integrations/screen_observer/look_once.py",
+      "layer": "research",
+      "diagram_group": "research",
+      "status": "experimental",
+      "blast_radius": "L2",
+      "depends_on": [
+        "perception.screen",
+        "perception.observer"
+      ]
     }
   ],
   "edges": [
@@ -443,11 +455,19 @@
     {
       "from": "perception.screen",
       "to": "perception.observer"
+    },
+    {
+      "from": "perception.screen",
+      "to": "perception.look_once"
+    },
+    {
+      "from": "perception.observer",
+      "to": "perception.look_once"
     }
   ],
   "stats": {
-    "modules": 25,
-    "edges": 38,
+    "modules": 26,
+    "edges": 40,
     "layers": 8
   }
 }

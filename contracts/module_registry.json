@@ -675,6 +675,33 @@
       ],
       "kill_switch": null,
       "falsification": null
+    },
+    {
+      "id": "perception.look_once",
+      "path": "integrations/screen_observer/look_once.py",
+      "status": "experimental",
+      "owner": "integration",
+      "blast_radius": "L2",
+      "layer": "research",
+      "diagram_group": "research",
+      "depends_on": [
+        "perception.screen",
+        "perception.observer"
+      ],
+      "inputs": [
+        "user text",
+        "decision perception_request"
+      ],
+      "outputs": [
+        "observed percept",
+        "second decision"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_look_once.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
     }
   ]
 }

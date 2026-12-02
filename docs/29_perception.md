@@ -214,3 +214,39 @@ python integrations\screen_observer\screen_observer.py `
 ```
 
 这保证“看”是一次动作，不是持续监控。
+
+## 10. 一次完整触发
+
+开发用调用器：
+
+```powershell
+python integrations\screen_observer\look_once.py `
+  --session-id screen-demo --text "看看这个" --consent
+```
+
+流程：
+
+```text
+decide(text)
+  -> 有 perception_request
+  -> 观察前台窗口一次
+  -> POST /v1/perception
+  -> 再 decide(text)
+```
+
+没有 request：
+
+```text
+只 decide
+不观察
+```
+
+可选 OCR：
+
+```powershell
+python integrations\screen_observer\look_once.py `
+  --session-id screen-demo --text "看看这个" --consent `
+  --ocr-command "tesseract {image} stdout -l chi_sim+eng"
+```
+
+这个调用器只属于开发实例，不进入 Mao 8766。
