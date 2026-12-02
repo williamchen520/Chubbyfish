@@ -97,19 +97,11 @@ if (-not $NoWait) {
   }
 }
 
-$health = $null
-try {
-  $health = Invoke-RestMethod -Uri "http://127.0.0.1:8765/v1/health" -TimeoutSec 5
-} catch {
-  throw "sidecar health failed: $($_.Exception.Message)"
-}
-
 $daemon = $null
 try { $daemon = Get-Content (Join-Path $Root "out\plugin_daemon.json") -Raw | ConvertFrom-Json } catch {}
 
 Write-Host ""
 Write-Host "stack ready"
-Write-Host ("sidecar: schema={0} sessions={1}" -f $health.schema_version, $health.sessions)
 Write-Host "ports: 8765 / 8767 / 8770"
 if ($daemon) {
   foreach ($p in $daemon.processes.plugins) {

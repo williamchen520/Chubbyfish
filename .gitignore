@@ -49,3 +49,6 @@ models/embedding/
 
 # plugin daemon runtime state
 out/plugin_daemon*.json
+
+# local service logs / pid files
+out/stack/
