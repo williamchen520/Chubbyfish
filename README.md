@@ -8,6 +8,40 @@
 >
 > 当前版本已把“姿态锚”扩展为一个小型心智引擎：M1–M9 的自我/意图/他人/身体/情绪/注意/成长/价值/未来，以及 M10 的情绪回响与跨会话情绪弧。情绪会进入行为采样，但**不写 trait**；每条影响都有上限、可审计。架构见 [`docs/24_core_loop.md`](<docs/24_core_loop.md>)，情绪闭环见 [`docs/26_emotion_arc_closure.md`](<docs/26_emotion_arc_closure.md>)。
 
+## 当前状态（冻结）
+
+```text
+冻结点：perception-freeze-2026-12-02
+开发/感知实例：D:\Chubbyfish · 8765 · schema 9
+Observation Host：8767
+Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
+```
+
+当前已经打通：
+
+```text
+心智基座
+  → Observation / PluginManifest 契约
+  → 进程内 plugin host
+  → 进程外 observation host
+  → Supervisor（health / timeout / 熔断 / 审计）
+  → 插件进程管理 + Job Object containment
+  → Sensory adapter
+  → /v1/decide 自动 drain observation
+```
+
+当前明确没有做：
+
+```text
+持续摄像头/麦克风采集
+自动回复生成
+Sensory person_id → user_id 自动映射
+把观察直接写入 trait/affect/memory
+```
+
+Sensory World 是独立仓库：`D:\Sensory`。  
+Mao 的 8766 仍然跑 r6 冻结副本，不参与这次感知回路。
+
 本仓库是提交给 DSH / DSH Nest 的**调研 + 可运行原型**。它同时包含：
 
 - 文档入口：`docs/README.md`（决策 / 设计 / 接入 / 安全与运维 / 实验与验证）；旧文档在 `docs/archive/`，保留编号供追溯；
@@ -40,7 +74,7 @@ $py = "C:\Users\kokomi\.dsh\dsh-runtimes\dsh-next-primary-runtime\dependencies\p
 & $py -m unittest discover -s tests -v
 ```
 
-只依赖 Python 标准库 + `numpy`（仅路线 B 需要）。不需要 torch，不需要联网。
+核心运行时只依赖 Python 标准库 + `numpy`（仅路线 B 需要）。感知/模型后端是可选依赖，默认关闭；没有模型时退回 fallback。
 
 ## 发布
 
@@ -150,10 +184,10 @@ episode → session → emotion_objects → emotion_knot memory
 | 工具脚本（`scripts/`） | 16 | 2,230 |
 | 合约（`contracts/`） | 14 | 4,522 |
 | 文档（`docs/`） | 55 | 10,509 |
-| 其他（根目录 / CI / 资源） | 59 | 6,558 |
-| **合计** | **341** | **约 4.86 万行** |
+| 其他（根目录 / CI / 资源） | 60 | 6,832 |
+| **合计** | **341** | **约 4.87 万行** |
 
-仓库 tracked 文件 341 个（338 个文本 + 3 个二进制）。文本合计 48,646 行；其中 Python 25,138 行。测试：336 个 Python + 11 个 Node。
+仓库 tracked 文件 341 个（338 个文本 + 3 个二进制）。文本合计 48,680 行；其中 Python 25,138 行。测试：336 个 Python + 11 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
