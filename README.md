@@ -8,6 +8,27 @@
 >
 > 当前版本已把“姿态锚”扩展为一个小型心智引擎：M1–M9 的自我/意图/他人/身体/情绪/注意/成长/价值/未来，以及 M10 的情绪回响与跨会话情绪弧。情绪会进入行为采样，但**不写 trait**；每条影响都有上限、可审计。架构见 [`docs/24_core_loop.md`](<docs/24_core_loop.md>)，情绪闭环见 [`docs/26_emotion_arc_closure.md`](<docs/26_emotion_arc_closure.md>)。
 
+## 预研计划
+
+尚未实现或只完成弱版本的能力，统一记录在：
+
+[`docs/39_pre_research_plan.md`](docs/39_pre_research_plan.md)
+
+```text
+标准评测集
+liveness 作为采集门
+系统级可见状态
+观察保留/加密
+ASR base/small/流式
+说话人分离
+文本语义/反讽
+姿态/视线/AU
+模型注册表
+多人物跟踪
+安全级 anti-spoof
+30 天感知实验
+```
+
 ## 当前状态（冻结）
 
 ```text
