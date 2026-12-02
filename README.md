@@ -146,6 +146,20 @@ python -m sensory.system_audio --once --seconds 10 --model tiny
 
 详见 [`docs/40_observation_gateway.md`](docs/40_observation_gateway.md) 与 `D:\Sensory\docs\system_audio.md`。
 
+### 已修复：idle prompt 回流
+
+桌宠 idle / task 指令曾被 `chubby-anchor` 当成用户话术送进 `/v1/decide`，导致负向 echo 和 `set_boundary`。
+
+修复后只发送控制文本：
+
+```text
+（安静了一会儿，主动找话题）
+（自己玩电脑）
+（任务完成）
+```
+
+详见 [`docs/42_pet_prompt_loop.md`](docs/42_pet_prompt_loop.md)。
+
 ### 重启后恢复
 
 DSH 重启会结束原来的 sidecar/plugin 子进程。恢复：
@@ -293,16 +307,16 @@ episode → session → emotion_objects → emotion_knot memory
 |---|---:|---:|
 | 核心运行时（`chubbyfish/` + `service/`） | 70 | 12,147 |
 | 测试（`tests/`） | 61 | 5,345 |
-| 桌宠/LLM 接入（`integrations/`） | 21 | 2,034 |
+| 桌宠/LLM 接入（`integrations/`） | 21 | 2,082 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
 | 工具脚本（`scripts/`） | 18 | 2,527 |
 | 合约（`contracts/`） | 14 | 4,547 |
-| 文档（`docs/`） | 59 | 11,050 |
-| 其他（根目录 / CI / 资源） | 60 | 6,967 |
-| **合计** | **352** | **约 5.03 万行** |
+| 文档（`docs/`） | 60 | 11,179 |
+| 其他（根目录 / CI / 资源） | 60 | 6,990 |
+| **合计** | **353** | **约 5.05 万行** |
 
-仓库 tracked 文件 352 个（349 个文本 + 3 个二进制）。文本合计 50,281 行；其中 Python 25,367 行。测试：338 个 Python + 16 个 Node。
+仓库 tracked 文件 353 个（350 个文本 + 3 个二进制）。文本合计 50,481 行；其中 Python 25,367 行。测试：338 个 Python + 17 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 

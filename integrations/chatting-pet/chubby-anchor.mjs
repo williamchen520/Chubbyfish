@@ -35,6 +35,25 @@ export const NEGATIVE_WORDS = [
 
 const PROMPT_BLOCK = /【[^】]*】/gu;
 const PROMPT_LABEL = /(?:主人|用户|你|Human|User)\s*[：:]/u;
+const SYNTHETIC_HINTS = [
+  /请从记忆或桌面上/,
+  /你脑子里的记忆/,
+  /可聊的素材/,
+  /自己玩电脑/,
+  /任务完成/,
+  /执行结果/,
+  /当前桌面/,
+];
+
+function syntheticPrompt(value) {
+  return SYNTHETIC_HINTS.some((pattern) => pattern.test(value));
+}
+
+function syntheticControl(value) {
+  if (/自己玩电脑/.test(value)) return "（自己玩电脑）";
+  if (/任务完成|执行结果/.test(value)) return "（任务完成）";
+  return "（安静了一会儿，主动找话题）";
+}
 
 /**
  * The host sometimes passes a fully rendered prompt instead of the user's
@@ -44,10 +63,18 @@ const PROMPT_LABEL = /(?:主人|用户|你|Human|User)\s*[：:]/u;
 export function userUtterance(text) {
   let value = String(text || "").replace(/\r\n?/gu, "\n").trim();
   if (!value) return "";
-  if (value.startsWith("【")) {
+  // Pet-side idle/task prompts are instructions, not user utterances.  Never
+  // feed them back into the mind engine as memory or sentiment evidence.
+  // A rendered prompt that still contains a real speaker label (e.g. 主人：)
+  // is a user utterance; extract that before treating it as synthetic.
+  if (value.startsWith("【") && PROMPT_LABEL.test(value)) {
     value = value.replace(PROMPT_BLOCK, " ").replace(/[ \t]+/gu, " ").trim();
     const parts = value.split(PROMPT_LABEL).map((part) => part.trim()).filter(Boolean);
     value = parts.length ? parts[parts.length - 1] : "";
+  } else if (syntheticPrompt(value)) {
+    return syntheticControl(value);
+  } else if (value.startsWith("【")) {
+    return "";
   }
   value = value.replace(/^[\s：:]+/u, "").replace(/\s+/gu, " ").trim();
   if (!value || value.startsWith("【")) return "";

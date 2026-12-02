@@ -62,3 +62,16 @@ test("anchor falls back to directive and is fail-open", async () => {
   });
   assert.equal(await http500("main", "你好"), "");
 });
+
+test("synthetic idle/task prompts become control text, not memory", () => {
+  const idle = "【你脑子里的记忆】\n请从记忆或桌面上正在做的事里挑一个具体的话题，主动跟主人开口。";
+  assert.equal(userUtterance(idle), "（安静了一会儿，主动找话题）");
+  assert.equal(textFeedback(idle), 0);
+
+  const task = "【任务完成】B站的结果已作为观察上下文提供。请用一句话向主人汇报。";
+  assert.equal(userUtterance(task), "（任务完成）");
+
+  const rendered = "【你脑子里的记忆】\n【刚才和主人聊过】\n主人：今天有点累";
+  assert.equal(userUtterance(rendered), "今天有点累");
+  assert.equal(userUtterance("今天有点累"), "今天有点累");
+});
