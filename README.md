@@ -146,6 +146,22 @@ python -m sensory.system_audio --once --seconds 10 --model tiny
 
 详见 [`docs/40_observation_gateway.md`](docs/40_observation_gateway.md) 与 `D:\Sensory\docs\system_audio.md`。
 
+### 表现层 prompt 审计
+
+已把 `dsh-chatting-pet` 表现层的所有 `/chat` 入口查了一遍：
+
+```text
+idle prompt
+task prompt
+executor 执行结果
+self-play
+recentChats
+```
+
+修掉了 idle / task prompt 回流，执行器结果改走 `announceTask` + observation，`recentChats` 过滤 synthetic prompt。
+
+详见 [`docs/43_presentation_prompt_audit.md`](docs/43_presentation_prompt_audit.md)。
+
 ### 已修复：idle prompt 回流
 
 桌宠 idle / task 指令曾被 `chubby-anchor` 当成用户话术送进 `/v1/decide`，导致负向 echo 和 `set_boundary`。
@@ -307,16 +323,16 @@ episode → session → emotion_objects → emotion_knot memory
 |---|---:|---:|
 | 核心运行时（`chubbyfish/` + `service/`） | 70 | 12,147 |
 | 测试（`tests/`） | 61 | 5,345 |
-| 桌宠/LLM 接入（`integrations/`） | 21 | 2,082 |
+| 桌宠/LLM 接入（`integrations/`） | 22 | 2,177 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
 | 工具脚本（`scripts/`） | 18 | 2,527 |
 | 合约（`contracts/`） | 14 | 4,547 |
-| 文档（`docs/`） | 60 | 11,179 |
-| 其他（根目录 / CI / 资源） | 60 | 6,990 |
-| **合计** | **353** | **约 5.05 万行** |
+| 文档（`docs/`） | 61 | 11,359 |
+| 其他（根目录 / CI / 资源） | 60 | 7,006 |
+| **合计** | **355** | **约 5.08 万行** |
 
-仓库 tracked 文件 353 个（350 个文本 + 3 个二进制）。文本合计 50,481 行；其中 Python 25,367 行。测试：338 个 Python + 17 个 Node。
+仓库 tracked 文件 355 个（352 个文本 + 3 个二进制）。文本合计 50,772 行；其中 Python 25,367 行。测试：338 个 Python + 17 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
