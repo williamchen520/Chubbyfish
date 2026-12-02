@@ -1390,7 +1390,7 @@ class ChubbyService:
                               if isinstance(row, dict) and isinstance(row.get(name), (int, float))]
                     if values:
                         relationship[name] = sum(values) / len(values)
-                if "rapport" in relationship and "affection" not in relationship:
+                if "rapport" in relationship:
                     relationship["affection"] = relationship.pop("rapport")
         attention = []
         for row in (state.get("attention") or [])[:8]:
