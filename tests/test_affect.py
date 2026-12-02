@@ -56,6 +56,24 @@ class AffectTest(unittest.TestCase):
             self.assertLessEqual(state.arousal, 1.0)
             self.assertGreaterEqual(state.arousal, 0.0)
 
+    def test_noise_moves_off_baseline_without_events(self):
+        cfg = dict(CFG.affect_cfg)
+        cfg["noise"] = {"enabled": True, "sigma_valence": 0.02,
+                        "sigma_arousal": 0.015, "seed": 7}
+        cfg["residue"] = {"enabled": False}
+        model = AffectModel(cfg)
+        state = model.initial()
+        values = []
+        for _ in range(6):
+            state = model.advance(state, [])
+            values.append((state.valence, state.arousal))
+        self.assertGreater(len(set(values)), 1)
+        for v, a in values:
+            self.assertGreaterEqual(v, -1.0)
+            self.assertLessEqual(v, 1.0)
+            self.assertGreaterEqual(a, 0.0)
+            self.assertLessEqual(a, 1.0)
+
     def test_style_modifiers_are_configured_and_bounded(self):
         calm = self.model.style_modifiers(self.model.initial())
         self.assertEqual(set(calm), {"warmth", "energy", "verbosity", "directness", "caution"})

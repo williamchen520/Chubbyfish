@@ -235,6 +235,25 @@
             }
           }
         },
+        "noise": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "sigma_valence": {"type": "number", "minimum": 0, "maximum": 0.2},
+            "sigma_arousal": {"type": "number", "minimum": 0, "maximum": 0.2},
+            "seed": {"type": "integer"}
+          }
+        },
+        "soft_margin": {"type": "number", "minimum": 0, "maximum": 0.2},
+        "band": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "valence": {"type": "number", "minimum": 0, "maximum": 1},
+            "arousal": {"type": "number", "minimum": 0, "maximum": 1}
+          }
+        },
         "bounds": {
           "type": "object",
           "additionalProperties": {

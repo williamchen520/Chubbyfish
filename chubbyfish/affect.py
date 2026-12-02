@@ -18,6 +18,7 @@ not a model of felt emotion.
 from __future__ import annotations
 
 import math
+import random
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Dict, Iterable, List, Sequence, Tuple
@@ -47,6 +48,22 @@ def _clamp(x: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, x))
 
 
+def _soft_clamp(x: float, lo: float, hi: float, margin: float = 0.0) -> float:
+    """Compress values near the bounds instead of pinning them exactly there."""
+    if margin <= 0 or hi <= lo:
+        return _clamp(x, lo, hi)
+    margin = min(margin, (hi - lo) / 2.0)
+    if x < lo:
+        return lo
+    if x > hi:
+        return hi
+    if x < lo + margin:
+        return lo + margin * (1.0 - math.exp(-(x - lo) / margin))
+    if x > hi - margin:
+        return hi - margin * (1.0 - math.exp(-(hi - x) / margin))
+    return x
+
+
 class AffectModel:
     """Two-dimensional (valence, arousal) affect with pulse + exponential decay."""
 
@@ -70,6 +87,13 @@ class AffectModel:
         self.circadian_enabled = bool(cfg.get("circadian", {}).get("enabled", False))
         self.circadian_peak_hour = float(cfg.get("circadian", {}).get("peak_hour", 17.0))
         self.circadian_amplitude = float(cfg.get("circadian", {}).get("amplitude", 0.06))
+        noise = cfg.get("noise") or {}
+        self.noise_enabled = bool(noise.get("enabled", False))
+        self.noise_sigma_valence = float(noise.get("sigma_valence", 0.02))
+        self.noise_sigma_arousal = float(noise.get("sigma_arousal", 0.015))
+        self.noise_seed = int(noise.get("seed", 0))
+        self.rng = random.Random(self.noise_seed)
+        self.soft_margin = float(cfg.get("soft_margin", 0.0))
 
     # -- state -----------------------------------------------------------
     def initial(self) -> AffectState:
@@ -141,6 +165,10 @@ class AffectModel:
 
         dv = sum(float(x[0]) for x in impulses) * float(self.gain["valence"])
         da = sum(float(x[1]) for x in impulses) * float(self.gain["arousal"])
+        if self.noise_enabled and dt > 0:
+            scale = math.sqrt(min(1.0, max(0.0, float(dt))))
+            dv += self.rng.gauss(0.0, self.noise_sigma_valence) * scale
+            da += self.rng.gauss(0.0, self.noise_sigma_arousal) * scale
         v += dv
         a += da
 
@@ -149,8 +177,8 @@ class AffectModel:
         # reference would let valence escape [-1, 1].
         v = _clamp(v, v_ref - self.max_delta["valence"], v_ref + self.max_delta["valence"])
         a = _clamp(a, a_ref - self.max_delta["arousal"], a_ref + self.max_delta["arousal"])
-        v = _clamp(v, *self.bounds["valence"])
-        a = _clamp(a, *self.bounds["arousal"])
+        v = _soft_clamp(v, *self.bounds["valence"], margin=self.soft_margin)
+        a = _soft_clamp(a, *self.bounds["arousal"], margin=self.soft_margin)
 
         if self.residue_enabled:
             new_v_ref = base_v_ref + (v - v_ref) * self.residue_rate

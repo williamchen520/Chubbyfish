@@ -108,7 +108,8 @@ async function tick(){
   document.getElementById('status').textContent='live · schema '+s.schema_version;document.getElementById('status').className='ok';
   for(const k of Object.keys(series)){series[k].push(s);if(series[k].length>MAX)series[k].shift()}
   draw('affect',defs.affect,{min:-1,max:1});draw('body',defs.body);draw('relationship',defs.relationship);
-  kv('affect-kv',{'valence':get(s,'affect.valence'),'arousal':get(s,'affect.arousal'),'tension':get(s,'affect.tension')});
+  const ab=s.affect_band||{}; const af=s.affect||{};
+  kv('affect-kv',{'valence':get(s,'affect.valence'),'arousal':get(s,'affect.arousal'),'tension':get(s,'affect.tension'),'band':'V '+get(s,'affect.ref_valence')+' ± '+(ab.valence??'?')+' / A '+get(s,'affect.ref_arousal')+' ± '+(ab.arousal??'?')});
   kv('body-kv',{'energy':get(s,'body.energy'),'sleep_debt':get(s,'body.sleep_debt'),'tension':get(s,'body.tension'),'asleep':get(s,'body.asleep')});
   kv('relationship-kv',{'trust':get(s,'relationship.trust'),'affection':get(s,'relationship.affection'),'patience':get(s,'relationship.patience')});
   const d=s.last_decision||{};kv('last',{'behavior':d.behavior||'-','scenario':d.scenario||'-','turn':d.turn});

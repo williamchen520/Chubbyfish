@@ -46,6 +46,7 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(snapshot["turn"], first["turn"] + 1)
         self.assertIn("valence", snapshot["affect"])
         self.assertIn("ref_arousal", snapshot["affect"])
+        self.assertIn("valence", snapshot["affect_band"])
         self.assertIn("energy", snapshot["body"])
         self.assertIn("trust", snapshot["relationship"])
         self.assertNotIn("这是私密原话", json.dumps(snapshot, ensure_ascii=False))

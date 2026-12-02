@@ -29,7 +29,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               349 个 Python 测试 + 11 个 Node 测试
+tests/               350 个 Python 测试 + 11 个 Node 测试
 ```
 
 ## 快速开始
@@ -70,3 +70,5 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [心智维度讨论与计划](22_mind_dimensions_plan.md)：当前心智引擎 vs 人类维度、四个关键缺口、M1–M9 建设顺序、验收标准和不做清单。
 - [时间设计：事件线与时间线](21_temporal_design.md)：为什么 `dt_turns` 不能同时表示事件、真实时间和调度心跳；两条线如何并行、如何互动，以及状态推进、持久化、测试和迁移方案。
 - [记忆激活：忘却不是删除](memory_activation.md)：ACT-R 激活、访问强化、三级激活、概率召回，以及它和人格回路的解耦契约。
+
+- [情绪动力学 P0](47_affect_dynamics.md)：微噪声、软饱和、基线带。

@@ -133,6 +133,17 @@
           "enabled": true,
           "rate": 0.05
         }
+      },
+      "noise": {
+        "enabled": true,
+        "sigma_valence": 0.02,
+        "sigma_arousal": 0.015,
+        "seed": 17
+      },
+      "soft_margin": 0.03,
+      "band": {
+        "valence": 0.25,
+        "arousal": 0.15
       }
     },
     "temporal": {
