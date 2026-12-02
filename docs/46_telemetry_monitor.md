@@ -65,12 +65,32 @@ GET /v1/telemetry?session_id=...&personality=...
 约 4 分钟窗口
 ```
 
+横轴使用真实时间戳，不是等距点。
+
+超过 10 秒没有采样时，曲线会断开，不再把空白时间段画成连续恢复。
+
 三组曲线：
 
 ```text
 affect        valence / arousal
 body          energy / sleep_debt / tension
 relationship  trust / affection / patience
+```
+
+## 3.1 affect 基线
+
+telemetry 同时返回：
+
+```json
+{"ref_valence": -0.3, "ref_arousal": 0.25}
+```
+
+OU 情绪应回落到基线，不是回到事件前的值。若曲线看起来“回到原值”，先检查：
+
+```text
+是否有会话重启 / 采样断档
+是否被连续事件重新推满
+是否只是被压缩的时间轴
 ```
 
 ## 4. 阈值

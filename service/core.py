@@ -1419,6 +1419,8 @@ class ChubbyService:
                 "valence": round(float(affect.get("valence", 0.0)), 4),
                 "arousal": round(float(affect.get("arousal", 0.0)), 4),
                 "tension": round(float(affect.get("tension", 0.0)), 4),
+                "ref_valence": round(float(affect.get("ref_valence", 0.0)), 4),
+                "ref_arousal": round(float(affect.get("ref_arousal", 0.25)), 4),
             },
             "body": {
                 "energy": round(float(body.get("energy", 0.0)), 4),

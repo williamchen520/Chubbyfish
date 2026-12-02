@@ -81,7 +81,9 @@ function draw(id,items,range){
  const min=(range&&range.min!==undefined)?range.min:0, max=(range&&range.max!==undefined)?range.max:1;
  const c=document.getElementById(id), dpr=devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight;
  c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
- const n=Math.max(2,series[id].length-1), y=v=>8+(1-(v-min)/(max-min))*(h-18);
+ const pts=series[id], y=v=>8+(1-(v-min)/(max-min))*(h-18);
+ const t0=pts.length?Date.parse(pts[0].at):Date.now(), t1=pts.length?Date.parse(pts[pts.length-1].at):t0;
+ const span=Math.max(1000,t1-t0), px=t=>Math.max(0,Math.min(w,(t-t0)/span*w));
  x.strokeStyle='#1e3147';x.lineWidth=1;for(let i=0;i<=4;i++){const yy=8+(h-18)*i/4;x.beginPath();x.moveTo(0,yy);x.lineTo(w,yy);x.stroke()}
  for(const it of items){
   const lo=it.lo,hi=it.hi;
@@ -89,7 +91,11 @@ function draw(id,items,range){
   if(lo!==null){x.beginPath();x.moveTo(0,y(lo));x.lineTo(w,y(lo));x.stroke()}
   if(hi!==null){x.beginPath();x.moveTo(0,y(hi));x.lineTo(w,y(hi));x.stroke()}
   x.setLineDash([]);x.strokeStyle=it.c;x.lineWidth=2;x.beginPath();
-  series[id].forEach((row,i)=>{const v=get(row,it.k);if(typeof v!=='number')return;const px=w*i/n,py=y(Math.max(0,Math.min(1,v)));i?x.lineTo(px,py):x.moveTo(px,py)});
+  let prev=null;
+  pts.forEach(row=>{const v=get(row,it.k);if(typeof v!=='number')return;const at=Date.parse(row.at)||t1;const xx=px(at),yy=y(Math.max(0,Math.min(1,v)));
+   if(prev!==null && at-prev>10000){x.moveTo(xx,yy)}else if(prev===null){x.moveTo(xx,yy)}else{x.lineTo(xx,yy)}
+   prev=at
+  });
   x.stroke();
  }
 }
