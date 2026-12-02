@@ -32,7 +32,7 @@ ASR base/small/流式
 ## 当前状态（冻结）
 
 ```text
-冻结点：perception-freeze-2026-12-02-r9
+冻结点：perception-freeze-2026-12-02-r10
 开发/感知实例：D:\Chubbyfish · 8765 · schema 9
 Observation Host：8767
 Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
@@ -125,6 +125,16 @@ node integrations/chatting-pet/ensure-patch.mjs --check
 ```
 
 详见 [`docs/40_observation_gateway.md`](docs/40_observation_gateway.md)。
+
+### 重启后恢复
+
+DSH 重启会结束原来的 sidecar/plugin 子进程。恢复：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_stack.ps1
+```
+
+脚本拉回 8767、8765、8770，以及 daemon 管理的 system audio worker。详见 [`docs/41_start_stack.md`](docs/41_start_stack.md)。
 
 ## 30 秒跑通
 
@@ -254,16 +264,16 @@ episode → session → emotion_objects → emotion_knot memory
 |---|---:|---:|
 | 核心运行时（`chubbyfish/` + `service/`） | 70 | 12,147 |
 | 测试（`tests/`） | 61 | 5,345 |
-| 桌宠/LLM 接入（`integrations/`） | 20 | 1,807 |
+| 桌宠/LLM 接入（`integrations/`） | 21 | 2,034 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
-| 工具脚本（`scripts/`） | 17 | 2,411 |
+| 工具脚本（`scripts/`） | 18 | 2,530 |
 | 合约（`contracts/`） | 14 | 4,547 |
-| 文档（`docs/`） | 58 | 10,917 |
-| 其他（根目录 / CI / 资源） | 60 | 6,934 |
-| **合计** | **350** | **约 5.00 万行** |
+| 文档（`docs/`） | 59 | 11,050 |
+| 其他（根目录 / CI / 资源） | 60 | 6,944 |
+| **合计** | **352** | **约 5.03 万行** |
 
-仓库 tracked 文件 350 个（347 个文本 + 3 个二进制）。文本合计 50,054 行；其中 Python 25367 行。测试：338 个 Python + 16 个 Node。
+仓库 tracked 文件 352 个（349 个文本 + 3 个二进制）。文本合计 50,261 行；其中 Python 25,367 行。测试：338 个 Python + 16 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 

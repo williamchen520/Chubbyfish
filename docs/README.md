@@ -1,6 +1,7 @@
 # 文档入口
 
-- - [Observation Gateway](40_observation_gateway.md)：B站 / QQ 外部信息先进入观察，再进入心智引擎。
+- - - [一键启动开发栈](41_start_stack.md)：DSH 重启后恢复 8765 / 8767 / 8770 与音频 worker。
+[Observation Gateway](40_observation_gateway.md)：B站 / QQ 外部信息先进入观察，再进入心智引擎。
 [预研计划表](39_pre_research_plan.md)：未实现/弱实现项、优先级、验收标准、明确不做。
 
 
