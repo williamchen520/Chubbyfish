@@ -46,3 +46,29 @@ class PluginRegistry:
     def remove(self, plugin_id: str) -> bool:
         with self._lock:
             return self._plugins.pop(plugin_id, None) is not None
+
+
+class ManifestWatcher:
+    """Detect manifest directory changes and rebuild a fresh registry."""
+
+    def __init__(self, path: str | Path):
+        self.path = Path(path)
+        self._snapshot = self._scan()
+
+    def _scan(self) -> Dict[str, tuple]:
+        rows = {}
+        if self.path.is_dir():
+            for file in sorted(self.path.glob("*.json")):
+                stat = file.stat()
+                rows[file.name] = (stat.st_mtime_ns, stat.st_size)
+        return rows
+
+    def changed(self) -> bool:
+        return self._scan() != self._snapshot
+
+    def reload(self) -> "PluginRegistry":
+        registry = PluginRegistry()
+        if self.path.is_dir():
+            registry.load_directory(self.path)
+        self._snapshot = self._scan()
+        return registry

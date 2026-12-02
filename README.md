@@ -14,7 +14,7 @@
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
-- `tests/`：328 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
+- `tests/`：331 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
 
 ## 30 秒跑通
 
@@ -142,18 +142,18 @@ episode → session → emotion_objects → emotion_knot memory
 
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
-| 核心运行时（`chubbyfish/` + `service/`） | 66 | 11,536 |
-| 测试（`tests/`） | 57 | 5,007 |
+| 核心运行时（`chubbyfish/` + `service/`） | 67 | 11,764 |
+| 测试（`tests/`） | 58 | 5,094 |
 | 桌宠/LLM 接入（`integrations/`） | 17 | 1,477 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
 | 工具脚本（`scripts/`） | 16 | 2,230 |
-| 合约（`contracts/`） | 13 | 4,397 |
-| 文档（`docs/`） | 50 | 9,938 |
+| 合约（`contracts/`） | 14 | 4,435 |
+| 文档（`docs/`） | 51 | 10,082 |
 | 其他（根目录 / CI / 资源） | 59 | 6,558 |
-| **合计** | **328** | **约 4.70 万行** |
+| **合计** | **332** | **约 4.75 万行** |
 
-仓库 tracked 文件 328 个（325 个文本 + 3 个二进制）。文本合计 46,956 行；其中 Python 24,228 行。测试：328 个 Python + 11 个 Node。
+仓库 tracked 文件 332 个（329 个文本 + 3 个二进制）。文本合计 47,477 行；其中 Python 24,545 行。测试：331 个 Python + 11 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -299,6 +299,30 @@ out/experiment/summary.json
 ```
 
 真实 `experiments/manifest.json` 与 `daily_survey.csv` 是本地文件，不提交。
+
+## 插件进程管理（Phase 4）
+
+库级能力，管理本地受信任插件进程：
+
+```python
+from chubbyfish.plugin_process import PluginProcessManager
+
+manager = PluginProcessManager.from_file("contracts/plugin_processes.json")
+manager.start("perception.audio")
+manager.status("perception.audio")
+manager.health("perception.audio")
+manager.stop("perception.audio")
+```
+
+```text
+start / stop / restart
+health_url 仅 localhost
+permissions 允许列表
+manifest hot reload
+shell=False
+```
+
+这是 lifecycle 管理，不是 OS 沙箱。详见 [docs/33_plugin_process.md](docs/33_plugin_process.md)。
 
 ## 插件 Supervisor（Phase 3）
 

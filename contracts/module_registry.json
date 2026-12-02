@@ -829,6 +829,31 @@
       ],
       "kill_switch": null,
       "falsification": null
+    },
+    {
+      "id": "plugin.process",
+      "path": "chubbyfish/plugin_process.py",
+      "status": "experimental",
+      "owner": "integration",
+      "blast_radius": "L2",
+      "layer": "research",
+      "diagram_group": "research",
+      "depends_on": [
+        "plugin.api"
+      ],
+      "inputs": [
+        "local process config"
+      ],
+      "outputs": [
+        "plugin lifecycle",
+        "health status"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_plugin_process.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
     }
   ]
 }

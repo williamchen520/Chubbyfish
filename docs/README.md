@@ -19,7 +19,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               328 个 Python 测试 + 11 个 Node 测试
+tests/               331 个 Python 测试 + 11 个 Node 测试
 ```
 
 ## 快速开始
@@ -41,6 +41,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [选择理论的算法位置](choice_theory.md)：Thurstone / Bradley–Terry / Luce / McFadden / 前景理论 / DFT / 贝叶斯采样的核对与映射，说明我们的 softmax 是 conditional logit，以及哪些只能借概念。
 - [机器可读架构](architecture.json)：从 module_registry 生成，`--check` 防漂移。
 - [治理规则](../GOVERNANCE.md)：自适应 SDD、Falsify、Codemap、L0–L3 变更等级。
+- [插件进程管理（Phase 4）](33_plugin_process.md)：start/stop/restart、权限允许列表、manifest 热加载；非 OS 沙箱。
 - [插件 Supervisor（Phase 3）](32_plugin_supervisor.md)：health、timeout、熔断、版本审计、仅本地 endpoint。
 - [进程外 Observation Host（Phase 2）](31_plugin_host.md)：8767、TTL 队列、manifest、drain 到 decide。
 - [插件边界（Phase 1）](30_plugin_boundary.md)：Observation/Manifest 契约、注册表、插件只报告不修改。

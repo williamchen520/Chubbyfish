@@ -1,0 +1,13 @@
+{
+  "plugins": [
+    {
+      "plugin_id": "perception.audio",
+      "command": ["python", "-m", "sensory_plugin.audio"],
+      "cwd": "D:\\Sensory",
+      "env": {"SENSORY_MODE": "local"},
+      "permissions": ["microphone"],
+      "health_url": "http://127.0.0.1:8770/health",
+      "log_path": "out/perception.audio.log"
+    }
+  ]
+}

@@ -357,6 +357,17 @@
         "plugin.api",
         "plugin.registry"
       ]
+    },
+    {
+      "id": "plugin.process",
+      "path": "chubbyfish/plugin_process.py",
+      "layer": "research",
+      "diagram_group": "research",
+      "status": "experimental",
+      "blast_radius": "L2",
+      "depends_on": [
+        "plugin.api"
+      ]
     }
   ],
   "edges": [
@@ -547,11 +558,15 @@
     {
       "from": "plugin.registry",
       "to": "plugin.supervisor"
+    },
+    {
+      "from": "plugin.api",
+      "to": "plugin.process"
     }
   ],
   "stats": {
-    "modules": 31,
-    "edges": 47,
+    "modules": 32,
+    "edges": 48,
     "layers": 8
   }
 }
