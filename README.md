@@ -385,7 +385,7 @@ episode → session → emotion_objects → emotion_knot memory
 | 其他（根目录 / CI / 资源） | 60 | 7,059 |
 | **合计** | **359** | **约 5.14 万行** |
 
-仓库 tracked 文件 357 个（354 个文本 + 3 个二进制）。文本合计 51,678 行；其中 Python 25418 行。测试：346 个 Python + 18 个 Node。
+仓库 tracked 文件 359 个（356 个文本 + 3 个二进制）。文本合计 51,705 行；其中 Python 25418 行。测试：346 个 Python + 19 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 

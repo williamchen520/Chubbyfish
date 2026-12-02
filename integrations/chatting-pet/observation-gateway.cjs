@@ -19,6 +19,20 @@ function observationId(prefix) {
   return `${prefix}_${randomUUID().replace(/-/g, '').slice(0, 24)}`;
 }
 
+const recentTexts = new Map();
+
+function noveltyFor(text) {
+  const key = String(text || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  if (!key) return 0.5;
+  const seen = recentTexts.has(key);
+  recentTexts.set(key, Date.now());
+  while (recentTexts.size > 200) {
+    const oldest = recentTexts.keys().next().value;
+    recentTexts.delete(oldest);
+  }
+  return seen ? 0.2 : 0.8;
+}
+
 function baseObservation({
   source, content, modality = 'text', salience_hint = 0.35,
   stimulus_class = 'unknown', speaker = 'unknown', addressed_to = 'unknown',
@@ -51,6 +65,7 @@ function biliObservation(pick) {
   return baseObservation({
     source: 'bilibili',
     urgency: 0.15,
+    novelty: noveltyFor(item.title + ' ' + item.bvid),
     stimulus_class: 'third_party',
     speaker: 'third_party',
     addressed_to: 'user',
@@ -78,6 +93,7 @@ function qqObservation(lines, uid) {
   return baseObservation({
     source: 'qq',
     urgency: 0.2,
+    novelty: noveltyFor((rows || []).join(' ')),
     stimulus_class: 'third_party',
     speaker: 'third_party',
     addressed_to: 'user',
@@ -95,6 +111,7 @@ function taskObservation(kind, summary) {
   return baseObservation({
     source: 'pet_task',
     urgency: 0.5,
+    novelty: noveltyFor(kind + ' ' + summary),
     stimulus_class: 'tool_result',
     speaker: 'agent',
     addressed_to: 'nobody',
@@ -114,6 +131,7 @@ function screenObservation(snapshot) {
     source: 'screen',
     modality: 'screen',
     urgency: 0.65,
+    novelty: noveltyFor(item.title + ' ' + item.text),
     stimulus_class: 'screen_content',
     speaker: 'unknown',
     addressed_to: 'user',
@@ -133,6 +151,7 @@ function selfPlayObservation(snapshot) {
   return baseObservation({
     source: 'self_play',
     urgency: 0.4,
+    novelty: noveltyFor(item.title),
     modality: 'other',
     content: {
       type: 'desktop_action',
@@ -149,6 +168,7 @@ function voiceObservation(transcript) {
     source: 'voice',
     modality: 'voice',
     urgency: 0.35,
+    novelty: noveltyFor(transcript),
     stimulus_class: 'user_ambient',
     speaker: 'user',
     addressed_to: 'unknown',

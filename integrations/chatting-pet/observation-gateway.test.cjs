@@ -74,3 +74,10 @@ test('task summaries become untrusted observations', () => {
   assert.equal(row.content.kind, 'wechat');
   assert.equal(row.content.summary, '群里有人说周末聚餐');
 });
+
+test('repeated content gets lower novelty', () => {
+  const first = gateway.biliObservation({ bvid: 'BVnovelty', title: 'novelty-probe' });
+  const second = gateway.biliObservation({ bvid: 'BVnovelty', title: 'novelty-probe' });
+  assert.equal(first.novelty, 0.8);
+  assert.equal(second.novelty, 0.2);
+});

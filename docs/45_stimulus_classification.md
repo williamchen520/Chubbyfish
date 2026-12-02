@@ -155,7 +155,7 @@ system_audio    urgency 0.20
 bilibili        urgency 0.15
 ```
 
-同理，同 class 内先按 urgency、再按 novelty 排序；novelty 越高越靠前。
+同 class 内先按 urgency、再按 novelty 排序；novelty 越高越靠前。
 
 ## 9. 跨来源去重
 
