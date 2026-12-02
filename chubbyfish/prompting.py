@@ -120,9 +120,6 @@ def render_anchor(out: StepOutput, cfg: Config) -> str:
     active_intentions = out.intentions_due or out.intentions
     if active_intentions:
         lines.append("【待办】\n" + intention_module.summary(active_intentions))
-    user_summary = user_model_module.summary(out.user_model)
-    if user_summary:
-        lines.append("【关于你】\n" + user_summary)
     body_summary = body_state_module.summary(out.body_state)
     if body_summary:
         lines.append("【身体】\n" + body_summary)
@@ -196,6 +193,9 @@ def render_directive(
         f"【行为姿态】{definition['label']}（{out.behavior}）",
         f"【执行要求】{definition['directive']}",
     ]
+    user_summary = user_model_module.summary(out.user_model)
+    if user_summary:
+        parts.append("【关于你】\n" + user_summary)
     if len(out.sequence) > 1:
         follow = cfg.raw["behaviors"]["definitions"].get(out.sequence[1], {})
         parts.append(

@@ -32,7 +32,7 @@ ASR base/small/流式
 ## 当前状态（冻结）
 
 ```text
-冻结点：perception-freeze-2026-12-02-r3
+冻结点：perception-freeze-2026-12-02-r4
 开发/感知实例：D:\Chubbyfish · 8765 · schema 9
 Observation Host：8767
 Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
@@ -232,17 +232,17 @@ episode → session → emotion_objects → emotion_knot memory
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
 | 核心运行时（`chubbyfish/` + `service/`） | 70 | 12,147 |
-| 测试（`tests/`） | 61 | 5,344 |
+| 测试（`tests/`） | 61 | 5,345 |
 | 桌宠/LLM 接入（`integrations/`） | 17 | 1,477 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
 | 工具脚本（`scripts/`） | 17 | 2,410 |
 | 合约（`contracts/`） | 14 | 4,522 |
-| 文档（`docs/`） | 57 | 10,783 |
-| 其他（根目录 / CI / 资源） | 60 | 6,910 |
+| 文档（`docs/`） | 57 | 10,788 |
+| 其他（根目录 / CI / 资源） | 60 | 6,913 |
 | **合计** | **345** | **约 4.93 万行** |
 
-仓库 tracked 文件 345 个（342 个文本 + 3 个二进制）。文本合计 49,282 行；其中 Python 25,365 行。测试：338 个 Python + 11 个 Node。
+仓库 tracked 文件 345 个（342 个文本 + 3 个二进制）。文本合计 49,291 行；其中 Python 25,366 行。测试：338 个 Python + 11 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -326,6 +326,9 @@ out/                       运行产物（报告、图、权重、审计日志�
 详见 [docs/28_embedding.md](docs/28_embedding.md)。
 
 ## 提示词所有权
+
+`render_directive()` 与 `render_chat_anchor()` 都包含 `【关于你】` 身份摘要。
+
 
 语言实现层可以从 Chubbyfish、宿主或无提示词三种方式接管：
 

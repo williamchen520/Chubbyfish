@@ -110,6 +110,7 @@ class UserModelTest(unittest.TestCase):
         self.assertEqual(result["user_id"], "u-prompt")
         self.assertIn("喜欢猫", result["user_model"]["facts"][0]["text"])
         self.assertIn("【关于你】", result["chat_directive"])
+        self.assertIn("【关于你】", result["directive"])
 
 
 if __name__ == "__main__":

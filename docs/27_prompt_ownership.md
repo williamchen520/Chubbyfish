@@ -168,3 +168,8 @@ off 不再给语言层任何姿态信息
 ```
 
 如果使用 `off`，请确认宿主自己的提示词能承担角色实现，否则 Live2D 有表情，语言会变得通用。
+
+
+## Identity in directive
+
+`render_directive()` 现在直接包含 `【关于你】` 身份摘要。`render_chat_anchor()` 也单独包含同一摘要；不会只依赖工具层额外注入。
