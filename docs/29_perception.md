@@ -127,7 +127,7 @@ python integrations\screen_observer\screen_observer.py `
   --session-id screen-demo --consent
 ```
 
-只读取前台窗口：
+默认只读取前台窗口：
 
 ```text
 app
@@ -135,6 +135,26 @@ title
 ```
 
 不截图、不做 OCR。
+
+显式 OCR（可选）：
+
+```powershell
+python integrations\screen_observer\screen_observer.py `
+  --session-id screen-demo --consent `
+  --ocr-command "tesseract {image} stdout -l chi_sim+eng"
+```
+
+行为：
+
+```text
+只截前台窗口
+写入临时 PNG
+OCR 命令读取 {image}
+只发送脱敏后的文本
+临时 PNG 在 finally 中删除
+```
+
+`--ocr-command` 是操作者显式提供的本地命令；observer 不内置 OCR 引擎，也不自动安装。
 
 必须先有明确用户请求，observer 才会接受 `--consent`；没有 `--consent` 直接拒绝。
 

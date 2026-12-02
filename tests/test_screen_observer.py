@@ -16,6 +16,14 @@ class ScreenObserverTest(unittest.TestCase):
         self.assertEqual(row["consent"], "explicit")
         self.assertLessEqual(row["ttl_seconds"], 120)
 
+    def test_ocr_command_marks_observation_as_ocr(self):
+        command = f'"{sys.executable}" -c "print(\'hello screen\')"'
+        text = screen_observer.run_ocr("unused.png", command)
+        row = screen_observer.build_observation("Code", "engine.py", text)
+        self.assertEqual(row["kind"], "ocr")
+        self.assertIn("hello screen", row["text"])
+        self.assertEqual(row["consent"], "explicit")
+
     def test_refuses_without_explicit_consent(self):
         self.assertEqual(screen_observer.main(["--session-id", "s"]), 2)
 
