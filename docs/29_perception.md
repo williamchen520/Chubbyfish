@@ -117,3 +117,30 @@ VLM
 ```
 
 这些属于下一阶段，当前只提供接收与注意力通道。
+
+## 8. 窗口观察器
+
+当前提供 one-shot observer：
+
+```powershell
+python integrations\screen_observer\screen_observer.py `
+  --session-id screen-demo --consent
+```
+
+只读取前台窗口：
+
+```text
+app
+title
+```
+
+不截图、不做 OCR。
+
+必须先有明确用户请求，observer 才会接受 `--consent`；没有 `--consent` 直接拒绝。
+
+dry-run：
+
+```powershell
+python integrations\screen_observer\screen_observer.py `
+  --session-id screen-demo --consent --dry-run
+```

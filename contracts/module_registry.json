@@ -651,6 +651,30 @@
       ],
       "kill_switch": null,
       "falsification": null
+    },
+    {
+      "id": "perception.observer",
+      "path": "integrations/screen_observer/screen_observer.py",
+      "status": "experimental",
+      "owner": "integration",
+      "blast_radius": "L1",
+      "layer": "research",
+      "diagram_group": "research",
+      "depends_on": [
+        "perception.screen"
+      ],
+      "inputs": [
+        "foreground window"
+      ],
+      "outputs": [
+        "structured screen observation"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_screen_observer.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
     }
   ]
 }

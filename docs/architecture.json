@@ -278,6 +278,17 @@
       "status": "experimental",
       "blast_radius": "L2",
       "depends_on": []
+    },
+    {
+      "id": "perception.observer",
+      "path": "integrations/screen_observer/screen_observer.py",
+      "layer": "research",
+      "diagram_group": "research",
+      "status": "experimental",
+      "blast_radius": "L1",
+      "depends_on": [
+        "perception.screen"
+      ]
     }
   ],
   "edges": [
@@ -428,11 +439,15 @@
     {
       "from": "service.core",
       "to": "experiment.export"
+    },
+    {
+      "from": "perception.screen",
+      "to": "perception.observer"
     }
   ],
   "stats": {
-    "modules": 24,
-    "edges": 37,
+    "modules": 25,
+    "edges": 38,
     "layers": 8
   }
 }
