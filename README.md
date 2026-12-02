@@ -32,7 +32,7 @@ ASR base/small/流式
 ## 当前状态（冻结）
 
 ```text
-冻结点：perception-freeze-2026-12-02-r12
+冻结点：perception-freeze-2026-12-02-r13
 开发/感知实例：D:\Chubbyfish · 8765 · schema 9
 Observation Host：8767
 Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
