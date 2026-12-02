@@ -37,6 +37,31 @@ class EchoTest(unittest.TestCase):
         self.assertLess(abs(negative["dv"]), abs(positive["dv"]))
         self.assertEqual(negative["sources"][0]["memory_id"], "neg")
 
+    def test_echo_cooldown_and_repeat_penalty(self):
+        now = time.time()
+        cfg = {"enabled": True, "gain": 0.3, "max_echo": 0.25,
+               "cooldown_turns": 4, "max_per_memory": 2, "repeat_penalty": 0.5}
+        row = {"affect_tag": {"v": -0.6, "a": 0.0}, "recall_probability": 1.0,
+               "created_at": now, "memory_id": "m1"}
+        history = {}
+        first = echo.estimate([row], now=now, cfg=cfg, turn=1, history=history)
+        self.assertGreater(abs(first["dv"]), 0)
+        echo.remember(history, first, 1)
+        blocked = echo.estimate([row], now=now, cfg=cfg, turn=2, history=history)
+        self.assertEqual(blocked["sources"], [])
+        later = echo.estimate([row], now=now, cfg=cfg, turn=6, history=history)
+        self.assertTrue(later["sources"])
+        self.assertLess(abs(later["dv"]), abs(first["dv"]))
+
+    def test_neutral_guard_suppresses_echo(self):
+        cfg = {"enabled": True, "neutral_guard": True}
+        result = echo.estimate(
+            [{"affect_tag": {"v": -0.8, "a": 0.2}, "memory_id": "m"}],
+            cfg=cfg, neutral=True,
+        )
+        self.assertEqual(result["reason"], "neutral_input")
+        self.assertEqual(result["dv"], 0.0)
+
     def test_echo_flows_through_engine_recall(self):
         with tempfile.TemporaryDirectory() as td:
             memory = PersonalityMemory(Path(td) / "memory.jsonl")

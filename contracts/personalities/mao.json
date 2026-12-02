@@ -132,7 +132,11 @@
         "reconsolidation": {
           "enabled": true,
           "rate": 0.05
-        }
+        },
+        "neutral_guard": false,
+        "cooldown_turns": 4,
+        "max_per_memory": 2,
+        "repeat_penalty": 0.5
       },
       "noise": {
         "enabled": true,

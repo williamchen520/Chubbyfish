@@ -31,12 +31,20 @@ def estimate(
     recalled: Iterable[Dict[str, Any]],
     now: Optional[float] = None,
     cfg: Optional[Dict[str, Any]] = None,
+    turn: Optional[int] = None,
+    history: Optional[Dict[str, Dict[str, Any]]] = None,
+    neutral: bool = False,
 ) -> Dict[str, Any]:
     cfg = dict(cfg or {})
     if not cfg.get("enabled", False):
         return {
             "enabled": False, "strength": 0.0, "dv": 0.0, "da": 0.0,
             "sources": [], "reason": "disabled",
+        }
+    if neutral and cfg.get("neutral_guard", False):
+        return {
+            "enabled": True, "strength": 0.0, "dv": 0.0, "da": 0.0,
+            "sources": [], "reason": "neutral_input",
         }
     gain = max(0.0, float(cfg.get("gain", 0.3)))
     max_echo = max(0.0, float(cfg.get("max_echo", 0.25)))
@@ -57,11 +65,21 @@ def estimate(
         ta = float(tag.get("a", 0.0))
         if abs(tv) + abs(ta) < min_tag:
             continue
+        memory_id = str(row.get("memory_id") or "")
+        prior = (history or {}).get(memory_id, {}) if memory_id else {}
+        repeats = int(prior.get("count", 0) or 0)
+        last_turn = prior.get("last_turn")
+        if turn is not None and last_turn is not None:
+            if int(turn) - int(last_turn) < int(cfg.get("cooldown_turns", 0) or 0):
+                continue
+        if int(cfg.get("max_per_memory", 0) or 0) > 0 and repeats >= int(cfg["max_per_memory"]):
+            continue
         r = float(row.get("recall_probability", row.get("activation", 0.0)))
         r = _clamp(r, 0.0, 1.0)
         half = negative_half if tv < 0 else positive_half
         f = 0.5 ** (_age_days(row, now) / half)
-        weight = r * f
+        penalty = float(cfg.get("repeat_penalty", 1.0) or 1.0) ** repeats
+        weight = r * f * max(0.0, min(1.0, penalty))
         total += weight
         weighted_v += weight * tv
         weighted_a += weight * ta
@@ -87,3 +105,18 @@ def estimate(
         "sources": sources[:8],
         "reason": "recalled_tagged_memory",
     }
+
+
+def remember(history: Dict[str, Dict[str, Any]], result: Dict[str, Any],
+             turn: int) -> None:
+    """Record which memories actually emitted echo, for cooldown/penalty."""
+    for source in result.get("sources") or []:
+        memory_id = str(source.get("memory_id") or "")
+        if not memory_id:
+            continue
+        row = history.setdefault(memory_id, {"count": 0, "last_turn": 0})
+        row["count"] = int(row.get("count", 0)) + 1
+        row["last_turn"] = int(turn)
+    if len(history) > 200:
+        for key in list(history)[:-200]:
+            history.pop(key, None)

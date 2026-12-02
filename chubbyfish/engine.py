@@ -120,6 +120,7 @@ class PersonalityEngine:
         self.backend: PolicyBackend = self._make_backend(backend)
         self.rng = random.Random(seed)
         self.seed = seed
+        self.echo_history: dict[str, dict] = {}
         self.last_behavior: Optional[str] = None
         self.goals: Dict[str, float] = dict(goal.DEFAULT)
         self._last_appraisal: Optional[Dict[str, Any]] = None
@@ -186,6 +187,7 @@ class PersonalityEngine:
                                           self.weights_key)
         self.affect_state = self.affect_model.initial()
         self.evidence.reset()
+        self.echo_history = {}
         self.last_behavior = None
         self.goals = dict(goal.DEFAULT)
         self._last_appraisal = None
@@ -292,6 +294,9 @@ class PersonalityEngine:
             recalled,
             now=time.time(),
             cfg=cfg.affect_cfg.get("echo", {}),
+            turn=inp.turn,
+            history=self.echo_history,
+            neutral=not bool(inp.events),
         )
         resolved = []
         affect_drivers = []
@@ -322,6 +327,7 @@ class PersonalityEngine:
         if echo["enabled"] and (echo["dv"] or echo["da"]):
             resolved.append((echo["dv"], echo["da"], 1.0))
             affect_drivers.append({"source": "echo", "dv": echo["dv"], "da": echo["da"]})
+            echo_module.remember(self.echo_history, echo, inp.turn)
         self.affect_state = self.affect_model.apply_events(
             self.affect_state, resolved, dt=dt,
             local_hour=inp.local_hour,
@@ -869,6 +875,7 @@ class PersonalityEngine:
             "turn": self.turn,
             "prev_scenario": self._prev_scenario,
             "adaptive": self.adaptive.export_state() if self.adaptive is not None else None,
+            "echo_history": dict(self.echo_history),
         }
 
     def restore_state(self, state: Dict[str, Any]) -> None:
@@ -894,6 +901,10 @@ class PersonalityEngine:
         self._prev_scenario = state.get("prev_scenario")
         if self.adaptive is not None and state.get("adaptive"):
             self.adaptive.restore_state(state["adaptive"])
+        self.echo_history = {
+            str(k): dict(v) for k, v in (state.get("echo_history") or {}).items()
+            if isinstance(v, dict)
+        }
         # jump alerts restart after a restore: we do not persist the old vector
         self._prev_probs = None
 

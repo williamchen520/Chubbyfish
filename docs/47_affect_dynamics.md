@@ -116,10 +116,33 @@ test_noise_moves_off_baseline_without_events
 始终在 bounds 内
 ```
 
-## 8. 后续
+## 8. P1：echo 限制
+
+`chubby_ab` 的 echo 配置：
+
+```json
+{
+  "neutral_guard": true,
+  "cooldown_turns": 4,
+  "max_per_memory": 2,
+  "repeat_penalty": 0.5
+}
+```
+
+含义：
 
 ```text
-P1：echo 强度限制
+中性输入不触发 echo
+同一记忆 4 回合冷却
+同一记忆最多 2 次 echo
+第二次强度乘 0.5
+```
+
+`mao` 保留 neutral_guard=false，便于对照。
+
+## 9. 后续
+
+```text
 P2：关系慢变量 + 噪声
 P3：监控画基线带与断档标记
 ```
