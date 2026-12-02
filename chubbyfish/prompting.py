@@ -50,6 +50,7 @@ def select_observation_lines(percepts, limit: int = 2):
     self-output never become prompt rows.
     """
     rows = []
+    seen = set()
     for row in percepts or []:
         if row.get("kind") != "observation":
             continue
@@ -58,9 +59,27 @@ def select_observation_lines(percepts, limit: int = 2):
             continue
         if float(row.get("salience", 0.0)) < 0.5:
             continue
-        rows.append((OBSERVATION_PRIORITY.get(cls, 5), -float(row.get("salience", 0.0)), row))
+        text = str(row.get("text", ""))[:240]
+        key = (cls, text)
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append((OBSERVATION_PRIORITY.get(cls, 5), -float(row.get("salience", 0.0)), cls, text))
     rows.sort(key=lambda item: (item[0], item[1]))
-    return [str(row.get("text", ""))[:240] for _, _, row in rows[:limit]]
+    has_direct = any(item[2] == "user_direct" for item in rows)
+    selected = []
+    third_party = 0
+    for _, _, cls, text in rows:
+        if cls == "third_party":
+            if has_direct:
+                continue
+            if third_party >= 1:
+                continue
+            third_party += 1
+        selected.append(text)
+        if len(selected) >= limit:
+            break
+    return selected
 
 
 def prompting_mode(cfg: Config) -> str:

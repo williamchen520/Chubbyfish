@@ -125,6 +125,13 @@ user_direct
 
 third_party
   → 可以进入观察，但排在 direct / tool / screen 之后
+
+去重与上限：
+
+```text
+相同 class + text 只保留一条
+有 user_direct 时 third_party 不进入
+没有 direct 时最多 1 条 third_party
 ```
 
 ## 8. 未做

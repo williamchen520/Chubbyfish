@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from chubbyfish import attention, perception
+from chubbyfish.prompting import select_observation_lines
 from service.core import ChubbyService
 
 
@@ -79,6 +80,16 @@ class PerceptionTest(unittest.TestCase):
         self.assertIn("B站台词", directive)
         self.assertNotIn("旁边的声音", directive)
         self.assertNotIn("自己的声音", directive)
+
+    def test_observation_dedupe_and_third_party_cap(self):
+        rows = [
+            {"kind": "observation", "stimulus_class": "third_party", "salience": 1.0, "text": "同一条"},
+            {"kind": "observation", "stimulus_class": "third_party", "salience": 1.0, "text": "同一条"},
+            {"kind": "observation", "stimulus_class": "third_party", "salience": 1.0, "text": "另一条"},
+            {"kind": "observation", "stimulus_class": "user_direct", "salience": 1.0, "text": "用户直接说"},
+        ]
+        selected = select_observation_lines(rows)
+        self.assertEqual(selected, ["用户直接说"])
 
     def test_explicit_look_request_is_one_shot(self):
         self.assertEqual(perception.request_from_text("看看这个")["action"], "observe")
