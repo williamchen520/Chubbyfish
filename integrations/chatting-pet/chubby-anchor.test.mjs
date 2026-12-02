@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createChubbyAnchor, textFeedback, userUtterance } from "./chubby-anchor.mjs";
+import { createChubbyAnchor, lookRequest, textFeedback, userUtterance } from "./chubby-anchor.mjs";
 
 test("sentiment: praise is positive, insult is negative, 不喜欢 is negative", () => {
   assert.ok(textFeedback("你真聪明，好棒") > 0);
@@ -74,4 +74,11 @@ test("synthetic idle/task prompts become control text, not memory", () => {
   const rendered = "【你脑子里的记忆】\n【刚才和主人聊过】\n主人：今天有点累";
   assert.equal(userUtterance(rendered), "今天有点累");
   assert.equal(userUtterance("今天有点累"), "今天有点累");
+});
+
+test("explicit screen request matches, capability question does not", () => {
+  assert.equal(lookRequest("帮我看看屏幕上写了什么"), true);
+  assert.equal(lookRequest("看一下当前窗口的文字"), true);
+  assert.equal(lookRequest("你能看屏幕吗？"), false);
+  assert.equal(lookRequest("今天有点累"), false);
 });

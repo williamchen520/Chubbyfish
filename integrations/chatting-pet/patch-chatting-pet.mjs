@@ -69,6 +69,7 @@ if (!apply) {
 }
 
 copyFileSync(join(here, "chubby-anchor.mjs"), join(pkg, "lib", "chubby-anchor.mjs"));
+copyFileSync(join(here, "screen_ocr.ps1"), join(pkg, "lib", "screen_ocr.ps1"));
 writeFileSync(`${indexPath}.bak`, raw, "utf8");
 writeFileSync(indexPath, crlf ? patched.replace(/\n/g, "\r\n") : patched, "utf8");
 console.log(`patched ${indexPath}`);

@@ -33,6 +33,8 @@ if (!existsSync(pkg)) {
 
 const indexPath = join(pkg, "lib", "index.js");
 const modulePath = join(pkg, "lib", "chubby-anchor.mjs");
+const ocrPath = join(pkg, "lib", "screen_ocr.ps1");
+const ocrSource = join(here, "screen_ocr.ps1");
 const observationHelper = join(pkg, "runtime", "electron-helper", "voice-module.js");
 const observationModule = join(pkg, "runtime", "electron-helper", "observation-gateway.cjs");
 const observationSource = join(here, "observation-gateway.cjs");
@@ -54,6 +56,7 @@ const marked = text.includes("chubby-anchor.mjs");
 const moduleSource = readFileSync(join(here, "chubby-anchor.mjs"));
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 const moduleCurrent = existsSync(modulePath) && digest(readFileSync(modulePath)) === digest(moduleSource);
+const ocrCurrent = existsSync(ocrPath) && digest(readFileSync(ocrPath)) === digest(readFileSync(ocrSource));
 const observationText = existsSync(observationHelper) ? readFileSync(observationHelper, "utf8") : "";
 const observationPatched = observationText.includes("observation-gateway.cjs");
 const idlePatched = observationText.includes("externalRows.push(observationGateway.screenObservation");
@@ -64,12 +67,13 @@ console.log(`package: ${pkg}`);
 console.log(`version: ${version}`);
 console.log(`index patched: ${marked}`);
 console.log(`module current: ${moduleCurrent}`);
+console.log(`OCR script current: ${ocrCurrent}`);
 console.log(`observation patched: ${observationPatched}`);
 console.log(`screen/self-play patched: ${idlePatched}`);
 console.log(`executor result patched: ${executorPatched}`);
 console.log(`observation module current: ${observationCurrent}`);
 
-if (marked && moduleCurrent && observationPatched && idlePatched && executorPatched && observationCurrent) {
+if (marked && moduleCurrent && ocrCurrent && observationPatched && idlePatched && executorPatched && observationCurrent) {
   console.log("ok: patch is current");
   process.exit(0);
 }
@@ -117,5 +121,7 @@ if (!marked) {
 }
 
 copyFileSync(join(here, "chubby-anchor.mjs"), modulePath);
+copyFileSync(ocrSource, ocrPath);
 console.log("module refreshed from repo");
+console.log("OCR script refreshed from repo");
 process.exit(0);

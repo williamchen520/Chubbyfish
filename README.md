@@ -146,6 +146,27 @@ python -m sensory.system_audio --once --seconds 10 --model tiny
 
 详见 [`docs/40_observation_gateway.md`](docs/40_observation_gateway.md) 与 `D:\Sensory\docs\system_audio.md`。
 
+### 显式看屏幕
+
+对桌宠说：
+
+```text
+帮我看看屏幕上写了什么
+看一下当前窗口的文字
+```
+
+它会：
+
+```text
+截当前窗口
+  → Windows OCR
+  → screen observation
+  → /v1/decide
+  → 【观察】
+```
+
+不需要 Tesseract；使用 Windows 自带 OCR。详见 [`docs/44_screen_ocr.md`](docs/44_screen_ocr.md)。
+
 ### 表现层 prompt 审计
 
 已把 `dsh-chatting-pet` 表现层的所有 `/chat` 入口查了一遍：
@@ -323,16 +344,16 @@ episode → session → emotion_objects → emotion_knot memory
 |---|---:|---:|
 | 核心运行时（`chubbyfish/` + `service/`） | 70 | 12,147 |
 | 测试（`tests/`） | 61 | 5,345 |
-| 桌宠/LLM 接入（`integrations/`） | 22 | 2,177 |
+| 桌宠/LLM 接入（`integrations/`） | 23 | 2,377 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
 | 工具脚本（`scripts/`） | 18 | 2,527 |
 | 合约（`contracts/`） | 14 | 4,547 |
-| 文档（`docs/`） | 61 | 11,359 |
-| 其他（根目录 / CI / 资源） | 60 | 7,006 |
-| **合计** | **355** | **约 5.08 万行** |
+| 文档（`docs/`） | 62 | 11,481 |
+| 其他（根目录 / CI / 资源） | 60 | 7,027 |
+| **合计** | **357** | **约 5.11 万行** |
 
-仓库 tracked 文件 355 个（352 个文本 + 3 个二进制）。文本合计 50,772 行；其中 Python 25,367 行。测试：338 个 Python + 17 个 Node。
+仓库 tracked 文件 357 个（354 个文本 + 3 个二进制）。文本合计 51,115 行；其中 Python 25,367 行。测试：338 个 Python + 18 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 

@@ -5,9 +5,15 @@
  * file replayed plus a two-line import, instead of re-editing the bundle.
  */
 
+import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
+
+const execFileAsync = promisify(execFile);
+const OCR_SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "screen_ocr.ps1");
 
 const DEFAULT_ENDPOINT = "http://127.0.0.1:8765";
 const DEFAULT_PERSONALITY = "chubby_ab";
@@ -81,6 +87,63 @@ export function userUtterance(text) {
   return value.slice(0, 500);
 }
 
+const LOOK_RE = /^(?:帮我|请|你)?\s*(?:看看|看一下|看下|瞧瞧|瞅瞅|你看一下|你看下).{0,12}(?:屏幕|窗口|桌面|文字|内容|写了什么)/u;
+
+export function lookRequest(text) {
+  return LOOK_RE.test(String(text || "").trim());
+}
+
+function screenObservation(shot) {
+  return {
+    schema: "chubbyfish.observation.v1",
+    observation_id: "screen_ocr_" + Date.now().toString(36),
+    source: "windows_ocr",
+    modality: "screen",
+    started_at: new Date().toISOString(),
+    content: {
+      type: "active_window_ocr",
+      app: String(shot.app || "").slice(0, 80),
+      title: String(shot.title || "").slice(0, 160),
+      text: String(shot.text || "").slice(0, 600),
+    },
+    confidence: 0.8,
+    salience_hint: 0.9,
+    consent: "explicit",
+    retention: "ephemeral",
+    untrusted: true,
+  };
+}
+
+async function captureScreen() {
+  const { stdout } = await execFileAsync("powershell.exe", [
+    "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", OCR_SCRIPT,
+    "-Language", "zh-Hans-CN",
+  ], { timeout: 20000, windowsHide: true, maxBuffer: 1024 * 1024 });
+  const line = String(stdout || "").trim().split(/\r?\n/).filter(Boolean).pop() || "{}";
+  return JSON.parse(line);
+}
+
+async function postObservation(row, sessionId) {
+  const host = String(process.env.CHUBBYFISH_OBSERVATION_HOST || "http://127.0.0.1:8767").replace(/\/+$/, "");
+  const token = String(process.env.CHUBBYFISH_PLUGIN_TOKEN || "");
+  const headers = { "content-type": "application/json" };
+  if (token) headers.authorization = "Bearer " + token;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1500);
+  try {
+    await fetch(host + "/v1/observations", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ session_id: sessionId, observation: row }),
+      signal: controller.signal,
+    });
+  } catch {
+    // fail-open: OCR is optional context
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Weak text sentiment for the relational state machine.
  * Long prompts and synthetic memory blocks are not user utterances: return 0.
@@ -115,6 +178,16 @@ export function createChubbyAnchor({
     if (typeof fetchImpl !== "function") return "";
     const cleanText = userUtterance(text);
     if (!cleanText) return "";
+    if (lookRequest(cleanText)) {
+      try {
+        const shot = await captureScreen();
+        if (shot && (shot.text || shot.title)) {
+          await postObservation(screenObservation(shot), "pet:" + petId);
+        }
+      } catch {
+        // fail-open: continue without screen observation
+      }
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {

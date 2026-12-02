@@ -1,5 +1,6 @@
 # 文档入口
 
+- [显式看屏幕 OCR](44_screen_ocr.md)：说“帮我看看屏幕上写了什么”。
 - [表现层 prompt 路径审计](43_presentation_prompt_audit.md)：idle / task / executor 是否绕过心智引擎。
 - [桌宠 prompt 回流修复](42_pet_prompt_loop.md)：idle 指令不再被当成用户记忆。
 - [一键启动开发栈](41_start_stack.md)：DSH 重启后恢复 8765 / 8767 / 8770 与音频 worker。
