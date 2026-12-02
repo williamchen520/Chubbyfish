@@ -20,6 +20,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from .plugin_sandbox import WindowsJob, supported as sandbox_supported
+
 ALLOWED_PERMISSIONS = {"screen", "camera", "microphone", "filesystem", "network"}
 
 
@@ -74,15 +76,20 @@ class ProcessState:
     log_handle: Any = None
     started_at: float = 0.0
     starts: int = 0
+    job: Any = None
 
     def running(self) -> bool:
         return self.proc is not None and self.proc.poll() is None
 
 
 class PluginProcessManager:
-    def __init__(self, specs: Dict[str, ProcessSpec]):
+    def __init__(self, specs: Dict[str, ProcessSpec], sandbox: bool = False,
+                 memory_mb: int = 512, max_processes: int = 4):
         self.specs = dict(specs)
         self.states = {pid: ProcessState(spec=spec) for pid, spec in self.specs.items()}
+        self.sandbox = sandbox
+        self.memory_mb = max(1, int(memory_mb))
+        self.max_processes = max(1, int(max_processes))
         self._lock = threading.RLock()
 
     @classmethod
@@ -92,7 +99,13 @@ class PluginProcessManager:
         for row in raw.get("plugins") or []:
             spec = ProcessSpec.from_dict(row)
             specs[spec.plugin_id] = spec
-        return cls(specs)
+        sandbox = raw.get("sandbox") or {}
+        return cls(
+            specs,
+            sandbox=bool(sandbox.get("enabled", False)),
+            memory_mb=int(sandbox.get("memory_mb", 512)),
+            max_processes=int(sandbox.get("max_processes", 4)),
+        )
 
     def _open_log(self, spec: ProcessSpec):
         if not spec.log_path:
@@ -133,11 +146,25 @@ class PluginProcessManager:
                 if hasattr(log_handle, "close"):
                     log_handle.close()
                 return {"ok": False, "plugin_id": plugin_id, "error": str(exc)[:300]}
+            if self.sandbox:
+                try:
+                    job = WindowsJob(memory_mb=self.memory_mb,
+                                     max_processes=self.max_processes)
+                    job.assign(proc.pid)
+                    state.job = job
+                except OSError as exc:
+                    proc.terminate()
+                    proc.wait(timeout=3)
+                    if hasattr(log_handle, "close"):
+                        log_handle.close()
+                    return {"ok": False, "plugin_id": plugin_id,
+                            "error": "sandbox unavailable: " + str(exc)[:240]}
             state.proc = proc
             state.log_handle = log_handle if hasattr(log_handle, "close") else None
             state.started_at = time.time()
             state.starts += 1
-            return {"ok": True, "plugin_id": plugin_id, "state": "running", "pid": proc.pid}
+            return {"ok": True, "plugin_id": plugin_id, "state": "running", "pid": proc.pid,
+                    "sandbox": bool(state.job)}
 
     def stop(self, plugin_id: str, timeout: float = 5.0) -> Dict[str, Any]:
         with self._lock:
@@ -147,12 +174,18 @@ class PluginProcessManager:
             proc = state.proc
             if proc is None or proc.poll() is not None:
                 return {"ok": True, "plugin_id": plugin_id, "state": "stopped"}
-            proc.terminate()
+            if state.job is not None:
+                state.job.terminate()
+            else:
+                proc.terminate()
             try:
                 proc.wait(timeout=max(0.1, float(timeout)))
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait(timeout=5)
+            if state.job is not None:
+                state.job.close()
+                state.job = None
             if state.log_handle is not None:
                 state.log_handle.close()
                 state.log_handle = None
@@ -180,6 +213,7 @@ class PluginProcessManager:
                 "exit_code": proc.poll() if proc is not None else None,
                 "starts": state.starts,
                 "permissions": state.spec.permissions,
+                "sandbox": bool(state.job),
             })
         return {"plugins": rows}
 
@@ -200,3 +234,8 @@ class PluginProcessManager:
 
     def stop_all(self) -> Dict[str, Any]:
         return {"stopped": [pid for pid in sorted(self.states) if self.stop(pid)["ok"]]}
+
+
+    def close(self) -> Dict[str, Any]:
+        result = self.stop_all()
+        return result

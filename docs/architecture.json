@@ -368,6 +368,15 @@
       "depends_on": [
         "plugin.api"
       ]
+    },
+    {
+      "id": "plugin.sandbox",
+      "path": "chubbyfish/plugin_sandbox.py",
+      "layer": "research",
+      "diagram_group": "research",
+      "status": "experimental",
+      "blast_radius": "L2",
+      "depends_on": []
     }
   ],
   "edges": [
@@ -565,7 +574,7 @@
     }
   ],
   "stats": {
-    "modules": 32,
+    "modules": 33,
     "edges": 48,
     "layers": 8
   }

@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from chubbyfish.plugin_process import PluginProcessManager, ProcessSpec
+from chubbyfish.plugin_sandbox import supported as sandbox_supported
 from chubbyfish.plugin_registry import ManifestWatcher
 
 
@@ -60,6 +61,20 @@ class PluginProcessTest(unittest.TestCase):
             server.shutdown()
             server.server_close()
             thread.join(timeout=2)
+
+    @unittest.skipUnless(sandbox_supported(), "Windows Job Objects only")
+    def test_sandboxed_process_is_contained(self):
+        spec = ProcessSpec.from_dict({
+            "plugin_id": "sandbox-demo",
+            "command": [sys.executable, "-c", "import time; time.sleep(30)"],
+        })
+        manager = PluginProcessManager({"sandbox-demo": spec}, sandbox=True,
+                                       memory_mb=256, max_processes=2)
+        started = manager.start("sandbox-demo")
+        self.assertTrue(started["ok"])
+        self.assertTrue(started["sandbox"])
+        self.assertTrue(manager.status("sandbox-demo")["plugins"][0]["sandbox"])
+        self.assertTrue(manager.stop("sandbox-demo")["ok"])
 
     def test_manifest_hot_reload(self):
         with tempfile.TemporaryDirectory() as td:

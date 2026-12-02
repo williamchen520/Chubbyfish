@@ -854,6 +854,29 @@
       ],
       "kill_switch": null,
       "falsification": null
+    },
+    {
+      "id": "plugin.sandbox",
+      "path": "chubbyfish/plugin_sandbox.py",
+      "status": "experimental",
+      "owner": "integration",
+      "blast_radius": "L2",
+      "layer": "research",
+      "diagram_group": "research",
+      "depends_on": [],
+      "inputs": [
+        "process pid",
+        "limits"
+      ],
+      "outputs": [
+        "Windows Job Object"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_plugin_process.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
     }
   ]
 }
