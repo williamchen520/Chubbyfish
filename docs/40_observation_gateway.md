@@ -169,7 +169,7 @@ untrusted = true
 retention = ephemeral
 ```
 
-它是显式启动的 loopback 采集，不是常驻后台；原始 wav 转写后删除。
+它由 Plugin Daemon 托管时可自动启动；原始 wav 转写后删除。
 
 ## 10. 未覆盖
 
