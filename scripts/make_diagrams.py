@@ -75,16 +75,17 @@ def architecture():
     title(
         draw,
         "Chubbyfish 架构（v0.14.x · schema 9）",
-        "外置人格 + 记忆锚 + 情绪弧 + 感知插件：状态/情绪/记忆在 sidecar 内计算；observation 由插件 host 汇入；LLM 只负责语言实现",
+        "外置人格 + 记忆锚 + 情绪弧 + 感知插件：状态/情绪/记忆在 sidecar 内计算；B站/QQ/屏幕/任务/系统音频先 observe；LLM 只负责语言实现",
     )
 
     # client
-    box(draw, 40, 150, 280, 190, "消费方", [
+    box(draw, 40, 145, 280, 210, "消费方", [
         "DSH 插件（工具模式）",
         "聊天桌宠 / Live2D 桥",
-        "CLI / HTTP / 测试",
+        "B站 / QQ / 屏幕 / 任务",
+        "observation gateway",
         "所有调用走 HTTP/JSON",
-    ], fill=CLIENT, title_size=22, body_size=16)
+    ], fill=CLIENT, title_size=22, body_size=15, body_gap=4)
     arrow(draw, (320, 245), (380, 245), "token", color="#2563eb", label_pos=(326, 215))
 
     # perception / plugin lane
@@ -93,14 +94,15 @@ def architecture():
         "face / voice / prosody",
         "HTTP plugin · 8770",
         "capture / consent / liveness",
+        "system audio · loopback",
         "Observation v1",
-    ], fill=RELATION, title_size=21, body_size=15, body_gap=4)
+    ], fill=RELATION, title_size=21, body_size=14, body_gap=3)
     box(draw, 40, 580, 280, 150, "Observation Host · 8767", [
         "TTL 队列",
         "manifest registry",
         "fail-open",
     ], fill=STORE, title_size=20, body_size=15, body_gap=5)
-    box(draw, 40, 760, 280, 180, "Plugin Daemon + Supervisor", [
+    box(draw, 40, 760, 280, 180, "Daemon + Supervisor", [
         "start / restart",
         "health / timeout",
         "circuit breaker",
@@ -275,7 +277,7 @@ def routing():
     title(
         draw,
         "Chubbyfish 路由与决策流",
-        "文本/事件 + observation → 路由 → 宿主状态 → 记忆/情绪 → affect → 采样 → 行为 → 修复/持久化 → directive",
+        "外部信息先 observe；文本/事件 + observation → 路由 → 宿主状态 → 记忆/情绪 → affect → 采样 → 行为 → 修复/持久化 → directive",
     )
 
     # input
@@ -354,12 +356,13 @@ def routing():
         "capture / liveness / consent",
         "→ chubbyfish.observation.v1",
     ], fill=RELATION, title_size=21, body_size=16)
-    box(draw, 70, 260, 500, 110, "Observation Host · 8767", [
-        "TTL queue + manifest registry",
+    box(draw, 70, 260, 500, 125, "Observation Host · 8767", [
+        "B站 / QQ / screen / self-play / task",
+        "system audio · TTL queue · manifest",
         "drain by session_id → StepInput.observations",
-    ], fill=STORE, title_size=20, body_size=16)
+    ], fill=STORE, title_size=20, body_size=15, body_gap=3)
     arrow(draw, (320, 230), (320, 260), "POST", color="#7c3aed", label_pos=(330, 235))
-    arrow(draw, (570, 315), (700, 285), "observations", color="#7c3aed", label_pos=(575, 285))
+    arrow(draw, (570, 325), (700, 285), "observations", color="#7c3aed", label_pos=(575, 285))
 
     # side memory
     box(draw, 70, 500, 450, 175, "Memory store", [

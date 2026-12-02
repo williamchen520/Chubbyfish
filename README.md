@@ -32,7 +32,7 @@ ASR base/small/流式
 ## 当前状态（冻结）
 
 ```text
-冻结点：perception-freeze-2026-12-02-r11
+冻结点：perception-freeze-2026-12-02-r12
 开发/感知实例：D:\Chubbyfish · 8765 · schema 9
 Observation Host：8767
 Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
@@ -47,7 +47,8 @@ Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
   → 进程外 observation host
   → Supervisor（health / timeout / 熔断 / 审计）
   → 插件进程管理 + Job Object containment
-  → Sensory adapter
+  → observation gateway（B站 / QQ / 屏幕 / 自玩 / 任务）
+  → system audio worker（loopback + ASR）
   → /v1/decide 自动 drain observation
 ```
 
@@ -55,6 +56,7 @@ Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
 
 ```text
 持续摄像头/麦克风采集（只有显式 capture）
+系统音频逐字实时转写
 liveness 自动作为身份门
 自动回复生成
 Sensory person_id → user_id 自动映射
@@ -63,7 +65,7 @@ Sensory person_id → user_id 自动映射
 
 ### 感知栈
 
-Sensory World 是独立仓库：`D:\Sensory`，当前为 `141dd49`。
+Sensory World 是独立仓库：`D:\Sensory`，当前为 `ab4cd5b`。
 
 ```text
 8770  Sensory HTTP plugin
@@ -76,10 +78,16 @@ Sensory World 是独立仓库：`D:\Sensory`，当前为 `141dd49`。
   - consent dashboard / pause / delete
   - evaluation harness
 
+System audio worker（Sensory）
+  - WASAPI loopback
+  - faster-whisper
+  - explicit worker, no raw audio retained
+
 Plugin Daemon（Chubbyfish tooling）
   - start / restart / backoff
   - health loop
   - Job Object containment
+  - system audio worker
 
 8767  Observation Host
   - TTL queue
@@ -92,6 +100,10 @@ Plugin Daemon（Chubbyfish tooling）
 ```
 
 Sensory 插件不会直接改 trait/affect/memory；它只产生 `chubbyfish.observation.v1`。
+
+`dsh-chatting-pet` 的 B站 / QQ / 屏幕 / 自玩 / 任务结果也通过同一个 observation 契约进入，不再直接拼 prompt。
+
+系统音频由独立 worker 采集 loopback，转写后同样只发 observation；原始 wav 不保留。
 
 Mao 的 8766 仍然跑 r6 冻结副本，不参与这次感知回路。
 
@@ -121,10 +133,18 @@ B站 / QQ / 屏幕 / 自玩 / 任务结果 / 系统音频
 
 ```powershell
 node integrations/chatting-pet/patch-observation-gateway.cjs --package <dsh-chatting-pet> --apply
+node integrations/chatting-pet/patch-observation-idle.cjs --package <dsh-chatting-pet> --apply
 node integrations/chatting-pet/ensure-patch.mjs --check
 ```
 
-详见 [`docs/40_observation_gateway.md`](docs/40_observation_gateway.md)。
+系统音频：
+
+```powershell
+python -m sensory.system_audio --list-devices
+python -m sensory.system_audio --once --seconds 10 --model tiny
+```
+
+详见 [`docs/40_observation_gateway.md`](docs/40_observation_gateway.md) 与 `D:\Sensory\docs\system_audio.md`。
 
 ### 重启后恢复
 
@@ -267,13 +287,13 @@ episode → session → emotion_objects → emotion_knot memory
 | 桌宠/LLM 接入（`integrations/`） | 21 | 2,034 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
-| 工具脚本（`scripts/`） | 18 | 2,530 |
+| 工具脚本（`scripts/`） | 18 | 2,527 |
 | 合约（`contracts/`） | 14 | 4,547 |
 | 文档（`docs/`） | 59 | 11,050 |
-| 其他（根目录 / CI / 资源） | 60 | 6,944 |
+| 其他（根目录 / CI / 资源） | 60 | 6,967 |
 | **合计** | **352** | **约 5.03 万行** |
 
-仓库 tracked 文件 352 个（349 个文本 + 3 个二进制）。文本合计 50,261 行；其中 Python 25,367 行。测试：338 个 Python + 16 个 Node。
+仓库 tracked 文件 352 个（349 个文本 + 3 个二进制）。文本合计 50,281 行；其中 Python 25,367 行。测试：338 个 Python + 16 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
