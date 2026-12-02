@@ -801,6 +801,34 @@
       ],
       "kill_switch": null,
       "falsification": null
+    },
+    {
+      "id": "plugin.supervisor",
+      "path": "chubbyfish/plugin_supervisor.py",
+      "status": "experimental",
+      "owner": "integration",
+      "blast_radius": "L2",
+      "layer": "research",
+      "diagram_group": "research",
+      "depends_on": [
+        "plugin.api",
+        "plugin.registry"
+      ],
+      "inputs": [
+        "plugin endpoint config",
+        "observation"
+      ],
+      "outputs": [
+        "health result",
+        "forward result",
+        "audit record"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_plugin_supervisor.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
     }
   ]
 }

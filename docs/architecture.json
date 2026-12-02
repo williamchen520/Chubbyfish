@@ -345,6 +345,18 @@
         "plugin.api",
         "plugin.registry"
       ]
+    },
+    {
+      "id": "plugin.supervisor",
+      "path": "chubbyfish/plugin_supervisor.py",
+      "layer": "research",
+      "diagram_group": "research",
+      "status": "experimental",
+      "blast_radius": "L2",
+      "depends_on": [
+        "plugin.api",
+        "plugin.registry"
+      ]
     }
   ],
   "edges": [
@@ -527,11 +539,19 @@
     {
       "from": "plugin.registry",
       "to": "plugin.host_service"
+    },
+    {
+      "from": "plugin.api",
+      "to": "plugin.supervisor"
+    },
+    {
+      "from": "plugin.registry",
+      "to": "plugin.supervisor"
     }
   ],
   "stats": {
-    "modules": 30,
-    "edges": 45,
+    "modules": 31,
+    "edges": 47,
     "layers": 8
   }
 }

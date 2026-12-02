@@ -14,7 +14,7 @@
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
-- `tests/`：324 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
+- `tests/`：328 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
 
 ## 30 秒跑通
 
@@ -142,18 +142,18 @@ episode → session → emotion_objects → emotion_knot memory
 
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
-| 核心运行时（`chubbyfish/` + `service/`） | 65 | 11,327 |
-| 测试（`tests/`） | 56 | 4,903 |
+| 核心运行时（`chubbyfish/` + `service/`） | 66 | 11,536 |
+| 测试（`tests/`） | 57 | 5,007 |
 | 桌宠/LLM 接入（`integrations/`） | 17 | 1,477 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
 | 工具脚本（`scripts/`） | 16 | 2,230 |
-| 合约（`contracts/`） | 12 | 4,357 |
-| 文档（`docs/`） | 49 | 9,779 |
+| 合约（`contracts/`） | 13 | 4,397 |
+| 文档（`docs/`） | 50 | 9,938 |
 | 其他（根目录 / CI / 资源） | 59 | 6,558 |
-| **合计** | **324** | **约 4.64 万行** |
+| **合计** | **328** | **约 4.70 万行** |
 
-仓库 tracked 文件 324 个（321 个文本 + 3 个二进制）。文本合计 46,419 行；其中 Python 23,913 行。测试：324 个 Python + 11 个 Node。
+仓库 tracked 文件 328 个（325 个文本 + 3 个二进制）。文本合计 46,956 行；其中 Python 24,228 行。测试：328 个 Python + 11 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -299,6 +299,31 @@ out/experiment/summary.json
 ```
 
 真实 `experiments/manifest.json` 与 `daily_survey.csv` 是本地文件，不提交。
+
+## 插件 Supervisor（Phase 3）
+
+库级能力，尚未自动接入：
+
+```python
+from chubbyfish.plugin_supervisor import PluginSupervisor
+
+supervisor = PluginSupervisor.from_file(
+    "contracts/plugin_endpoints.json",
+    audit_path="out/plugin_supervisor.jsonl",
+)
+supervisor.health("perception.audio")
+supervisor.forward("perception.audio", "session", observation)
+```
+
+```text
+health
+timeout
+circuit breaker
+versioned audit
+仅允许 localhost endpoint
+```
+
+详见 [docs/32_plugin_supervisor.md](docs/32_plugin_supervisor.md)。
 
 ## 进程外 Observation Host（Phase 2）
 

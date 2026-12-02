@@ -1,0 +1,12 @@
+{
+  "plugins": [
+    {
+      "plugin_id": "perception.audio",
+      "base_url": "http://127.0.0.1:8770",
+      "health_path": "/health",
+      "observe_path": "/v1/observations",
+      "timeout_s": 3,
+      "permissions": ["microphone"]
+    }
+  ]
+}
