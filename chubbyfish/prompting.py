@@ -50,6 +50,14 @@ def _dedupe_key(text: str) -> str:
     return value.strip("，。！？；：,.!?;:").casefold()
 
 
+def _similar_text(left: str, right: str, threshold: float = 0.8) -> bool:
+    a = {left[i:i + 2] for i in range(max(0, len(left) - 1))}
+    b = {right[i:i + 2] for i in range(max(0, len(right) - 1))}
+    if not a or not b:
+        return False
+    return len(a & b) / len(a | b) >= threshold
+
+
 def select_observation_lines(percepts, limit: int = 2):
     """Class-aware observation selection for the chat prompt.
 
@@ -58,6 +66,7 @@ def select_observation_lines(percepts, limit: int = 2):
     """
     rows = []
     seen = set()
+    third_texts = []
     for row in percepts or []:
         if row.get("kind") != "observation":
             continue
@@ -70,7 +79,11 @@ def select_observation_lines(percepts, limit: int = 2):
         key = (cls, _dedupe_key(text))
         if key in seen:
             continue
+        if cls == "third_party" and any(_similar_text(_dedupe_key(text), old) for old in third_texts):
+            continue
         seen.add(key)
+        if cls == "third_party":
+            third_texts.append(_dedupe_key(text))
         rows.append((OBSERVATION_PRIORITY.get(cls, 5),
                      -float(row.get("urgency", 0.5)),
                      -float(row.get("novelty", 0.5)),
