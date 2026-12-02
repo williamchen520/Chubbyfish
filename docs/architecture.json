@@ -321,6 +321,18 @@
       "depends_on": [
         "plugin.api"
       ]
+    },
+    {
+      "id": "plugin.host",
+      "path": "chubbyfish/plugin_host.py",
+      "layer": "state",
+      "diagram_group": "state",
+      "status": "experimental",
+      "blast_radius": "L1",
+      "depends_on": [
+        "plugin.api",
+        "plugin.registry"
+      ]
     }
   ],
   "edges": [
@@ -487,11 +499,19 @@
     {
       "from": "plugin.api",
       "to": "plugin.registry"
+    },
+    {
+      "from": "plugin.api",
+      "to": "plugin.host"
+    },
+    {
+      "from": "plugin.registry",
+      "to": "plugin.host"
     }
   ],
   "stats": {
-    "modules": 28,
-    "edges": 41,
+    "modules": 29,
+    "edges": 43,
     "layers": 8
   }
 }

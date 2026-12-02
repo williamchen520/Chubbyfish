@@ -36,6 +36,7 @@ from chubbyfish import identity as identity_module
 from chubbyfish import perception as perception_module
 from chubbyfish import plugin_api as plugin_api_module
 from chubbyfish.plugin_registry import PluginRegistry
+from chubbyfish.plugin_host import PluginHost
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, EventEnvelope, StepInput
@@ -190,6 +191,7 @@ class ChubbyService:
                 self.plugins.load_directory(plugin_dir)
             except Exception:
                 pass
+        self.plugin_host = PluginHost(self.plugins)
         self._locks: Dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
         self.rate_limit_per_minute = max(0, int(rate_limit_per_minute))
@@ -358,14 +360,12 @@ class ChubbyService:
         screen_percepts = perception_module.active(
             self.store.get_screen_percepts(session_id)
         )
-        raw_observations = payload.get("observations") or []
-        if not isinstance(raw_observations, list):
-            raise ServiceError("observations must be a list", 400)
         try:
-            observations = [plugin_api_module.validate_observation(row) for row in raw_observations]
+            observations, observation_percepts = self.plugin_host.ingest(
+                payload.get("observations")
+            )
         except plugin_api_module.ObservationError as exc:
             raise ServiceError(str(exc), 400) from exc
-        observation_percepts = plugin_api_module.observations_to_percepts(observations)
         body = body_state_module.normalize(
             self.store.get_body_state(personality), personality
         )
@@ -715,7 +715,7 @@ class ChubbyService:
 
     # -- plugin manifests ------------------------------------------------
     def plugins_list(self) -> Dict[str, Any]:
-        return {"plugins": self.plugins.list()}
+        return {"plugins": self.plugin_host.manifests(), "host": self.plugin_host.status()}
 
     # -- explicit screen perception --------------------------------------
     def perception_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:

@@ -41,6 +41,7 @@ contracts/plugin_manifest.schema.json
 ```text
 chubbyfish/plugin_api.py
 chubbyfish/plugin_registry.py
+chubbyfish/plugin_host.py
 ```
 
 ## 3. 观察格式
@@ -112,9 +113,16 @@ chat_directive 中的【观察】
 }
 ```
 
-`GET /v1/plugins` 返回已注册清单。
+`GET /v1/plugins` 返回已注册清单和 host 状态：
 
-当前只注册 manifest，不加载插件代码。
+```json
+{
+  "plugins": [],
+  "host": {"mode": "in-process", "max_observations": 32, "plugins": 0}
+}
+```
+
+当前 host 是进程内验证/转换层；只注册 manifest，不加载第三方插件代码。
 
 ## 6. 下一步
 

@@ -750,6 +750,32 @@
       ],
       "kill_switch": null,
       "falsification": null
+    },
+    {
+      "id": "plugin.host",
+      "path": "chubbyfish/plugin_host.py",
+      "status": "experimental",
+      "owner": "core",
+      "blast_radius": "L1",
+      "layer": "state",
+      "diagram_group": "state",
+      "depends_on": [
+        "plugin.api",
+        "plugin.registry"
+      ],
+      "inputs": [
+        "raw observations"
+      ],
+      "outputs": [
+        "validated observations",
+        "percepts"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_plugin_api.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
     }
   ]
 }

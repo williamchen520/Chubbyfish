@@ -37,7 +37,9 @@ class PerceptionTest(unittest.TestCase):
         self.assertEqual(perception.active([{**row, "captured_at": old}]), [])
 
     def test_plugin_registry_is_exposed(self):
-        self.assertEqual(self.service.plugins_list(), {"plugins": []})
+        payload = self.service.plugins_list()
+        self.assertEqual(payload["plugins"], [])
+        self.assertEqual(payload["host"]["mode"], "in-process")
 
     def test_plugin_observation_reaches_percepts(self):
         result = self.service.decide({

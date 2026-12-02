@@ -4,6 +4,7 @@ from pathlib import Path
 
 from chubbyfish import plugin_api
 from chubbyfish.plugin_registry import PluginRegistry
+from chubbyfish.plugin_host import PluginHost
 
 
 def observation(**overrides):
@@ -35,6 +36,16 @@ class PluginApiTest(unittest.TestCase):
             plugin_api.validate_observation(observation(content={"image": "base64..."}))
         with self.assertRaises(plugin_api.ObservationError):
             plugin_api.validate_observation(observation(consent="implicit"))
+
+    def test_plugin_host_enforces_limits(self):
+        host = PluginHost(max_observations=1)
+        observations, percepts = host.ingest([observation()])
+        self.assertEqual(len(observations), 1)
+        self.assertEqual(percepts[0]["kind"], "observation")
+        with self.assertRaises(plugin_api.ObservationError):
+            host.ingest([observation(), observation()])
+        with self.assertRaises(plugin_api.ObservationError):
+            host.ingest("not-a-list")
 
     def test_manifest_registry(self):
         registry = PluginRegistry()
