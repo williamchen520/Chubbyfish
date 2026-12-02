@@ -91,6 +91,16 @@ class PerceptionTest(unittest.TestCase):
         selected = select_observation_lines(rows)
         self.assertEqual(selected, ["用户直接说"])
 
+    def test_third_party_digest(self):
+        rows = [
+            {"kind": "observation", "stimulus_class": "third_party", "salience": 1.0, "text": "[text] A"},
+            {"kind": "observation", "stimulus_class": "third_party", "salience": 1.0, "text": "[text] B"},
+        ]
+        selected = select_observation_lines(rows)
+        self.assertEqual(len(selected), 1)
+        self.assertIn("2 条外部内容", selected[0])
+        self.assertIn("A", selected[0])
+
     def test_explicit_look_request_is_one_shot(self):
         self.assertEqual(perception.request_from_text("看看这个")["action"], "observe")
         self.assertEqual(perception.request_from_text("帮我看一下屏幕")["action"], "observe")

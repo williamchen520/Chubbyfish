@@ -132,6 +132,7 @@ third_party
 相同 class + text 只保留一条
 有 user_direct 时 third_party 不进入
 没有 direct 时最多 1 条 third_party
+多条 third_party 会合并成一条摘要
 ```
 
 ## 8. 未做

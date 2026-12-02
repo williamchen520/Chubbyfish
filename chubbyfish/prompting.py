@@ -67,18 +67,19 @@ def select_observation_lines(percepts, limit: int = 2):
         rows.append((OBSERVATION_PRIORITY.get(cls, 5), -float(row.get("salience", 0.0)), cls, text))
     rows.sort(key=lambda item: (item[0], item[1]))
     has_direct = any(item[2] == "user_direct" for item in rows)
+    third = [text for _, _, cls, text in rows if cls == "third_party" and not has_direct]
+    if len(third) > 1:
+        titles = "；".join(text.replace("[text] ", "", 1)[:60] for text in third[:3])
+        third = [f"[third_party] {len(third)} 条外部内容：{titles}"[:240]]
     selected = []
-    third_party = 0
     for _, _, cls, text in rows:
         if cls == "third_party":
-            if has_direct:
-                continue
-            if third_party >= 1:
-                continue
-            third_party += 1
+            continue
         selected.append(text)
         if len(selected) >= limit:
             break
+    if third and len(selected) < limit:
+        selected.append(third[0])
     return selected
 
 
