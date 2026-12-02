@@ -74,3 +74,5 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [情绪动力学 P0](47_affect_dynamics.md)：微噪声、软饱和、基线带。
 
 - [记忆污染与名字恢复](48_memory_name_repair.md)：清理旧 idle 记忆，恢复身份优先级。
+
+- [闲聊触发时间策略](49_idle_timing.md)：从固定 30s 改为沉默 hazard。

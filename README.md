@@ -239,6 +239,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_stack.ps1
 
 脚本拉回 8767、8765、8770、8780，以及 daemon 管理的 system audio worker。详见 [`docs/41_start_stack.md`](docs/41_start_stack.md)。
 
+## 闲聊触发
+
+桌宠 idle chat 从固定 30s / 50% 概率改为沉默时长 hazard：
+
+```text
+0–20s     不插话
+20–120s   1% → 4% / 5s
+120–600s  峰值后衰减
+>600s     1%
+冷却      240s
+```
+
+详见 [`docs/49_idle_timing.md`](docs/49_idle_timing.md)。
+
 ## 情绪动力学
 
 `chubby_ab` / `mao` 启用：
@@ -408,10 +422,10 @@ episode → session → emotion_objects → emotion_knot memory
 | 工具脚本（`scripts/`） | 18 | 2,527 |
 | 合约（`contracts/`） | 14 | 4,547 |
 | 文档（`docs/`） | 62 | 11,481 |
-| 其他（根目录 / CI / 资源） | 60 | 7,085 |
+| 其他（根目录 / CI / 资源） | 60 | 7,099 |
 | **合计** | **359** | **约 5.14 万行** |
 
-仓库 tracked 文件 366 个（363 个文本 + 3 个二进制）。文本合计 52,992 行；其中 Python 25574 行。测试：355 个 Python + 19 个 Node。
+仓库 tracked 文件 367 个（364 个文本 + 3 个二进制）。文本合计 53,137 行；其中 Python 25574 行。测试：355 个 Python + 19 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
