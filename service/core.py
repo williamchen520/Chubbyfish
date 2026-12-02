@@ -37,6 +37,7 @@ from chubbyfish import perception as perception_module
 from chubbyfish import plugin_api as plugin_api_module
 from chubbyfish.plugin_registry import PluginRegistry
 from chubbyfish.plugin_host import PluginHost
+from chubbyfish.observation_client import ObservationClient
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, EventEnvelope, StepInput
@@ -168,6 +169,9 @@ class ChubbyService:
         token_path: Optional[str | Path] = None,
         retention_days: int = 180,
         memory_max_rows: int = 5000,
+        observation_host: Optional[str] = None,
+        observation_token: str = "",
+        observation_timeout_s: float = 1.5,
     ) -> None:
         self.contracts = Path(contracts) if contracts else contracts_dir()
         self._configs: Dict[str, Config] = {}
@@ -192,6 +196,10 @@ class ChubbyService:
             except Exception:
                 pass
         self.plugin_host = PluginHost(self.plugins)
+        self.observation_client = (
+            ObservationClient(observation_host, observation_token, observation_timeout_s)
+            if observation_host else None
+        )
         self._locks: Dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
         self.rate_limit_per_minute = max(0, int(rate_limit_per_minute))
@@ -360,10 +368,12 @@ class ChubbyService:
         screen_percepts = perception_module.active(
             self.store.get_screen_percepts(session_id)
         )
+        bridge_observations = []
+        if self.observation_client is not None:
+            bridge_observations = self.observation_client.drain(session_id)
+        raw_observations = list(payload.get("observations") or []) + bridge_observations
         try:
-            observations, observation_percepts = self.plugin_host.ingest(
-                payload.get("observations")
-            )
+            observations, observation_percepts = self.plugin_host.ingest(raw_observations)
         except plugin_api_module.ObservationError as exc:
             raise ServiceError(str(exc), 400) from exc
         body = body_state_module.normalize(
@@ -596,6 +606,8 @@ class ChubbyService:
             "session_id": session_id,
             "personality": personality,
             "observations": observations,
+            "perception_loop": (self.observation_client.status()
+                                if self.observation_client is not None else {"enabled": False}),
             "route": result.pop("scenario_meta", {}),
             "config_digest": cfg.digest,
             "elapsed_seconds": elapsed_seconds,

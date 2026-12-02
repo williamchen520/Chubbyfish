@@ -389,6 +389,17 @@
         "plugin.host_service",
         "plugin.api"
       ]
+    },
+    {
+      "id": "observation.client",
+      "path": "chubbyfish/observation_client.py",
+      "layer": "research",
+      "diagram_group": "research",
+      "status": "experimental",
+      "blast_radius": "L2",
+      "depends_on": [
+        "plugin.api"
+      ]
     }
   ],
   "edges": [
@@ -591,11 +602,15 @@
     {
       "from": "plugin.api",
       "to": "service.observation_bridge"
+    },
+    {
+      "from": "plugin.api",
+      "to": "observation.client"
     }
   ],
   "stats": {
-    "modules": 34,
-    "edges": 50,
+    "modules": 35,
+    "edges": 51,
     "layers": 8
   }
 }

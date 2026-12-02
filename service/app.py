@@ -265,7 +265,20 @@ def main() -> int:
                     help="drop audit/memory rows older than this many days (0 disables)")
     ap.add_argument("--memory-max-rows", type=int, default=5000,
                     help="global cap on personality memory rows")
+    ap.add_argument("--observation-host", default=os.environ.get("CHUBBYFISH_OBSERVATION_HOST", ""),
+                    help="optional out-of-process observation host, e.g. http://127.0.0.1:8767")
+    ap.add_argument("--observation-token", default=os.environ.get("CHUBBYFISH_PLUGIN_TOKEN", ""),
+                    help="bearer token for the observation host")
+    ap.add_argument("--observation-token-file", default="",
+                    help="read the observation host token from a file")
+    ap.add_argument("--observation-timeout-s", type=float, default=1.5)
+    ap.add_argument("--no-observation", action="store_true",
+                    help="disable auto-drain of observations")
     args = ap.parse_args()
+    observation_token = args.observation_token
+    if args.observation_token_file:
+        observation_token = Path(args.observation_token_file).expanduser().read_text(
+            encoding="utf-8").strip()
 
     service = ChubbyService(
         contracts=args.contracts,
@@ -277,6 +290,9 @@ def main() -> int:
         token_path=args.token_file,
         retention_days=args.retention_days,
         memory_max_rows=args.memory_max_rows,
+        observation_host=None if args.no_observation else args.observation_host,
+        observation_token=observation_token,
+        observation_timeout_s=args.observation_timeout_s,
     )
     server = make_server(service, args.host, args.port)
     print(f"Chubbyfish {__version__} listening on http://{args.host}:{args.port}")

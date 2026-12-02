@@ -903,6 +903,31 @@
       ],
       "kill_switch": null,
       "falsification": null
+    },
+    {
+      "id": "observation.client",
+      "path": "chubbyfish/observation_client.py",
+      "status": "experimental",
+      "owner": "integration",
+      "blast_radius": "L2",
+      "layer": "research",
+      "diagram_group": "research",
+      "depends_on": [
+        "plugin.api"
+      ],
+      "inputs": [
+        "host url",
+        "session_id"
+      ],
+      "outputs": [
+        "drained observations"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_observation_client.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
     }
   ]
 }
