@@ -1,0 +1,113 @@
+# Stimulus 分类（P0）
+
+状态：已实现  
+日期：2026-12-02
+
+## 1. 为什么
+
+之前所有外部内容都只叫 `observation`，无法区分：
+
+```text
+用户直接说话
+B站 / QQ 第三方内容
+屏幕 OCR
+工具结果
+Chubbyfish 自己的 TTS
+系统音频
+```
+
+现在在 observation 上增加轻量分类字段，不改 v1 的必填字段。
+
+## 2. 字段
+
+```json
+{
+  "stimulus_class": "third_party",
+  "speaker": "third_party",
+  "addressed_to": "user",
+  "requires_response": false,
+  "trust": "untrusted_external"
+}
+```
+
+枚举：
+
+```text
+stimulus_class:
+  user_direct
+  user_ambient
+  third_party
+  self_output
+  tool_result
+  screen_content
+  system_event
+  unknown
+
+speaker:
+  user / agent / third_party / unknown
+
+addressed_to:
+  agent / user / nobody / unknown
+```
+
+## 3. 当前映射
+
+| 来源 | class | speaker | requires_response |
+|---|---|---|---|
+| 用户文本 / 直接聊天 | user_direct | user | true |
+| 用户附近语音 | user_ambient | user | false |
+| B站 / QQ | third_party | third_party | false |
+| 屏幕 OCR | screen_content | unknown | false |
+| 自玩 / 执行器 | tool_result | agent | false |
+| 系统音频 | third_party | third_party | false |
+| Chubbyfish TTS | self_output | agent | false |
+
+## 4. 核心行为
+
+`observation_to_percept()`：
+
+```python
+if stimulus_class == "self_output":
+    return None
+```
+
+`self_output` 不进入 attention / prompt，避免系统听到自己的 TTS。
+
+## 5. self-output 抑制
+
+桌宠 TTS 播放时写：
+
+```text
+~/.dsh/dsh-chatting-pet/voice/speaking.flag
+```
+
+系统音频 worker：
+
+```text
+开始采集前检查 flag
+采集中监视 flag
+flag 出现 → 丢弃这段音频
+```
+
+因此 system audio 不会把 Chubbyfish 自己的声音再喂回来。
+
+## 6. 兼容性
+
+```text
+旧 observation 没有新字段
+  → 默认 unknown / unknown / unknown / false
+  → 仍可进入 v1
+```
+
+必填字段没有变化。
+
+## 7. 未做
+
+```text
+按 class 调整 attention 权重
+third_party 自动摘要
+user_ambient 主动回应抑制
+novelty / urgency
+```
+
+这些留到 P1。

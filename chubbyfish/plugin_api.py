@@ -14,6 +14,10 @@ OBSERVATION_SCHEMA = "chubbyfish.observation.v1"
 MODALITIES = {"screen", "camera", "face", "audio", "voice", "fusion", "text", "other"}
 CONSENT_MODES = {"explicit", "ptt", "ambient"}
 RETENTION_MODES = {"ephemeral", "session", "persistent"}
+STIMULUS_CLASSES = {"user_direct", "user_ambient", "third_party", "self_output", "tool_result", "screen_content", "system_event", "unknown"}
+SPEAKERS = {"user", "agent", "third_party", "unknown"}
+ADDRESSED_TO = {"agent", "user", "nobody", "unknown"}
+TRUST_MODES = {"trusted_user", "untrusted_external"}
 RAW_MEDIA_KEYS = {"image", "pixels", "frame", "audio", "waveform", "raw", "bytes", "base64"}
 MAX_CONTENT_JSON = 12000
 MAX_TEXT = 2000
@@ -84,6 +88,19 @@ def validate_observation(raw: Any) -> Dict[str, Any]:
             }
         else:
             person = {"person_id": None, "confidence": 0.0, "unknown": True}
+    stimulus_class = str(raw.get("stimulus_class") or "unknown").lower()
+    if stimulus_class not in STIMULUS_CLASSES:
+        raise ObservationError(f"unsupported stimulus_class: {stimulus_class}")
+    speaker = str(raw.get("speaker") or "unknown").lower()
+    if speaker not in SPEAKERS:
+        raise ObservationError(f"unsupported speaker: {speaker}")
+    addressed_to = str(raw.get("addressed_to") or "unknown").lower()
+    if addressed_to not in ADDRESSED_TO:
+        raise ObservationError(f"unsupported addressed_to: {addressed_to}")
+    trust = str(raw.get("trust") or "untrusted_external").lower()
+    if trust not in TRUST_MODES:
+        raise ObservationError(f"unsupported trust: {trust}")
+
     return {
         "schema": OBSERVATION_SCHEMA,
         "observation_id": _text(raw.get("observation_id"), 80) or None,
@@ -95,6 +112,11 @@ def validate_observation(raw: Any) -> Dict[str, Any]:
         "person_claim": person,
         "confidence": _float(raw.get("confidence"), "confidence", 0.5),
         "salience_hint": _float(raw.get("salience_hint"), "salience_hint", 0.55),
+        "stimulus_class": stimulus_class,
+        "speaker": speaker,
+        "addressed_to": addressed_to,
+        "requires_response": bool(raw.get("requires_response", False)),
+        "trust": trust,
         "consent": consent,
         "retention": retention,
         "untrusted": True,
@@ -102,7 +124,9 @@ def validate_observation(raw: Any) -> Dict[str, Any]:
     }
 
 
-def observation_to_percept(observation: Dict[str, Any]) -> Dict[str, Any]:
+def observation_to_percept(observation: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    if observation.get("stimulus_class") == "self_output":
+        return None
     content = observation.get("content") or {}
     text = _text(
         content.get("text")
@@ -126,11 +150,17 @@ def observation_to_percept(observation: Dict[str, Any]) -> Dict[str, Any]:
                            * (0.6 + 0.4 * float(observation.get("confidence", 0.5))), 4),
         "source": source,
         "untrusted": True,
+        "stimulus_class": observation.get("stimulus_class", "unknown"),
+        "speaker": observation.get("speaker", "unknown"),
+        "addressed_to": observation.get("addressed_to", "unknown"),
+        "requires_response": bool(observation.get("requires_response", False)),
+        "trust": observation.get("trust", "untrusted_external"),
     }
 
 
 def observations_to_percepts(observations: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    return [observation_to_percept(row) for row in observations]
+    rows = (observation_to_percept(row) for row in observations)
+    return [row for row in rows if row is not None]
 
 
 def validate_manifest(raw: Any) -> Dict[str, Any]:

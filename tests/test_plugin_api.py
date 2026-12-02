@@ -31,6 +31,24 @@ class PluginApiTest(unittest.TestCase):
         self.assertIn("[audio] 你好", percept["text"])
         self.assertGreater(percept["salience"], 0.0)
 
+    def test_stimulus_class_is_preserved(self):
+        row = plugin_api.validate_observation(observation(
+            stimulus_class="third_party", speaker="third_party",
+            addressed_to="user", requires_response=False,
+            trust="untrusted_external",
+        ))
+        self.assertEqual(row["stimulus_class"], "third_party")
+        percept = plugin_api.observation_to_percept(row)
+        self.assertEqual(percept["stimulus_class"], "third_party")
+        self.assertFalse(percept["requires_response"])
+
+    def test_self_output_is_dropped(self):
+        row = plugin_api.validate_observation(observation(
+            stimulus_class="self_output", speaker="agent", addressed_to="nobody",
+            trust="untrusted_external", content={"text": "我自己说的话"},
+        ))
+        self.assertEqual(plugin_api.observations_to_percepts([row]), [])
+
     def test_raw_media_and_bad_consent_are_rejected(self):
         with self.assertRaises(plugin_api.ObservationError):
             plugin_api.validate_observation(observation(content={"image": "base64..."}))

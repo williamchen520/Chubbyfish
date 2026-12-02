@@ -1,5 +1,6 @@
 # 文档入口
 
+- [Stimulus 分类](45_stimulus_classification.md)：user_direct / third_party / self_output / tool_result 等。
 - [显式看屏幕 OCR](44_screen_ocr.md)：说“帮我看看屏幕上写了什么”。
 - [表现层 prompt 路径审计](43_presentation_prompt_audit.md)：idle / task / executor 是否绕过心智引擎。
 - [桌宠 prompt 回流修复](42_pet_prompt_loop.md)：idle 指令不再被当成用户记忆。
@@ -27,7 +28,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               338 个 Python 测试 + 11 个 Node 测试
+tests/               340 个 Python 测试 + 11 个 Node 测试
 ```
 
 ## 快速开始

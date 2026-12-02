@@ -99,6 +99,11 @@ function screenObservation(shot) {
     observation_id: "screen_ocr_" + Date.now().toString(36),
     source: "windows_ocr",
     modality: "screen",
+    stimulus_class: "screen_content",
+    speaker: "unknown",
+    addressed_to: "user",
+    requires_response: false,
+    trust: "untrusted_external",
     started_at: new Date().toISOString(),
     content: {
       type: "active_window_ocr",

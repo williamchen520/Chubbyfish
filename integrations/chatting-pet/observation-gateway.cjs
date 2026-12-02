@@ -19,7 +19,11 @@ function observationId(prefix) {
   return `${prefix}_${randomUUID().replace(/-/g, '').slice(0, 24)}`;
 }
 
-function baseObservation({ source, content, modality = 'text', salience_hint = 0.35 }) {
+function baseObservation({
+  source, content, modality = 'text', salience_hint = 0.35,
+  stimulus_class = 'unknown', speaker = 'unknown', addressed_to = 'unknown',
+  requires_response = false, trust = 'untrusted_external',
+}) {
   return {
     schema: 'chubbyfish.observation.v1',
     observation_id: observationId(source),
@@ -28,6 +32,11 @@ function baseObservation({ source, content, modality = 'text', salience_hint = 0
     started_at: isoNow(),
     content,
     salience_hint,
+    stimulus_class,
+    speaker,
+    addressed_to,
+    requires_response,
+    trust,
     consent: 'explicit',
     retention: 'ephemeral',
     untrusted: true,
@@ -38,6 +47,10 @@ function biliObservation(pick) {
   const item = pick || {};
   return baseObservation({
     source: 'bilibili',
+    stimulus_class: 'third_party',
+    speaker: 'third_party',
+    addressed_to: 'user',
+    trust: 'untrusted_external',
     content: {
       type: 'video',
       bvid: String(item.bvid || ''),
@@ -60,6 +73,10 @@ function qqObservation(lines, uid) {
     .map((line) => line.slice(0, 240));
   return baseObservation({
     source: 'qq',
+    stimulus_class: 'third_party',
+    speaker: 'third_party',
+    addressed_to: 'user',
+    trust: 'untrusted_external',
     content: {
       type: 'chat',
       uid: String(uid || ''),
@@ -72,6 +89,10 @@ function qqObservation(lines, uid) {
 function taskObservation(kind, summary) {
   return baseObservation({
     source: 'pet_task',
+    stimulus_class: 'tool_result',
+    speaker: 'agent',
+    addressed_to: 'nobody',
+    trust: 'untrusted_external',
     content: {
       type: 'task_result',
       kind: String(kind || '').slice(0, 40),
@@ -86,6 +107,10 @@ function screenObservation(snapshot) {
   return baseObservation({
     source: 'screen',
     modality: 'screen',
+    stimulus_class: 'screen_content',
+    speaker: 'unknown',
+    addressed_to: 'user',
+    trust: 'untrusted_external',
     content: {
       type: 'screen',
       title: String(item.title || '').slice(0, 120),
@@ -115,6 +140,10 @@ function voiceObservation(transcript) {
   return baseObservation({
     source: 'voice',
     modality: 'voice',
+    stimulus_class: 'user_ambient',
+    speaker: 'user',
+    addressed_to: 'unknown',
+    trust: 'trusted_user',
     content: { type: 'voice_transcript', text: String(transcript || '').slice(0, 500) },
     salience_hint: 0.8,
   });

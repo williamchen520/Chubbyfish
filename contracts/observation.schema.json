@@ -26,6 +26,13 @@
     },
     "confidence": {"type": "number", "minimum": 0, "maximum": 1},
     "salience_hint": {"type": "number", "minimum": 0, "maximum": 1},
+    "stimulus_class": {
+      "enum": ["user_direct", "user_ambient", "third_party", "self_output", "tool_result", "screen_content", "system_event", "unknown"]
+    },
+    "speaker": {"enum": ["user", "agent", "third_party", "unknown"]},
+    "addressed_to": {"enum": ["agent", "user", "nobody", "unknown"]},
+    "requires_response": {"type": "boolean"},
+    "trust": {"enum": ["trusted_user", "untrusted_external"]},
     "consent": {"enum": ["explicit", "ptt", "ambient"]},
     "retention": {"enum": ["ephemeral", "session", "persistent"]},
     "untrusted": {"const": true},

@@ -61,6 +61,7 @@ const observationText = existsSync(observationHelper) ? readFileSync(observation
 const observationPatched = observationText.includes("observation-gateway.cjs");
 const idlePatched = observationText.includes("externalRows.push(observationGateway.screenObservation");
 const executorPatched = observationText.includes("announceTask('executor'") && observationText.includes("const synthetic = [");
+const selfOutputPatched = observationText.includes("speaking.flag");
 const observationCurrent = existsSync(observationModule) && digest(readFileSync(observationModule)) === digest(readFileSync(observationSource));
 
 console.log(`package: ${pkg}`);
@@ -71,9 +72,10 @@ console.log(`OCR script current: ${ocrCurrent}`);
 console.log(`observation patched: ${observationPatched}`);
 console.log(`screen/self-play patched: ${idlePatched}`);
 console.log(`executor result patched: ${executorPatched}`);
+console.log(`self-output flag patched: ${selfOutputPatched}`);
 console.log(`observation module current: ${observationCurrent}`);
 
-if (marked && moduleCurrent && ocrCurrent && observationPatched && idlePatched && executorPatched && observationCurrent) {
+if (marked && moduleCurrent && ocrCurrent && observationPatched && idlePatched && executorPatched && selfOutputPatched && observationCurrent) {
   console.log("ok: patch is current");
   process.exit(0);
 }
@@ -101,6 +103,14 @@ if (!idlePatched) {
 
 if (!executorPatched) {
   const patch = join(here, "patch-observation-executor.cjs");
+  const result = spawnSync(process.execPath, [patch, "--package", pkg, "--apply"], {
+    stdio: "inherit",
+  });
+  if (result.status !== 0) process.exit(2);
+}
+
+if (!selfOutputPatched) {
+  const patch = join(here, "patch-self-output.cjs");
   const result = spawnSync(process.execPath, [patch, "--package", pkg, "--apply"], {
     stdio: "inherit",
   });

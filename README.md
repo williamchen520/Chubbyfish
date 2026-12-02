@@ -115,7 +115,7 @@ Mao 的 8766 仍然跑 r6 冻结副本，不参与这次感知回路。
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
-- `tests/`：338 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
+- `tests/`：340 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
 
 ### 外部信息 observe 化
 
@@ -145,6 +145,22 @@ python -m sensory.system_audio --once --seconds 10 --model tiny
 ```
 
 详见 [`docs/40_observation_gateway.md`](docs/40_observation_gateway.md) 与 `D:\Sensory\docs\system_audio.md`。
+
+### Stimulus 分类
+
+observation 现在带：
+
+```text
+stimulus_class
+speaker
+addressed_to
+requires_response
+trust
+```
+
+`self_output` 会在 `observation_to_percept()` 直接丢弃，避免 Chubbyfish 听到自己的 TTS。
+
+详见 [`docs/45_stimulus_classification.md`](docs/45_stimulus_classification.md)。
 
 ### 显式看屏幕
 
@@ -350,10 +366,10 @@ episode → session → emotion_objects → emotion_knot memory
 | 工具脚本（`scripts/`） | 18 | 2,527 |
 | 合约（`contracts/`） | 14 | 4,547 |
 | 文档（`docs/`） | 62 | 11,481 |
-| 其他（根目录 / CI / 资源） | 60 | 7,027 |
-| **合计** | **357** | **约 5.11 万行** |
+| 其他（根目录 / CI / 资源） | 60 | 7,043 |
+| **合计** | **359** | **约 5.14 万行** |
 
-仓库 tracked 文件 357 个（354 个文本 + 3 个二进制）。文本合计 51,115 行；其中 Python 25,367 行。测试：338 个 Python + 18 个 Node。
+仓库 tracked 文件 357 个（354 个文本 + 3 个二进制）。文本合计 51,231 行；其中 Python 25418 行。测试：340 个 Python + 18 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
