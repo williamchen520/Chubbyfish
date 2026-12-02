@@ -400,6 +400,17 @@
       "depends_on": [
         "plugin.api"
       ]
+    },
+    {
+      "id": "plugin.daemon",
+      "path": "scripts/plugin_daemon.py",
+      "layer": "research",
+      "diagram_group": "research",
+      "status": "experimental",
+      "blast_radius": "L2",
+      "depends_on": [
+        "plugin.process"
+      ]
     }
   ],
   "edges": [
@@ -606,11 +617,15 @@
     {
       "from": "plugin.api",
       "to": "observation.client"
+    },
+    {
+      "from": "plugin.process",
+      "to": "plugin.daemon"
     }
   ],
   "stats": {
-    "modules": 35,
-    "edges": 51,
+    "modules": 36,
+    "edges": 52,
     "layers": 8
   }
 }

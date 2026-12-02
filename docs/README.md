@@ -19,7 +19,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               336 个 Python 测试 + 11 个 Node 测试
+tests/               337 个 Python 测试 + 11 个 Node 测试
 ```
 
 ## 快速开始
@@ -43,6 +43,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [治理规则](../GOVERNANCE.md)：自适应 SDD、Falsify、Codemap、L0–L3 变更等级。
 - [感知回路（自动 drain）](37_perception_loop.md)：`/v1/decide` 自动 drain 8767，fail-open，Mao 不启用。
 - [Drain → Core 显式桥接](36_observation_bridge.md)：host 8767 drain 后送 /v1/decide；手动、带 consent。
+- [插件 Daemon](38_plugin_daemon.md)：外部插件 start/health/状态文件/stop_all；core 不改。
 - [Sensory World 适配器](35_sensory_adapter.md)：Sensory face/voice/fusion → observation host；显式桥接，不自动接入。
 - [插件进程 Containment（Phase 5）](34_plugin_sandbox.md)：Windows Job Object、内存/进程数限制、kill-on-close；非完整沙箱。
 - [插件进程管理（Phase 4）](33_plugin_process.md)：start/stop/restart、权限允许列表、manifest 热加载；非 OS 沙箱。

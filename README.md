@@ -11,7 +11,7 @@
 ## 当前状态（冻结）
 
 ```text
-冻结点：perception-freeze-2026-12-02-r2
+冻结点：perception-freeze-2026-12-02-r3
 开发/感知实例：D:\Chubbyfish · 8765 · schema 9
 Observation Host：8767
 Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
@@ -50,7 +50,7 @@ Mao 的 8766 仍然跑 r6 冻结副本，不参与这次感知回路。
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
-- `tests/`：336 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
+- `tests/`：337 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
 
 ## 30 秒跑通
 
@@ -179,17 +179,17 @@ episode → session → emotion_objects → emotion_knot memory
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
 | 核心运行时（`chubbyfish/` + `service/`） | 70 | 12,147 |
-| 测试（`tests/`） | 60 | 5,299 |
+| 测试（`tests/`） | 61 | 5,332 |
 | 桌宠/LLM 接入（`integrations/`） | 17 | 1,477 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
-| 工具脚本（`scripts/`） | 16 | 2,266 |
+| 工具脚本（`scripts/`） | 17 | 2,361 |
 | 合约（`contracts/`） | 14 | 4,522 |
-| 文档（`docs/`） | 55 | 10,509 |
-| 其他（根目录 / CI / 资源） | 60 | 6,832 |
-| **合计** | **341** | **约 4.87 万行** |
+| 文档（`docs/`） | 56 | 10,634 |
+| 其他（根目录 / CI / 资源） | 60 | 6,854 |
+| **合计** | **344** | **约 4.90 万行** |
 
-仓库 tracked 文件 341 个（338 个文本 + 3 个二进制）。文本合计 48,716 行；其中 Python 25,174 行。测试：336 个 Python + 11 个 Node。
+仓库 tracked 文件 341 个（338 个文本 + 3 个二进制）。文本合计 48,716 行；其中 Python 25,174 行。测试：337 个 Python + 11 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -372,6 +372,26 @@ host drain
 ```
 
 不轮询、不定时、不自动运行。详见 [docs/36_observation_bridge.md](docs/36_observation_bridge.md)。
+
+## 插件 Daemon
+
+外部插件由 daemon 持有生命周期：
+
+```powershell
+python scripts\plugin_daemon.py `
+  --config D:\Sensory\contracts\plugin_processes.json `
+  --state out\plugin_daemon.json `
+  --interval 10
+```
+
+```text
+start
+health loop
+status file
+stop_all
+```
+
+daemon 不属于 core。详见 [docs/38_plugin_daemon.md](docs/38_plugin_daemon.md)。
 
 ## Sensory World 适配器
 

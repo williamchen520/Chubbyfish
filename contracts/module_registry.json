@@ -928,6 +928,31 @@
       ],
       "kill_switch": null,
       "falsification": null
+    },
+    {
+      "id": "plugin.daemon",
+      "path": "scripts/plugin_daemon.py",
+      "status": "experimental",
+      "owner": "integration",
+      "blast_radius": "L2",
+      "layer": "research",
+      "diagram_group": "research",
+      "depends_on": [
+        "plugin.process"
+      ],
+      "inputs": [
+        "plugin process config"
+      ],
+      "outputs": [
+        "running plugins",
+        "status file"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_plugin_daemon.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
     }
   ]
 }
