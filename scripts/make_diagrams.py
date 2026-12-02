@@ -74,7 +74,7 @@ def architecture():
     draw = ImageDraw.Draw(img)
     title(
         draw,
-        "Chubbyfish 架构（v0.14.x · schema 8）",
+        "Chubbyfish 架构（v0.14.x · schema 9）",
         "外置人格 + 记忆锚 + 情绪弧：策略、状态、情绪与记忆在 sidecar 内计算并审计；LLM 只负责语言实现",
     )
 
@@ -178,7 +178,7 @@ def architecture():
         "audit.jsonl：全链路 + hash chain",
     ], fill=AUDIT, title_size=21, body_size=16, body_gap=5)
     box(draw, 980, 1170, 575, 130, "写回", [
-        "session state + SQLite schema 8",
+        "session state + SQLite schema 9",
         "body: action / regulation cost",
         "emotion_objects + user stance + tie",
     ], fill=STORE, title_size=21, body_size=16, body_gap=5)
@@ -204,12 +204,13 @@ def architecture():
         "人格配置",
         "唯一事实源",
     ], fill=STORE, title_size=21, body_size=16)
-    box(draw, 1635, 500, 325, 190, "SQLite · schema 8", [
+    box(draw, 1635, 500, 325, 190, "SQLite · schema 9", [
         "sessions",
         "self_models / user_models",
         "intentions / body_states",
         "development / anticipations",
         "emotion_objects",
+        "screen_percepts",
     ], fill=STORE, title_size=21, body_size=15, body_gap=4)
     box(draw, 1635, 720, 325, 145, "audit + memory", [
         "audit.jsonl",
@@ -357,7 +358,7 @@ def routing():
     arrow(draw, (1380, 1240), (1470, 1055), "directive", color="#ca8a04", label_pos=(1280, 1080))
 
     # side state
-    box(draw, 1470, 1220, 440, 150, "SQLite schema 8", [
+    box(draw, 1470, 1220, 440, 150, "SQLite schema 9", [
         "sessions + self/user/body",
         "intentions / development",
         "anticipations / emotion_objects",

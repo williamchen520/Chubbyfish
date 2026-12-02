@@ -269,6 +269,15 @@
       "status": "stable",
       "blast_radius": "L2",
       "depends_on": []
+    },
+    {
+      "id": "perception.screen",
+      "path": "chubbyfish/perception.py",
+      "layer": "state",
+      "diagram_group": "state",
+      "status": "experimental",
+      "blast_radius": "L2",
+      "depends_on": []
     }
   ],
   "edges": [
@@ -422,7 +431,7 @@
     }
   ],
   "stats": {
-    "modules": 23,
+    "modules": 24,
     "edges": 37,
     "layers": 8
   }

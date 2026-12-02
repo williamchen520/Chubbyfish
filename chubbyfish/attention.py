@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterable, List, Optional
 
+from . import perception as perception_module
+
 
 def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return max(low, min(high, float(value)))
@@ -46,6 +48,7 @@ def candidates(
     user_model: Optional[Dict[str, Any]] = None,
     body_state: Optional[Dict[str, Any]] = None,
     affect: Optional[Dict[str, Any]] = None,
+    percepts: Optional[Iterable[Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     for row in due_intentions or []:
@@ -92,6 +95,8 @@ def candidates(
             out.append(_candidate("body", "睡眠债偏高，别接长任务", 0.82, "sleep_debt"))
         if tension > 0.65:
             out.append(_candidate("body", "紧张偏高，先降低刺激", 0.78, "tension"))
+    for item in perception_module.candidates(list(percepts or [])):
+        out.append(item)
     if affect:
         valence = float(affect.get("valence", 0.0))
         arousal = float(affect.get("arousal", 0.0))
@@ -150,6 +155,8 @@ def inner_thought(focus: Iterable[Dict[str, Any]], affect: Optional[Dict[str, An
             return f"我想起：{text}。"
         if kind == "user":
             return f"关于对方：{text}。"
+        if kind == "screen":
+            return f"我瞥了一眼屏幕：{text}。"
         if kind == "self":
             return f"我不能忘记：{text}。"
     affect = affect or {}

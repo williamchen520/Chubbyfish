@@ -33,6 +33,7 @@ from chubbyfish import emotion as emotion_module
 from chubbyfish import development as development_module
 from chubbyfish import future as future_module
 from chubbyfish import identity as identity_module
+from chubbyfish import perception as perception_module
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, EventEnvelope, StepInput
@@ -345,6 +346,9 @@ class ChubbyService:
             )
         elif longterm_emotions:
             prior_emotions = longterm_emotions
+        screen_percepts = perception_module.active(
+            self.store.get_screen_percepts(session_id)
+        )
         body = body_state_module.normalize(
             self.store.get_body_state(personality), personality
         )
@@ -478,6 +482,7 @@ class ChubbyService:
                         development=development,
                         future=future_view,
                         attention=prior_attention,
+                        percepts=screen_percepts,
                         regulation=regulation,
                         emotion_episodes=prior_emotions,
                         repair=repair_detected,
@@ -503,6 +508,7 @@ class ChubbyService:
                         development=development,
                         future=future_view,
                         attention=prior_attention,
+                        percepts=screen_percepts,
                         regulation=regulation,
                         emotion_episodes=prior_emotions,
                         repair=repair_detected,
@@ -688,6 +694,41 @@ class ChubbyService:
             "mode": mode,
             "elapsed_seconds": elapsed_seconds,
         }
+
+    # -- explicit screen perception --------------------------------------
+    def perception_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "")
+        if not session_id:
+            raise ServiceError("perception get requires session_id")
+        rows = perception_module.active(self.store.get_screen_percepts(session_id))
+        return {"session_id": session_id, "percepts": rows,
+                "summary": perception_module.summary(rows)}
+
+    def perception_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "")
+        if not session_id:
+            raise ServiceError("perception update requires session_id")
+        action = str(payload.get("action") or "observe")
+        if action == "clear":
+            self.store.clear_screen_percepts(session_id)
+            return {"ok": True, "session_id": session_id, "percepts": []}
+        if action != "observe":
+            raise ServiceError("unknown perception action")
+        raw = payload.get("observation")
+        if not isinstance(raw, dict):
+            raw = payload
+        try:
+            item = perception_module.normalize(raw)
+        except ValueError as exc:
+            raise ServiceError(str(exc), 400) from exc
+        if item is None:
+            raise ServiceError("empty screen observation", 400)
+        rows = self.store.get_screen_percepts(session_id)
+        rows.append(item)
+        rows = perception_module.active(rows)
+        self.store.upsert_screen_percepts(session_id, rows)
+        return {"ok": True, "session_id": session_id, "percept": item,
+                "percepts": rows, "summary": perception_module.summary(rows)}
 
     # -- future / anticipation ------------------------------------------
     def future_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:

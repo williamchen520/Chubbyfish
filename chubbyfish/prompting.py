@@ -15,6 +15,7 @@ from . import self_model as self_model_module
 from . import body_state as body_state_module
 from . import emotion as emotion_module
 from . import attention as attention_module
+from . import perception as perception_module
 from . import development as development_module
 from . import morality as morality_module
 from . import future as future_module
@@ -136,6 +137,9 @@ def render_anchor(out: StepOutput, cfg: Config) -> str:
     attention_summary = attention_module.summary(out.attention, out.inner_thought)
     if attention_summary:
         lines.append("【当前注意】\n" + attention_summary)
+    screen_summary = perception_module.summary(out.percepts)
+    if screen_summary:
+        lines.append("【屏幕】\n" + screen_summary)
     development_summary = development_module.summary(out.development)
     if development_summary:
         lines.append("【成长】\n" + development_summary)
@@ -246,6 +250,9 @@ def render_chat_anchor(
     attention_summary = attention_module.summary(out.attention, out.inner_thought)
     if attention_summary:
         lines.append("【当前注意】\n" + attention_summary)
+    screen_summary = perception_module.summary(out.percepts)
+    if screen_summary:
+        lines.append("【屏幕】\n" + screen_summary)
     development_summary = development_module.summary(out.development)
     if development_summary:
         lines.append("【成长】\n" + development_summary)

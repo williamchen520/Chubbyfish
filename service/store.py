@@ -131,6 +131,18 @@ def _migration_008(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_009(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS screen_percepts (
+            session_id TEXT PRIMARY KEY,
+            data TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+        """
+    )
+
+
 MIGRATIONS = {
     1: (_migration_001,),
     2: (_migration_002,),
@@ -140,6 +152,7 @@ MIGRATIONS = {
     6: (_migration_006,),
     7: (_migration_007,),
     8: (_migration_008,),
+    9: (_migration_009,),
 }
 CURRENT_SCHEMA_VERSION = max(MIGRATIONS)
 
@@ -359,6 +372,35 @@ class SessionStore:
                     "VALUES(?,?,?,?,?)",
                     (personality, user_id, key, json.dumps(row, ensure_ascii=False), now),
                 )
+            self._conn.commit()
+
+    def get_screen_percepts(self, session_id: str) -> List[Dict[str, Any]]:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT data FROM screen_percepts WHERE session_id = ?", (session_id,)
+            ).fetchone()
+        if row is None:
+            return []
+        try:
+            data = json.loads(row[0])
+        except json.JSONDecodeError:
+            return []
+        return list(data.get("percepts") or []) if isinstance(data, dict) else []
+
+    def upsert_screen_percepts(self, session_id: str, percepts: List[Dict[str, Any]]) -> None:
+        now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO screen_percepts(session_id, data, updated_at) VALUES(?,?,?) "
+                "ON CONFLICT(session_id) DO UPDATE SET data=excluded.data, "
+                "updated_at=excluded.updated_at",
+                (session_id, json.dumps({"percepts": percepts}, ensure_ascii=False), now),
+            )
+            self._conn.commit()
+
+    def clear_screen_percepts(self, session_id: str) -> None:
+        with self._lock:
+            self._conn.execute("DELETE FROM screen_percepts WHERE session_id = ?", (session_id,))
             self._conn.commit()
 
     def delete(self, session_id: str) -> bool:

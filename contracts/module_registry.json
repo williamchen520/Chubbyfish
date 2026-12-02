@@ -627,6 +627,30 @@
       ],
       "kill_switch": "memory.embedding.enabled",
       "falsification": null
+    },
+    {
+      "id": "perception.screen",
+      "path": "chubbyfish/perception.py",
+      "status": "experimental",
+      "owner": "engine",
+      "blast_radius": "L2",
+      "layer": "state",
+      "diagram_group": "state",
+      "depends_on": [],
+      "inputs": [
+        "explicit screen observation"
+      ],
+      "outputs": [
+        "screen percept",
+        "attention candidate",
+        "screen prompt"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_perception.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
     }
   ]
 }

@@ -28,6 +28,7 @@ from . import morality as morality_module
 from . import echo as echo_module
 from . import embedding as embedding_module
 from . import future as future_module
+from . import perception as perception_module
 from . import visual
 from .adaptive import AdaptiveModel
 from .affect import AffectModel, AffectState
@@ -354,6 +355,7 @@ class PersonalityEngine:
                 user_model=inp.user_model,
                 body_state=inp.body_state,
                 affect=self.affect_state.as_dict(),
+                percepts=inp.percepts or [],
             ),
             capacity=5,
         )
@@ -632,6 +634,7 @@ class PersonalityEngine:
             "future": inp.future,
             "action_cost": action_cost,
             "attention": focus,
+            "percepts": list(inp.percepts or []),
             "inner_thought": inner_thought,
             "intentions": [
                 {"id": row.get("id"), "status": row.get("status"), "due_at": row.get("due_at")}
@@ -726,6 +729,7 @@ class PersonalityEngine:
             body_state=dict(inp.body_state) if inp.body_state else None,
             development=dict(inp.development) if inp.development else None,
             attention=focus,
+            percepts=list(inp.percepts or []),
             inner_thought=inner_thought,
             emotion_regulation=emotion_regulation,
             emotion_episodes=emotion_episodes,
@@ -807,6 +811,7 @@ class PersonalityEngine:
         development: Optional[Dict[str, Any]] = None,
         future: Optional[Dict[str, Any]] = None,
         attention: Optional[Sequence[Dict[str, Any]]] = None,
+        percepts: Optional[Sequence[Dict[str, Any]]] = None,
         regulation: str = "auto",
         emotion_episodes: Optional[Sequence[Dict[str, Any]]] = None,
         repair: bool = False,
@@ -837,6 +842,7 @@ class PersonalityEngine:
                 development=development,
                 future=future,
                 attention=list(attention or []),
+                percepts=list(percepts or []),
                 regulation=regulation,
                 emotion_episodes=list(emotion_episodes or []),
                 repair=repair,

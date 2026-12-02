@@ -14,7 +14,7 @@
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
-- `tests/`：308 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
+- `tests/`：310 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
 
 ## 30 秒跑通
 
@@ -111,7 +111,7 @@ morality 在采样后才计算（影响本轮 visual/style 与下一轮）
 repair 在采样前关闭 unresolved
 ```
 
-### 状态与 schema 8
+### 状态与 schema 9
 
 | 表 / 状态 | 作用 |
 |---|---|
@@ -123,6 +123,7 @@ repair 在采样前关闭 unresolved
 | `development` | skills / life_events |
 | `anticipations` | future episodes / hope / fear |
 | `emotion_objects` | 跨 session 情绪对象（按 user_id，48h 半衰） |
+| `screen_percepts` | 显式屏幕观察（TTL、脱敏、不可信） |
 | `session.state["emotion_episodes"]` | 跨轮离散情绪 |
 | `personality_memory.jsonl` | affect_tag / emotion_knot / ACT-R 访问 |
 | `audit.jsonl` | 全链路审计 |
@@ -141,18 +142,18 @@ episode → session → emotion_objects → emotion_knot memory
 
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
-| 核心运行时（`chubbyfish/` + `service/`） | 60 | 10,531 |
-| 测试（`tests/`） | 51 | 4,588 |
+| 核心运行时（`chubbyfish/` + `service/`） | 61 | 10,784 |
+| 测试（`tests/`） | 52 | 4,647 |
 | 桌宠/LLM 接入（`integrations/`） | 15 | 1,141 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
-| 工具脚本（`scripts/`） | 16 | 2,229 |
-| 合约（`contracts/`） | 10 | 4,124 |
-| 文档（`docs/`） | 46 | 9,146 |
+| 工具脚本（`scripts/`） | 16 | 2,230 |
+| 合约（`contracts/`） | 10 | 4,148 |
+| 文档（`docs/`） | 47 | 9,275 |
 | 其他（根目录 / CI / 资源） | 59 | 6,558 |
-| **合计** | **307** | **约 4.40 万行** |
+| **合计** | **310** | **约 4.45 万行** |
 
-仓库 tracked 文件 307 个（304 个文本 + 3 个二进制）。文本合计 44,021 行；其中 Python 22,453 行。测试：308 个 Python + 11 个 Node。
+仓库 tracked 文件 310 个（307 个文本 + 3 个二进制）。文本合计 44,507 行；其中 Python 22,768 行。测试：310 个 Python + 11 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -188,7 +189,7 @@ chubbyfish/              组件实现
   morality.py               价值一致性与 pride/guilt/shame
   echo.py                   记忆情绪回响与非对称衰减
   memory/                   ACT-R / admission / echo / consolidation
-service/                    HTTP sidecar：/decide + 状态接口 + schema 8
+service/                    HTTP sidecar：/decide + 状态接口 + schema 9
 integrations/               LLM 适配器 + 端到端对话 demo
 dsh-plugin/                 DSH Host 插件（工具模式适配器）
 research/stat_model/        人格状态空间模型的仿真与参数恢复
@@ -298,6 +299,25 @@ out/experiment/summary.json
 ```
 
 真实 `experiments/manifest.json` 与 `daily_survey.csv` 是本地文件，不提交。
+
+## 屏幕感知（实验版）
+
+Chubbyfish 只接收显式同意的结构化屏幕观察，不接收原始截图：
+
+```http
+POST /v1/perception
+{"session_id":"...","observation":{"app":"Code","title":"engine.py","text":"...","consent":"explicit"}}
+```
+
+进入：
+
+```text
+attention（kind=screen）
+→ prompt 【屏幕】
+→ 不直接改 trait / affect
+```
+
+详见 [docs/29_perception.md](docs/29_perception.md)。当前只提供接收与注意力通道，不包含截图/OCR/VLM observer。
 
 ## 治理
 
