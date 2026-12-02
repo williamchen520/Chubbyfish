@@ -110,6 +110,27 @@ class PerceptionTest(unittest.TestCase):
         ]
         self.assertEqual(select_observation_lines(rows)[0], "高紧急")
 
+    def test_cross_source_dedupe_and_novelty(self):
+        same = [
+            {"kind": "observation", "stimulus_class": "third_party", "salience": 1.0,
+             "source": "bilibili", "text": "[text] 同一句"},
+            {"kind": "observation", "stimulus_class": "third_party", "salience": 1.0,
+             "source": "system_audio", "text": "[text] 同一句"},
+            {"kind": "observation", "stimulus_class": "third_party", "salience": 1.0,
+             "source": "bilibili", "text": "[text] 另一句"},
+        ]
+        selected = select_observation_lines(same)
+        self.assertEqual(len(selected), 1)
+        self.assertIn("2 条外部内容", selected[0])
+
+        novelty = [
+            {"kind": "observation", "stimulus_class": "tool_result", "salience": 1.0,
+             "urgency": 0.5, "novelty": 0.1, "text": "旧"},
+            {"kind": "observation", "stimulus_class": "tool_result", "salience": 1.0,
+             "urgency": 0.5, "novelty": 0.9, "text": "新"},
+        ]
+        self.assertEqual(select_observation_lines(novelty)[0], "新")
+
     def test_explicit_look_request_is_one_shot(self):
         self.assertEqual(perception.request_from_text("看看这个")["action"], "observe")
         self.assertEqual(perception.request_from_text("帮我看一下屏幕")["action"], "observe")

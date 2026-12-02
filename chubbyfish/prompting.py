@@ -8,6 +8,7 @@ forbidden from re-deciding either.
 from __future__ import annotations
 
 import json
+import re
 from typing import Dict, Iterable
 
 from . import intention as intention_module
@@ -43,6 +44,12 @@ OBSERVATION_PRIORITY = {
 OBSERVATION_HIDDEN = {"self_output", "user_ambient"}
 
 
+def _dedupe_key(text: str) -> str:
+    value = re.sub(r"^\[[^\]]+\]\s*", "", str(text or ""))
+    value = re.sub(r"\s+", "", value)
+    return value.strip("，。！？；：,.!?;:").casefold()
+
+
 def select_observation_lines(percepts, limit: int = 2):
     """Class-aware observation selection for the chat prompt.
 
@@ -60,21 +67,22 @@ def select_observation_lines(percepts, limit: int = 2):
         if float(row.get("salience", 0.0)) < 0.5:
             continue
         text = str(row.get("text", ""))[:240]
-        key = (cls, text)
+        key = (cls, _dedupe_key(text))
         if key in seen:
             continue
         seen.add(key)
         rows.append((OBSERVATION_PRIORITY.get(cls, 5),
                      -float(row.get("urgency", 0.5)),
+                     -float(row.get("novelty", 0.5)),
                      -float(row.get("salience", 0.0)), cls, text))
-    rows.sort(key=lambda item: (item[0], item[1], item[2]))
-    has_direct = any(item[3] == "user_direct" for item in rows)
-    third = [text for _, _, _, cls, text in rows if cls == "third_party" and not has_direct]
+    rows.sort(key=lambda item: (item[0], item[1], item[2], item[3]))
+    has_direct = any(item[4] == "user_direct" for item in rows)
+    third = [text for _, _, _, _, cls, text in rows if cls == "third_party" and not has_direct]
     if len(third) > 1:
         titles = "；".join(text.replace("[text] ", "", 1)[:60] for text in third[:3])
         third = [f"[third_party] {len(third)} 条外部内容：{titles}"[:240]]
     selected = []
-    for _, _, _, cls, text in rows:
+    for _, _, _, _, cls, text in rows:
         if cls == "third_party":
             continue
         selected.append(text)

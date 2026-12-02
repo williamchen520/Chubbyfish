@@ -155,11 +155,21 @@ system_audio    urgency 0.20
 bilibili        urgency 0.15
 ```
 
-novelty 目前只记录，不参与排序；下一阶段可用于“新内容优先”。
+同理，同 class 内先按 urgency、再按 novelty 排序；novelty 越高越靠前。
 
-## 9. 未做
+## 9. 跨来源去重
+
+`_dedupe_key()` 会去掉 `[text]` 前缀、空白和常见标点，再按小写比较。
 
 ```text
-跨来源去重（B站标题 vs 系统音频台词）
+B站标题：同一句
+系统音频：同一句
+  → 只保留一条
+```
+
+## 10. 未做
+
+```text
 user_ambient 主动回应抑制
+更复杂的语义去重
 ```
