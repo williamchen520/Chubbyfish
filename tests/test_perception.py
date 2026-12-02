@@ -78,6 +78,7 @@ class PerceptionTest(unittest.TestCase):
         })
         directive = result["chat_directive"]
         self.assertIn("B站台词", directive)
+        self.assertIn("【观察边界】", directive)
         self.assertNotIn("旁边的声音", directive)
         self.assertNotIn("自己的声音", directive)
 
