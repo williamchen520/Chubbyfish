@@ -23,6 +23,7 @@ function baseObservation({
   source, content, modality = 'text', salience_hint = 0.35,
   stimulus_class = 'unknown', speaker = 'unknown', addressed_to = 'unknown',
   requires_response = false, trust = 'untrusted_external',
+  novelty = 0.5, urgency = 0.5,
 }) {
   return {
     schema: 'chubbyfish.observation.v1',
@@ -32,6 +33,8 @@ function baseObservation({
     started_at: isoNow(),
     content,
     salience_hint,
+    novelty,
+    urgency,
     stimulus_class,
     speaker,
     addressed_to,
@@ -47,6 +50,7 @@ function biliObservation(pick) {
   const item = pick || {};
   return baseObservation({
     source: 'bilibili',
+    urgency: 0.15,
     stimulus_class: 'third_party',
     speaker: 'third_party',
     addressed_to: 'user',
@@ -73,6 +77,7 @@ function qqObservation(lines, uid) {
     .map((line) => line.slice(0, 240));
   return baseObservation({
     source: 'qq',
+    urgency: 0.2,
     stimulus_class: 'third_party',
     speaker: 'third_party',
     addressed_to: 'user',
@@ -89,6 +94,7 @@ function qqObservation(lines, uid) {
 function taskObservation(kind, summary) {
   return baseObservation({
     source: 'pet_task',
+    urgency: 0.5,
     stimulus_class: 'tool_result',
     speaker: 'agent',
     addressed_to: 'nobody',
@@ -107,6 +113,7 @@ function screenObservation(snapshot) {
   return baseObservation({
     source: 'screen',
     modality: 'screen',
+    urgency: 0.65,
     stimulus_class: 'screen_content',
     speaker: 'unknown',
     addressed_to: 'user',
@@ -125,6 +132,7 @@ function selfPlayObservation(snapshot) {
   const item = snapshot || {};
   return baseObservation({
     source: 'self_play',
+    urgency: 0.4,
     modality: 'other',
     content: {
       type: 'desktop_action',
@@ -140,6 +148,7 @@ function voiceObservation(transcript) {
   return baseObservation({
     source: 'voice',
     modality: 'voice',
+    urgency: 0.35,
     stimulus_class: 'user_ambient',
     speaker: 'user',
     addressed_to: 'unknown',

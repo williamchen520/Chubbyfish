@@ -101,6 +101,15 @@ class PerceptionTest(unittest.TestCase):
         self.assertIn("2 条外部内容", selected[0])
         self.assertIn("A", selected[0])
 
+    def test_urgency_orders_same_class(self):
+        rows = [
+            {"kind": "observation", "stimulus_class": "tool_result", "salience": 1.0,
+             "urgency": 0.1, "text": "低紧急"},
+            {"kind": "observation", "stimulus_class": "tool_result", "salience": 1.0,
+             "urgency": 0.9, "text": "高紧急"},
+        ]
+        self.assertEqual(select_observation_lines(rows)[0], "高紧急")
+
     def test_explicit_look_request_is_one_shot(self):
         self.assertEqual(perception.request_from_text("看看这个")["action"], "observe")
         self.assertEqual(perception.request_from_text("帮我看一下屏幕")["action"], "observe")

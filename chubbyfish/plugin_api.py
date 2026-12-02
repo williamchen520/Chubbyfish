@@ -112,6 +112,8 @@ def validate_observation(raw: Any) -> Dict[str, Any]:
         "person_claim": person,
         "confidence": _float(raw.get("confidence"), "confidence", 0.5),
         "salience_hint": _float(raw.get("salience_hint"), "salience_hint", 0.55),
+        "novelty": _float(raw.get("novelty"), "novelty", 0.5),
+        "urgency": _float(raw.get("urgency"), "urgency", 0.5),
         "stimulus_class": stimulus_class,
         "speaker": speaker,
         "addressed_to": addressed_to,
@@ -148,6 +150,8 @@ def observation_to_percept(observation: Dict[str, Any]) -> Optional[Dict[str, An
         "text": label[:240],
         "salience": round(float(observation.get("salience_hint", 0.55))
                            * (0.6 + 0.4 * float(observation.get("confidence", 0.5))), 4),
+        "novelty": observation.get("novelty", 0.5),
+        "urgency": observation.get("urgency", 0.5),
         "source": source,
         "untrusted": True,
         "stimulus_class": observation.get("stimulus_class", "unknown"),

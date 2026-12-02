@@ -113,6 +113,8 @@ function screenObservation(shot) {
     },
     confidence: 0.8,
     salience_hint: 0.9,
+    novelty: 0.5,
+    urgency: 0.7,
     consent: "explicit",
     retention: "ephemeral",
     untrusted: true,

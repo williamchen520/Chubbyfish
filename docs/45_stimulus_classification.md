@@ -135,10 +135,31 @@ third_party
 多条 third_party 会合并成一条摘要
 ```
 
-## 8. 未做
+## 8. novelty / urgency
+
+observation 新增：
+
+```json
+{"novelty": 0.5, "urgency": 0.2}
+```
+
+`select_observation_lines()` 在同类内按 urgency 降序：
 
 ```text
-third_party 自动摘要
+screen_content  urgency 0.65
+tool_result     urgency 0.50
+self_play       urgency 0.40
+voice           urgency 0.35
+qq              urgency 0.20
+system_audio    urgency 0.20
+bilibili        urgency 0.15
+```
+
+novelty 目前只记录，不参与排序；下一阶段可用于“新内容优先”。
+
+## 9. 未做
+
+```text
+跨来源去重（B站标题 vs 系统音频台词）
 user_ambient 主动回应抑制
-novelty / urgency
 ```

@@ -26,6 +26,8 @@
     },
     "confidence": {"type": "number", "minimum": 0, "maximum": 1},
     "salience_hint": {"type": "number", "minimum": 0, "maximum": 1},
+    "novelty": {"type": "number", "minimum": 0, "maximum": 1},
+    "urgency": {"type": "number", "minimum": 0, "maximum": 1},
     "stimulus_class": {
       "enum": ["user_direct", "user_ambient", "third_party", "self_output", "tool_result", "screen_content", "system_event", "unknown"]
     },
