@@ -142,18 +142,18 @@ episode → session → emotion_objects → emotion_knot memory
 
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
-| 核心运行时（`chubbyfish/` + `service/`） | 68 | 11,922 |
+| 核心运行时（`chubbyfish/` + `service/`） | 68 | 11,928 |
 | 测试（`tests/`） | 58 | 5,109 |
 | 桌宠/LLM 接入（`integrations/`） | 17 | 1,477 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
 | 工具脚本（`scripts/`） | 16 | 2,230 |
 | 合约（`contracts/`） | 14 | 4,471 |
-| 文档（`docs/`） | 52 | 10,186 |
+| 文档（`docs/`） | 53 | 10,274 |
 | 其他（根目录 / CI / 资源） | 59 | 6,558 |
-| **合计** | **334** | **约 4.78 万行** |
+| **合计** | **335** | **约 4.79 万行** |
 
-仓库 tracked 文件 334 个（331 个文本 + 3 个二进制）。文本合计 47,808 行；其中 Python 24,719 行。测试：332 个 Python + 11 个 Node。
+仓库 tracked 文件 335 个（332 个文本 + 3 个二进制）。文本合计 47,914 行；其中 Python 24,725 行。测试：332 个 Python + 11 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -299,6 +299,18 @@ out/experiment/summary.json
 ```
 
 真实 `experiments/manifest.json` 与 `daily_survey.csv` 是本地文件，不提交。
+
+## Sensory World 适配器
+
+`D:\Sensory\sensory\adapter.py` 把 Sensory face/voice/fusion 转成：
+
+```text
+chubbyfish.observation.v1
+```
+
+然后显式 POST 到 observation host（8767）。core 不轮询，也不自动接入。
+
+详见 [docs/35_sensory_adapter.md](docs/35_sensory_adapter.md)。
 
 ## 插件进程 Containment（Phase 5）
 

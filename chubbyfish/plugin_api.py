@@ -111,6 +111,12 @@ def observation_to_percept(observation: Dict[str, Any]) -> Dict[str, Any]:
     )
     modality = observation.get("modality", "other")
     source = observation.get("source", "plugin")
+    person = observation.get("person_claim") or {}
+    if not text and person.get("person_id"):
+        text = (f"person={person['person_id']} "
+                f"confidence={person.get('confidence', 0.0)}")
+    elif not text and observation.get("modality") in ("face", "voice"):
+        text = "unknown person"
     label = f"[{modality}] {text}" if text else f"[{modality}] {source}"
     return {
         "kind": "observation",

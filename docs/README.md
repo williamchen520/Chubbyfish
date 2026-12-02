@@ -41,6 +41,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [选择理论的算法位置](choice_theory.md)：Thurstone / Bradley–Terry / Luce / McFadden / 前景理论 / DFT / 贝叶斯采样的核对与映射，说明我们的 softmax 是 conditional logit，以及哪些只能借概念。
 - [机器可读架构](architecture.json)：从 module_registry 生成，`--check` 防漂移。
 - [治理规则](../GOVERNANCE.md)：自适应 SDD、Falsify、Codemap、L0–L3 变更等级。
+- [Sensory World 适配器](35_sensory_adapter.md)：Sensory face/voice/fusion → observation host；显式桥接，不自动接入。
 - [插件进程 Containment（Phase 5）](34_plugin_sandbox.md)：Windows Job Object、内存/进程数限制、kill-on-close；非完整沙箱。
 - [插件进程管理（Phase 4）](33_plugin_process.md)：start/stop/restart、权限允许列表、manifest 热加载；非 OS 沙箱。
 - [插件 Supervisor（Phase 3）](32_plugin_supervisor.md)：health、timeout、熔断、版本审计、仅本地 endpoint。
