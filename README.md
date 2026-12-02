@@ -11,7 +11,7 @@
 ## 当前状态（冻结）
 
 ```text
-冻结点：perception-freeze-2026-12-02
+冻结点：perception-freeze-2026-12-02-r2
 开发/感知实例：D:\Chubbyfish · 8765 · schema 9
 Observation Host：8767
 Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
@@ -41,6 +41,8 @@ Sensory person_id → user_id 自动映射
 
 Sensory World 是独立仓库：`D:\Sensory`。  
 Mao 的 8766 仍然跑 r6 冻结副本，不参与这次感知回路。
+
+架构图与路由图已在 2026-12-02 更新，见 [`docs/assets/architecture.png`](docs/assets/architecture.png) 与 [`docs/assets/routing.png`](docs/assets/routing.png)。
 
 本仓库是提交给 DSH / DSH Nest 的**调研 + 可运行原型**。它同时包含：
 
@@ -181,13 +183,13 @@ episode → session → emotion_objects → emotion_knot memory
 | 桌宠/LLM 接入（`integrations/`） | 17 | 1,477 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
-| 工具脚本（`scripts/`） | 16 | 2,230 |
+| 工具脚本（`scripts/`） | 16 | 2,266 |
 | 合约（`contracts/`） | 14 | 4,522 |
 | 文档（`docs/`） | 55 | 10,509 |
 | 其他（根目录 / CI / 资源） | 60 | 6,832 |
 | **合计** | **341** | **约 4.87 万行** |
 
-仓库 tracked 文件 341 个（338 个文本 + 3 个二进制）。文本合计 48,680 行；其中 Python 25,138 行。测试：336 个 Python + 11 个 Node。
+仓库 tracked 文件 341 个（338 个文本 + 3 个二进制）。文本合计 48,716 行；其中 Python 25,174 行。测试：336 个 Python + 11 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 

@@ -75,7 +75,7 @@ def architecture():
     title(
         draw,
         "Chubbyfish 架构（v0.14.x · schema 9）",
-        "外置人格 + 记忆锚 + 情绪弧：策略、状态、情绪与记忆在 sidecar 内计算并审计；LLM 只负责语言实现",
+        "外置人格 + 记忆锚 + 情绪弧 + 感知插件：状态/情绪/记忆在 sidecar 内计算；observation 由插件 host 汇入；LLM 只负责语言实现",
     )
 
     # client
@@ -86,6 +86,29 @@ def architecture():
         "所有调用走 HTTP/JSON",
     ], fill=CLIENT, title_size=22, body_size=16)
     arrow(draw, (320, 245), (380, 245), "token", color="#2563eb", label_pos=(326, 215))
+
+    # perception / plugin lane
+    box(draw, 40, 370, 280, 180, "感知 / 插件世界", [
+        "Sensory World（独立仓库）",
+        "face / voice / fusion",
+        "sensory.adapter",
+        "Observation v1",
+    ], fill=RELATION, title_size=21, body_size=15, body_gap=5)
+    box(draw, 40, 580, 280, 150, "Observation Host · 8767", [
+        "TTL 队列",
+        "manifest registry",
+        "fail-open",
+    ], fill=STORE, title_size=20, body_size=15, body_gap=5)
+    box(draw, 40, 760, 280, 165, "Plugin Supervisor", [
+        "health / timeout",
+        "circuit breaker",
+        "version audit",
+        "Job Object containment",
+    ], fill=AUDIT, title_size=20, body_size=15, body_gap=5)
+    arrow(draw, (180, 340), (180, 370), "explicit", color="#7c3aed", label_pos=(190, 345))
+    arrow(draw, (180, 550), (180, 580), "POST", color="#7c3aed", label_pos=(190, 555))
+    arrow(draw, (320, 655), (370, 655), "drain", color="#7c3aed", label_pos=(326, 625))
+    arrow(draw, (180, 745), (180, 760), "supervise", color="#b91c1c", label_pos=(190, 742))
 
     # sidecar shell
     draw.rounded_rectangle([370, 120, 1600, 1380], radius=18, fill=SIDECAR,
@@ -226,6 +249,7 @@ def architecture():
         "behavior / sequence",
         "style / visual",
         "chat_directive",
+        "observations / perception_loop",
         "emotion_relief / repair",
     ], fill=WHITE, title_size=21, body_size=16)
 
@@ -249,7 +273,7 @@ def routing():
     title(
         draw,
         "Chubbyfish 路由与决策流",
-        "文本/事件 → 路由 → 装载宿主状态 → 记忆与情绪 → affect → 采样 → 行为 → 修复/持久化 → directive",
+        "文本/事件 + observation → 路由 → 宿主状态 → 记忆/情绪 → affect → 采样 → 行为 → 修复/持久化 → directive",
     )
 
     # input
@@ -322,6 +346,18 @@ def routing():
         "behavior / style / visual / chat_directive / repair / relief",
     ], fill=LLM, title_size=22, body_size=16)
 
+    # perception path
+    box(draw, 70, 120, 500, 100, "Sensory / adapter", [
+        "face / voice / fusion",
+        "→ chubbyfish.observation.v1",
+    ], fill=RELATION, title_size=21, body_size=16)
+    box(draw, 70, 245, 500, 110, "Observation Host · 8767", [
+        "TTL queue + manifest registry",
+        "drain by session_id → StepInput.observations",
+    ], fill=STORE, title_size=20, body_size=16)
+    arrow(draw, (320, 220), (320, 245), "POST", color="#7c3aed", label_pos=(330, 225))
+    arrow(draw, (570, 300), (700, 285), "observations", color="#7c3aed", label_pos=(575, 270))
+
     # side memory
     box(draw, 70, 500, 450, 175, "Memory store", [
         "ACT-R access_times",
@@ -365,7 +401,7 @@ def routing():
     ], fill=STORE, title_size=21, body_size=16, body_gap=4)
 
     draw.text((70, 1600),
-              "关键顺序：recall 在事件前发生；echo 与 episode/body/future 一起进入 affect；repair 在采样前关闭 unresolved；morality 在采样后回灌。",
+              "关键顺序：observation 先从 host drain；recall 在事件前发生；echo 与 episode/body/future 一起进入 affect；repair 在采样前关闭 unresolved；morality 在采样后回灌。",
               font=font(18), fill=MUTED)
 
     OUT.mkdir(parents=True, exist_ok=True)
