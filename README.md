@@ -237,7 +237,7 @@ DSH 重启会结束原来的 sidecar/plugin 子进程。恢复：
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_stack.ps1
 ```
 
-脚本拉回 8767、8765、8770，以及 daemon 管理的 system audio worker。详见 [`docs/41_start_stack.md`](docs/41_start_stack.md)。
+脚本拉回 8767、8765、8770、8780，以及 daemon 管理的 system audio worker。详见 [`docs/41_start_stack.md`](docs/41_start_stack.md)。
 
 ## 心智监控
 

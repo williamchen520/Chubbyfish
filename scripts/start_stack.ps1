@@ -4,7 +4,9 @@ param(
   [string]$SensoryRoot = "D:\Sensory",
   [string]$ProcessConfig = "D:\Sensory\contracts\plugin_processes.json",
   [switch]$Stop,
-  [switch]$NoWait
+  [switch]$NoWait,
+  [switch]$NoMonitor,
+  [switch]$OpenMonitor
 )
 
 $ErrorActionPreference = "Stop"
@@ -27,14 +29,14 @@ function Stop-Stack {
     Stop-Process -Id $daemonPid -Force -ErrorAction SilentlyContinue
     Write-Host "stopped plugin-daemon pid=$daemonPid"
   }
-  foreach ($name in @("sidecar", "observation-host")) {
+  foreach ($name in @("monitor", "sidecar", "observation-host")) {
     $pidValue = Read-Pid $name
     if ($pidValue -gt 0) {
       Stop-Process -Id $pidValue -Force -ErrorAction SilentlyContinue
       Write-Host "stopped $name pid=$pidValue"
     }
   }
-  foreach ($port in @(8770, 8767, 8765)) {
+  foreach ($port in @(8780, 8770, 8767, 8765)) {
     $conn = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($conn) {
       Stop-Process -Id $conn.OwningProcess -Force -ErrorAction SilentlyContinue
@@ -90,6 +92,12 @@ if (-not (Test-Port 8770)) {
   Write-Host "plugin server already up on 8770"
 }
 
+if (-not $NoMonitor -and -not (Test-Port 8780)) {
+  Start-ProcessTracked "monitor" "-m integrations.monitor.server --port 8780 --session-id pet:main --personality chubby_ab" $Root
+} elseif (-not $NoMonitor) {
+  Write-Host "monitor already up on 8780"
+}
+
 if (-not $NoWait) {
   Start-Sleep -Seconds 3
   if (-not ((Test-Port 8765) -and (Test-Port 8767) -and (Test-Port 8770))) {
@@ -102,12 +110,24 @@ try { $daemon = Get-Content (Join-Path $Root "out\plugin_daemon.json") -Raw | Co
 
 Write-Host ""
 Write-Host "stack ready"
-Write-Host "ports: 8765 / 8767 / 8770"
+$portsText = if (-not $NoMonitor) { "8765 / 8767 / 8770 / 8780" } else { "8765 / 8767 / 8770" }
+Write-Host ("ports: {0}" -f $portsText)
 if ($daemon) {
   foreach ($p in $daemon.processes.plugins) {
     Write-Host ("plugin: {0} state={1} pid={2}" -f $p.plugin_id, $p.state, $p.pid)
   }
 }
 Write-Host ("logs: {0}" -f $StackDir)
+
+if ($OpenMonitor) {
+  $edge = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+  if (-not (Test-Path $edge)) { $edge = "C:\Program Files\Microsoft\Edge\Application\msedge.exe" }
+  if (Test-Path $edge) {
+    Start-Process -FilePath $edge -ArgumentList '--app=http://127.0.0.1:8780/','--window-size=1440,960'
+    Write-Host "monitor window opened"
+  } else {
+    Write-Host "monitor: open http://127.0.0.1:8780/ manually"
+  }
+}
 
 exit 0

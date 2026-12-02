@@ -3,6 +3,28 @@
 状态：本地只读监控  
 日期：2026-12-02
 
+## 0. 随开发栈自启动
+
+`scripts/start_stack.ps1` 默认会启动 8780 监控：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_stack.ps1
+```
+
+不启动监控：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_stack.ps1 -NoMonitor
+```
+
+启动并打开 App 窗口：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_stack.ps1 -OpenMonitor
+```
+
+停止时也会关闭 8780。
+
 ## 1. 启动
 
 ```powershell

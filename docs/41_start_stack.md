@@ -13,6 +13,7 @@ DSH 重启后，原来的子进程会被结束。
 8765  Chubbyfish sidecar
 8770  Sensory plugin（由 Plugin Daemon 启动）
      system audio worker（由 Plugin Daemon 启动）
+8780  Telemetry monitor（只读）
 ```
 
 ## 2. 启动
@@ -30,6 +31,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_stack.ps1
 检查 /v1/health
 打印 plugin daemon 状态
 ```
+
+## 2.1 监控
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_stack.ps1 -OpenMonitor
+```
+
+默认启动 8780，`-NoMonitor` 可关闭。
 
 ## 3. 不等待
 
