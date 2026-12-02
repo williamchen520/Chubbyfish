@@ -46,3 +46,6 @@ out/experiment/
 
 # Local embedding model cache
 models/embedding/
+
+# plugin daemon runtime state
+out/plugin_daemon*.json
