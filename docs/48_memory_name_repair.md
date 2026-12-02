@@ -67,3 +67,38 @@ out/plugin_sessions.db.bak-name-fix-20261202-194115
 请从记忆或桌面上
 我也没听出个头尾
 ```
+
+## 桌宠侧修复
+
+安装的桌宠 bundle：
+
+```text
+~/.dsh/profiles/desktop/node_modules/dsh-chatting-pet/lib/index.js
+```
+
+`chatWithPet()` 写 memory.json 前，synthetic idle prompt 不再原样写入：
+
+```text
+含【你脑子里的记忆】/【可聊的素材】/【任务完成】/【执行结果】/请从记忆或桌面上
+  → 记忆里写「（主动找话题）」
+  → 生成仍使用原始 prompt
+```
+
+备份：
+
+```text
+lib/index.js.bak-idle-memory-20261202-194913
+```
+
+历史 `memory.json` 清理：
+
+```text
+user_messages = 519
+synthetic_replaced = 192
+```
+
+备份：
+
+```text
+~/.dsh/dsh-pet/memory.json.bak-idle-memory-20261202-194921
+```
