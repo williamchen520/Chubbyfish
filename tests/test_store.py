@@ -52,6 +52,18 @@ class StoreMigrationTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             SessionStore(self.path)
 
+    def test_body_state_is_isolated_by_session(self):
+        store = SessionStore(self.path)
+        store.upsert_body_state({"personality": "chubby_ab", "energy": 0.2}, "session-a")
+        store.upsert_body_state({"personality": "chubby_ab", "energy": 0.8}, "session-b")
+        self.assertEqual(store.get_body_state("chubby_ab", "session-a")["energy"], 0.2)
+        self.assertEqual(store.get_body_state("chubby_ab", "session-b")["energy"], 0.8)
+        self.assertIsNone(store.get_body_state("chubby_ab", "session-c"))
+        store.upsert_body_state({"personality": "chubby_ab", "energy": 0.5})
+        self.assertEqual(store.get_body_state("chubby_ab")["energy"], 0.5)
+        self.assertEqual(store.get_body_state("chubby_ab", "session-a")["energy"], 0.2)
+        store.close()
+
 
 if __name__ == "__main__":
     unittest.main()

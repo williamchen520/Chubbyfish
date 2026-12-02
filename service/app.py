@@ -149,7 +149,10 @@ class Handler(BaseHTTPRequestHandler):
             elif parsed.path == "/v1/body":
                 query = parse_qs(parsed.query)
                 personality = (query.get("personality") or [DEFAULT_PERSONALITY])[0]
-                self._send(200, self.service.body_get({"personality": personality}))
+                session_id = (query.get("session_id") or [""])[0]
+                self._send(200, self.service.body_get({
+                    "personality": personality, "session_id": session_id,
+                }))
             elif parsed.path == "/v1/user":
                 query = parse_qs(parsed.query)
                 personality = (query.get("personality") or [DEFAULT_PERSONALITY])[0]

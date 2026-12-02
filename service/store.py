@@ -143,6 +143,26 @@ def _migration_009(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_010(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS body_states_v2 (
+            personality TEXT NOT NULL,
+            session_id TEXT NOT NULL DEFAULT '',
+            data TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY(personality, session_id)
+        )
+        """
+    )
+    conn.execute(
+        """
+        INSERT OR IGNORE INTO body_states_v2(personality, session_id, data, updated_at)
+        SELECT personality, '', data, updated_at FROM body_states
+        """
+    )
+
+
 MIGRATIONS = {
     1: (_migration_001,),
     2: (_migration_002,),
@@ -153,6 +173,7 @@ MIGRATIONS = {
     7: (_migration_007,),
     8: (_migration_008,),
     9: (_migration_009,),
+    10: (_migration_010,),
 }
 CURRENT_SCHEMA_VERSION = max(MIGRATIONS)
 
@@ -285,21 +306,30 @@ class SessionStore:
             )
             self._conn.commit()
 
-    def get_body_state(self, personality: str) -> Optional[Dict[str, Any]]:
+    def get_body_state(self, personality: str,
+                       session_id: str = "") -> Optional[Dict[str, Any]]:
         with self._lock:
+            if session_id:
+                row = self._conn.execute(
+                    "SELECT data FROM body_states_v2 WHERE personality = ? AND session_id = ?",
+                    (personality, session_id),
+                ).fetchone()
+                return json.loads(row[0]) if row else None
             row = self._conn.execute(
-                "SELECT data FROM body_states WHERE personality = ?", (personality,)
+                "SELECT data FROM body_states_v2 WHERE personality = ? AND session_id = ''",
+                (personality,),
             ).fetchone()
         return json.loads(row[0]) if row else None
 
-    def upsert_body_state(self, state: Dict[str, Any]) -> None:
+    def upsert_body_state(self, state: Dict[str, Any], session_id: str = "") -> None:
         now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
         with self._lock:
             self._conn.execute(
-                "INSERT INTO body_states(personality, data, updated_at) VALUES(?,?,?) "
-                "ON CONFLICT(personality) DO UPDATE SET data=excluded.data, "
-                "updated_at=excluded.updated_at",
-                (str(state["personality"]), json.dumps(state, ensure_ascii=False), now),
+                "INSERT INTO body_states_v2(personality, session_id, data, updated_at) "
+                "VALUES(?,?,?,?) ON CONFLICT(personality, session_id) DO UPDATE SET "
+                "data=excluded.data, updated_at=excluded.updated_at",
+                (str(state["personality"]), str(session_id or ""),
+                 json.dumps(state, ensure_ascii=False), now),
             )
             self._conn.commit()
 

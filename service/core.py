@@ -377,7 +377,7 @@ class ChubbyService:
         except plugin_api_module.ObservationError as exc:
             raise ServiceError(str(exc), 400) from exc
         body = body_state_module.normalize(
-            self.store.get_body_state(personality), personality
+            self.store.get_body_state(personality, session_id), personality
         )
         development = development_module.normalize(
             self.store.get_development(personality), personality
@@ -388,7 +388,7 @@ class ChubbyService:
             body = body_state_module.advance(
                 body, elapsed_seconds, local_hour=local_hour
             )
-            self.store.upsert_body_state(body)
+            self.store.upsert_body_state(body, session_id)
         stored_intentions = self.store.list_intentions(personality)
         due_intentions = intention_module.due(stored_intentions)
         if due_intentions:
@@ -545,11 +545,11 @@ class ChubbyService:
                     )
                 if out.action_cost:
                     body = body_state_module.apply_action_cost(body, out.action_cost)
-                    self.store.upsert_body_state(body)
+                    self.store.upsert_body_state(body, session_id)
                 regulation_cost = (out.emotion_regulation or {}).get("cost") or {}
                 if any(float(regulation_cost.get(k, 0.0)) for k in ("tension", "fatigue")):
                     body = body_state_module.apply_regulation_cost(body, regulation_cost)
-                    self.store.upsert_body_state(body)
+                    self.store.upsert_body_state(body, session_id)
                 decision_turn = engine.turn
                 for episode in out.emotion_episodes:
                     if episode.get("memory_id"):
@@ -693,12 +693,12 @@ class ChubbyService:
                 )
                 engine.advance_elapsed(advance_seconds, local_hour=local_hour)
                 body = body_state_module.normalize(
-                    self.store.get_body_state(personality), personality
+                    self.store.get_body_state(personality, session_id), personality
                 )
                 body = body_state_module.advance(
                     body, advance_seconds, local_hour=local_hour
                 )
-                self.store.upsert_body_state(body)
+                self.store.upsert_body_state(body, session_id)
                 state = engine.export_state()
                 label = engine.affect_model.describe(engine.affect_state)
                 style = engine.affect_model.style_modifiers(engine.affect_state)
@@ -879,18 +879,20 @@ class ChubbyService:
     # -- body / interoception -------------------------------------------
     def body_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        session_id = str(payload.get("session_id") or "")[:128]
         self.config(personality)
         state = body_state_module.normalize(
-            self.store.get_body_state(personality), personality
+            self.store.get_body_state(personality, session_id), personality
         )
         return {"personality": personality, "body_state": state,
                 "summary": body_state_module.summary(state)}
 
     def body_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        session_id = str(payload.get("session_id") or "")[:128]
         self.config(personality)
         current = body_state_module.normalize(
-            self.store.get_body_state(personality), personality
+            self.store.get_body_state(personality, session_id), personality
         )
         action = str(payload.get("action") or "update")
         if action == "sleep":
@@ -904,10 +906,11 @@ class ChubbyService:
             state = body_state_module.apply_patch(current, patch)
         else:
             raise ServiceError("unknown body action")
-        self.store.upsert_body_state(state)
+        self.store.upsert_body_state(state, session_id)
         record = {
             "timestamp": datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds"),
             "personality": personality,
+            "session_id": session_id,
             "action": action,
             "body_state": state,
         }
@@ -917,7 +920,7 @@ class ChubbyService:
                 handle.write(json.dumps(record, ensure_ascii=False) + "\n")
         except OSError:
             pass
-        return {"ok": True, "personality": personality,
+        return {"ok": True, "personality": personality, "session_id": session_id,
                 "body_state": state, "summary": body_state_module.summary(state)}
 
     # -- user model / ToM ------------------------------------------------
@@ -1371,7 +1374,7 @@ class ChubbyService:
         cfg = self.config(personality)
         state = (existing or {}).get("state") or {}
         body = body_state_module.normalize(
-            self.store.get_body_state(personality), personality
+            self.store.get_body_state(personality, session_id), personality
         )
         traits = state.get("traits") or dict(cfg.initial_traits)
         affect = state.get("affect") if isinstance(state.get("affect"), dict) else {}

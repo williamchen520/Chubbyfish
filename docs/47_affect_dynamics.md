@@ -167,10 +167,28 @@ body state 仍会通过 summary 影响表达，例如：
 睡眠债偏高 → 降低耐心
 ```
 
-## 10. 后续
+## 10. P2b：body_state 按 session 隔离
+
+schema 10 新增 `body_states_v2`：
 
 ```text
-P2b：body_state 按 session 隔离
+PRIMARY KEY(personality, session_id)
+```
+
+行为：
+
+```text
+decide / body_get / body_update
+  → 优先读 session 对应 body
+  → 没有 session 行就从默认值开始
+  → 不再继承其他 session 的疲劳
+```
+
+旧的 `body_states` 会以 `session_id=''` 迁移为全局兼容行；新 session 不读它。
+
+## 11. 后续
+
+```text
 P3：关系慢变量 + 噪声
 P4：监控画基线带与断档标记
 ```
