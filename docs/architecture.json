@@ -333,6 +333,18 @@
         "plugin.api",
         "plugin.registry"
       ]
+    },
+    {
+      "id": "plugin.host_service",
+      "path": "service/plugin_host.py",
+      "layer": "research",
+      "diagram_group": "research",
+      "status": "experimental",
+      "blast_radius": "L2",
+      "depends_on": [
+        "plugin.api",
+        "plugin.registry"
+      ]
     }
   ],
   "edges": [
@@ -507,11 +519,19 @@
     {
       "from": "plugin.registry",
       "to": "plugin.host"
+    },
+    {
+      "from": "plugin.api",
+      "to": "plugin.host_service"
+    },
+    {
+      "from": "plugin.registry",
+      "to": "plugin.host_service"
     }
   ],
   "stats": {
-    "modules": 29,
-    "edges": 43,
+    "modules": 30,
+    "edges": 45,
     "layers": 8
   }
 }
