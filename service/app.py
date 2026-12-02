@@ -6,6 +6,7 @@ Endpoints (all JSON, bind 127.0.0.1 by default):
 
     GET  /v1/health
     GET  /v1/personalities
+    GET  /v1/plugins
     GET  /v1/perception?session_id=<id>
     POST /v1/perception {"session_id", "action": "observe|clear", "observation"?: {...}}
     GET  /v1/emotions?personality=<id>&user_id=<id>
@@ -124,6 +125,8 @@ class Handler(BaseHTTPRequestHandler):
                     "sessions": self.service.store.count(),
                     "schema_version": self.service.store.schema_version(),
                 })
+            elif parsed.path == "/v1/plugins":
+                self._send(200, self.service.plugins_list())
             elif parsed.path == "/v1/perception":
                 query = parse_qs(parsed.query)
                 session_id = (query.get("session_id") or [""])[0]

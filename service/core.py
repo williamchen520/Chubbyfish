@@ -34,6 +34,8 @@ from chubbyfish import development as development_module
 from chubbyfish import future as future_module
 from chubbyfish import identity as identity_module
 from chubbyfish import perception as perception_module
+from chubbyfish import plugin_api as plugin_api_module
+from chubbyfish.plugin_registry import PluginRegistry
 from chubbyfish.prompting import render_chat_anchor, render_directive
 from chubbyfish.router import ScenarioRouter
 from chubbyfish.types import EmotionEvent, EventEnvelope, StepInput
@@ -181,6 +183,13 @@ class ChubbyService:
             memory_path or self.contracts.parent / "out" / "personality_memory.jsonl",
             max_total_rows=memory_max_rows,
         )
+        self.plugins = PluginRegistry()
+        plugin_dir = self.contracts / "plugins"
+        if plugin_dir.is_dir():
+            try:
+                self.plugins.load_directory(plugin_dir)
+            except Exception:
+                pass
         self._locks: Dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
         self.rate_limit_per_minute = max(0, int(rate_limit_per_minute))
@@ -349,6 +358,14 @@ class ChubbyService:
         screen_percepts = perception_module.active(
             self.store.get_screen_percepts(session_id)
         )
+        raw_observations = payload.get("observations") or []
+        if not isinstance(raw_observations, list):
+            raise ServiceError("observations must be a list", 400)
+        try:
+            observations = [plugin_api_module.validate_observation(row) for row in raw_observations]
+        except plugin_api_module.ObservationError as exc:
+            raise ServiceError(str(exc), 400) from exc
+        observation_percepts = plugin_api_module.observations_to_percepts(observations)
         body = body_state_module.normalize(
             self.store.get_body_state(personality), personality
         )
@@ -482,7 +499,7 @@ class ChubbyService:
                         development=development,
                         future=future_view,
                         attention=prior_attention,
-                        percepts=screen_percepts,
+                        percepts=screen_percepts + observation_percepts,
                         regulation=regulation,
                         emotion_episodes=prior_emotions,
                         repair=repair_detected,
@@ -508,7 +525,7 @@ class ChubbyService:
                         development=development,
                         future=future_view,
                         attention=prior_attention,
-                        percepts=screen_percepts,
+                        percepts=screen_percepts + observation_percepts,
                         regulation=regulation,
                         emotion_episodes=prior_emotions,
                         repair=repair_detected,
@@ -578,6 +595,7 @@ class ChubbyService:
             "consolidation": consolidation,
             "session_id": session_id,
             "personality": personality,
+            "observations": observations,
             "route": result.pop("scenario_meta", {}),
             "config_digest": cfg.digest,
             "elapsed_seconds": elapsed_seconds,
@@ -694,6 +712,10 @@ class ChubbyService:
             "mode": mode,
             "elapsed_seconds": elapsed_seconds,
         }
+
+    # -- plugin manifests ------------------------------------------------
+    def plugins_list(self) -> Dict[str, Any]:
+        return {"plugins": self.plugins.list()}
 
     # -- explicit screen perception --------------------------------------
     def perception_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:

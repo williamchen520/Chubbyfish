@@ -36,6 +36,28 @@ class PerceptionTest(unittest.TestCase):
         old = (datetime.now(timezone.utc) - timedelta(seconds=120)).isoformat(timespec="seconds")
         self.assertEqual(perception.active([{**row, "captured_at": old}]), [])
 
+    def test_plugin_registry_is_exposed(self):
+        self.assertEqual(self.service.plugins_list(), {"plugins": []})
+
+    def test_plugin_observation_reaches_percepts(self):
+        result = self.service.decide({
+            "session_id": "plugin-session", "personality": "mao",
+            "text": "你听到了什么",
+            "observations": [{
+                "schema": "chubbyfish.observation.v1",
+                "source": "perception.audio",
+                "modality": "audio",
+                "started_at": "2026-12-02T11:00:00+08:00",
+                "content": {"transcript": "你好"},
+                "consent": "explicit",
+                "confidence": 0.8,
+                "salience_hint": 0.8,
+            }],
+        })
+        self.assertEqual(result["observations"][0]["source"], "perception.audio")
+        self.assertTrue(any(row.get("kind") == "observation" for row in result["percepts"]))
+        self.assertIn("[audio] 你好", result["chat_directive"])
+
     def test_explicit_look_request_is_one_shot(self):
         self.assertEqual(perception.request_from_text("看看这个")["action"], "observe")
         self.assertEqual(perception.request_from_text("帮我看一下屏幕")["action"], "observe")

@@ -702,6 +702,54 @@
       ],
       "kill_switch": null,
       "falsification": null
+    },
+    {
+      "id": "plugin.api",
+      "path": "chubbyfish/plugin_api.py",
+      "status": "experimental",
+      "owner": "core",
+      "blast_radius": "L1",
+      "layer": "state",
+      "diagram_group": "state",
+      "depends_on": [],
+      "inputs": [
+        "plugin observation",
+        "plugin manifest"
+      ],
+      "outputs": [
+        "validated observation",
+        "percept"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_plugin_api.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
+    },
+    {
+      "id": "plugin.registry",
+      "path": "chubbyfish/plugin_registry.py",
+      "status": "experimental",
+      "owner": "core",
+      "blast_radius": "L1",
+      "layer": "state",
+      "diagram_group": "state",
+      "depends_on": [
+        "plugin.api"
+      ],
+      "inputs": [
+        "plugin manifest"
+      ],
+      "outputs": [
+        "registered plugin list"
+      ],
+      "contracts": [],
+      "tests": [
+        "tests/test_plugin_api.py"
+      ],
+      "kill_switch": null,
+      "falsification": null
     }
   ]
 }

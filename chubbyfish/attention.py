@@ -157,6 +157,8 @@ def inner_thought(focus: Iterable[Dict[str, Any]], affect: Optional[Dict[str, An
             return f"关于对方：{text}。"
         if kind == "screen":
             return f"我瞥了一眼屏幕：{text}。"
+        if kind == "observation":
+            return f"我注意到：{text}。"
         if kind == "self":
             return f"我不能忘记：{text}。"
     affect = affect or {}

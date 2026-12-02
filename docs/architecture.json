@@ -301,6 +301,26 @@
         "perception.screen",
         "perception.observer"
       ]
+    },
+    {
+      "id": "plugin.api",
+      "path": "chubbyfish/plugin_api.py",
+      "layer": "state",
+      "diagram_group": "state",
+      "status": "experimental",
+      "blast_radius": "L1",
+      "depends_on": []
+    },
+    {
+      "id": "plugin.registry",
+      "path": "chubbyfish/plugin_registry.py",
+      "layer": "state",
+      "diagram_group": "state",
+      "status": "experimental",
+      "blast_radius": "L1",
+      "depends_on": [
+        "plugin.api"
+      ]
     }
   ],
   "edges": [
@@ -463,11 +483,15 @@
     {
       "from": "perception.observer",
       "to": "perception.look_once"
+    },
+    {
+      "from": "plugin.api",
+      "to": "plugin.registry"
     }
   ],
   "stats": {
-    "modules": 26,
-    "edges": 40,
+    "modules": 28,
+    "edges": 41,
     "layers": 8
   }
 }
