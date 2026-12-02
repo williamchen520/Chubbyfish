@@ -101,13 +101,36 @@ flag 出现 → 丢弃这段音频
 
 必填字段没有变化。
 
-## 7. 未做
+## 7. P1：class-aware attention
+
+`select_observation_lines()` 按 class 排序：
 
 ```text
-按 class 调整 attention 权重
+user_direct     0
+tool_result     1
+screen_content  2
+third_party     3
+system_event    4
+unknown         5
+```
+
+规则：
+
+```text
+user_ambient / self_output
+  → 不进入 prompt
+
+user_direct
+  → 优先于第三方内容
+
+third_party
+  → 可以进入观察，但排在 direct / tool / screen 之后
+```
+
+## 8. 未做
+
+```text
 third_party 自动摘要
 user_ambient 主动回应抑制
 novelty / urgency
 ```
-
-这些留到 P1。

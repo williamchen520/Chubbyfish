@@ -60,6 +60,26 @@ class PerceptionTest(unittest.TestCase):
         self.assertTrue(any(row.get("kind") == "observation" for row in result["percepts"]))
         self.assertIn("[audio] 你好", result["chat_directive"])
 
+    def test_stimulus_class_filters_attention(self):
+        result = self.service.decide({
+            "session_id": "stimulus-session", "personality": "mao", "text": "你好",
+            "observations": [
+                {"schema": "chubbyfish.observation.v1", "source": "bilibili", "modality": "text",
+                 "started_at": "2026-12-02T11:00:00+08:00", "content": {"text": "B站台词"},
+                 "consent": "explicit", "salience_hint": 1.0, "stimulus_class": "third_party"},
+                {"schema": "chubbyfish.observation.v1", "source": "mic", "modality": "audio",
+                 "started_at": "2026-12-02T11:00:00+08:00", "content": {"text": "旁边的声音"},
+                 "consent": "explicit", "salience_hint": 1.0, "stimulus_class": "user_ambient"},
+                {"schema": "chubbyfish.observation.v1", "source": "tts", "modality": "audio",
+                 "started_at": "2026-12-02T11:00:00+08:00", "content": {"text": "自己的声音"},
+                 "consent": "explicit", "salience_hint": 1.0, "stimulus_class": "self_output"},
+            ],
+        })
+        directive = result["chat_directive"]
+        self.assertIn("B站台词", directive)
+        self.assertNotIn("旁边的声音", directive)
+        self.assertNotIn("自己的声音", directive)
+
     def test_explicit_look_request_is_one_shot(self):
         self.assertEqual(perception.request_from_text("看看这个")["action"], "observe")
         self.assertEqual(perception.request_from_text("帮我看一下屏幕")["action"], "observe")
