@@ -46,6 +46,7 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(snapshot["turn"], first["turn"] + 1)
         self.assertIn("valence", snapshot["affect"])
         self.assertIn("energy", snapshot["body"])
+        self.assertIn("trust", snapshot["relationship"])
         self.assertNotIn("这是私密原话", json.dumps(snapshot, ensure_ascii=False))
         second = self.service.telemetry({"session_id": first["session_id"]})
         self.assertEqual(second["turn"], snapshot["turn"])

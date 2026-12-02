@@ -1375,7 +1375,23 @@ class ChubbyService:
         )
         traits = state.get("traits") or dict(cfg.initial_traits)
         affect = state.get("affect") if isinstance(state.get("affect"), dict) else {}
-        relationship = state.get("relationship") if isinstance(state.get("relationship"), dict) else {}
+        relationship = {"trust": 0.5, "affection": 0.0, "patience": 0.5,
+                        "fatigue": 0.0, "safety": 0.5, "engagement": 0.5}
+        stored_relationship = state.get("relationship")
+        if isinstance(stored_relationship, dict):
+            relationship.update(stored_relationship)
+        if not stored_relationship:
+            particles = state.get("state_particles") or {}
+            rows = particles.get("particles") if isinstance(particles, dict) else None
+            if isinstance(rows, list) and rows:
+                names = particles.get("names") or list(rows[0].keys())
+                for name in names:
+                    values = [float(row[name]) for row in rows
+                              if isinstance(row, dict) and isinstance(row.get(name), (int, float))]
+                    if values:
+                        relationship[name] = sum(values) / len(values)
+                if "rapport" in relationship and "affection" not in relationship:
+                    relationship["affection"] = relationship.pop("rapport")
         attention = []
         for row in (state.get("attention") or [])[:8]:
             if not isinstance(row, dict):
