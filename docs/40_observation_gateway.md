@@ -118,13 +118,33 @@ B站标题 / QQ 文本一律 untrusted=true
 
 不做静默伪造。
 
-## 7. 未覆盖
+## 7. 屏幕 / 自玩
+
+屏幕 OCR：
+
+```text
+source = screen
+modality = screen
+untrusted = true
+salience = 0.30
+```
+
+自玩：
+
+```text
+source = self_play
+modality = other
+untrusted = true
+salience = 0.25
+```
+
+`idleChat` 不再把桌面文字拼进 prompt；`runSelfPlay` 不再把窗口标题拼进 prompt。
+
+## 8. 未覆盖
 
 ```text
 语音转写
-屏幕 OCR
-自玩结果
 微信
 ```
 
-这些仍走原有路径；下一阶段再接。
+语音的用户侧仍作为用户文本进入 `/v1/decide`；系统音频/转写还未接。

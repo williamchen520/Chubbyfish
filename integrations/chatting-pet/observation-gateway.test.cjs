@@ -53,3 +53,16 @@ test('emitObservation posts to the observation host', async () => {
   assert.equal(captured.body.session_id, 'pet:main');
   assert.equal(captured.body.observation.source, 'bilibili');
 });
+
+test('screen and self-play observations stay untrusted', () => {
+  const screen = gateway.screenObservation({ title: '浏览器', processName: 'msedge.exe', text: '页面文字' });
+  assert.equal(screen.source, 'screen');
+  assert.equal(screen.modality, 'screen');
+  assert.equal(screen.untrusted, true);
+  assert.equal(screen.content.title, '浏览器');
+  assert.equal(screen.content.text, '页面文字');
+  const play = gateway.selfPlayObservation({ title: 'Steam' });
+  assert.equal(play.source, 'self_play');
+  assert.equal(play.untrusted, true);
+  assert.equal(play.content.title, 'Steam');
+});

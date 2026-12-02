@@ -19,12 +19,12 @@ function observationId(prefix) {
   return `${prefix}_${randomUUID().replace(/-/g, '').slice(0, 24)}`;
 }
 
-function baseObservation({ source, content, salience_hint = 0.35 }) {
+function baseObservation({ source, content, modality = 'text', salience_hint = 0.35 }) {
   return {
     schema: 'chubbyfish.observation.v1',
     observation_id: observationId(source),
     source,
-    modality: 'text',
+    modality,
     started_at: isoNow(),
     content,
     salience_hint,
@@ -69,6 +69,45 @@ function qqObservation(lines, uid) {
   });
 }
 
+function screenObservation(snapshot) {
+  const item = snapshot || {};
+  return baseObservation({
+    source: 'screen',
+    modality: 'screen',
+    content: {
+      type: 'screen',
+      title: String(item.title || '').slice(0, 120),
+      process: String(item.processName || '').slice(0, 80),
+      text: String(item.text || '').slice(0, 300),
+    },
+    salience_hint: 0.3,
+  });
+}
+
+function selfPlayObservation(snapshot) {
+  const item = snapshot || {};
+  return baseObservation({
+    source: 'self_play',
+    modality: 'other',
+    content: {
+      type: 'desktop_action',
+      title: String(item.title || '').slice(0, 120),
+      process: String(item.processName || '').slice(0, 80),
+      text: String(item.text || '').slice(0, 200),
+    },
+    salience_hint: 0.25,
+  });
+}
+
+function voiceObservation(transcript) {
+  return baseObservation({
+    source: 'voice',
+    modality: 'voice',
+    content: { type: 'voice_transcript', text: String(transcript || '').slice(0, 500) },
+    salience_hint: 0.4,
+  });
+}
+
 async function emitObservation(observation, sessionId, options = {}) {
   const host = String(options.host || process.env.CHUBBYFISH_OBSERVATION_HOST || DEFAULT_HOST)
     .replace(/\/+$/, '');
@@ -106,5 +145,8 @@ module.exports = {
   DEFAULT_HOST,
   biliObservation,
   qqObservation,
+  screenObservation,
+  selfPlayObservation,
+  voiceObservation,
   emitObservation,
 };
