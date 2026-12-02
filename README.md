@@ -156,6 +156,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start_stack.ps1
 
 脚本拉回 8767、8765、8770，以及 daemon 管理的 system audio worker。详见 [`docs/41_start_stack.md`](docs/41_start_stack.md)。
 
+## 上游 PR
+
+```text
+QCYTSN/dsh-dafeiyu   #106  persona / 记忆锚
+flhy666/dsh-chatting-pet  #3  docs-only 介绍 Chubbyfish 心智 / 感知层
+```
+
+`dsh-chatting-pet` 的 PR 只新增 `CHUBBYFISH.md`，不改上游代码；上游原有 Live2D / 语音 / B站 / QQ 仍由原项目维护。
+
 ## 30 秒跑通
 
 ```powershell

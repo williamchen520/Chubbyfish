@@ -49,3 +49,11 @@
 - 上游 `personaAnchor` 配置 / 回调；
 - 或 DSH `agent/pre-step` 注入；
 - 两者任一落地后，本目录的 patch 只保留为历史兼容，不再作为推荐接入方式。
+
+## 上游 PR
+
+已提交一个 docs-only PR：
+
+- <https://github.com/flhy666/dsh-chatting-pet/pull/3>
+
+只新增 `CHUBBYFISH.md`，介绍可选心智/感知层；不修改上游运行时代码。
