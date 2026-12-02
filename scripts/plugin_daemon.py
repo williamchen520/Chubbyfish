@@ -17,6 +17,8 @@ import os
 import signal
 import sys
 import time
+from collections import defaultdict
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -25,6 +27,31 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from chubbyfish.plugin_process import PluginProcessManager  # noqa: E402
+
+
+@dataclass
+class RestartPolicy:
+    max_restarts: int = 5
+    base_seconds: float = 1.0
+    max_seconds: float = 60.0
+    attempts: Dict[str, int] = field(default_factory=lambda: defaultdict(int))
+    next_at: Dict[str, float] = field(default_factory=lambda: defaultdict(float))
+
+    def can_restart(self, plugin_id: str, now: Optional[float] = None) -> bool:
+        if self.max_restarts <= 0 or self.attempts[plugin_id] >= self.max_restarts:
+            return False
+        return (time.time() if now is None else now) >= self.next_at[plugin_id]
+
+    def record_attempt(self, plugin_id: str, now: Optional[float] = None) -> float:
+        self.attempts[plugin_id] += 1
+        delay = min(self.max_seconds,
+                    self.base_seconds * (2 ** max(0, self.attempts[plugin_id] - 1)))
+        self.next_at[plugin_id] = (time.time() if now is None else now) + delay
+        return delay
+
+    def record_success(self, plugin_id: str) -> None:
+        self.attempts[plugin_id] = 0
+        self.next_at[plugin_id] = 0.0
 
 
 def _write_state(path: Path, payload: Dict[str, Any]) -> None:
@@ -48,6 +75,7 @@ def _snapshot(manager: PluginProcessManager) -> Dict[str, Any]:
 
 def run(args: argparse.Namespace) -> int:
     manager = PluginProcessManager.from_file(args.config)
+    policy = RestartPolicy(args.restart_max, args.backoff_base, args.backoff_max)
     if not manager.specs:
         print("no plugins configured", file=sys.stderr)
         return 2
@@ -73,7 +101,22 @@ def run(args: argparse.Namespace) -> int:
             print(json.dumps(state, ensure_ascii=False, indent=2))
             return 0
         while not stopping:
+            status = manager.status()["plugins"]
+            for row in status:
+                pid = row["plugin_id"]
+                if row["state"] == "running":
+                    health = manager.health(pid)
+                    if health.get("ok"):
+                        policy.record_success(pid)
+                    continue
+                if policy.can_restart(pid):
+                    result = manager.start(pid)
+                    delay = policy.record_attempt(pid)
+                    print(json.dumps({"restart": pid, "result": result,
+                                      "attempt": policy.attempts[pid],
+                                      "next_delay_s": delay}, ensure_ascii=False))
             state = _snapshot(manager)
+            state["restart_attempts"] = dict(policy.attempts)
             _write_state(Path(args.state), state)
             time.sleep(max(1.0, float(args.interval)))
         return 0
@@ -87,6 +130,9 @@ def main(argv: Optional[list] = None) -> int:
     parser.add_argument("--state", default=str(ROOT / "out" / "plugin_daemon.json"))
     parser.add_argument("--interval", type=float, default=10.0)
     parser.add_argument("--once", action="store_true")
+    parser.add_argument("--restart-max", type=int, default=5)
+    parser.add_argument("--backoff-base", type=float, default=1.0)
+    parser.add_argument("--backoff-max", type=float, default=60.0)
     args = parser.parse_args(argv)
     return run(args)
 

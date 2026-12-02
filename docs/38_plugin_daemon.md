@@ -85,7 +85,30 @@ daemon 退出
 
 所以 daemon 必须持续运行，插件才处于受控状态。
 
-## 6. 边界
+## 6. 自动重启
+
+```text
+--restart-max 5
+--backoff-base 1
+--backoff-max 60
+```
+
+规则：
+
+```text
+插件退出
+  → 1s, 2s, 4s ... 退避
+  → 最多 5 次
+  → health 恢复后计数重置
+```
+
+状态文件包含：
+
+```json
+{"restart_attempts": {"perception.sensory": 0}}
+```
+
+## 7. 边界
 
 ```text
 不改 core

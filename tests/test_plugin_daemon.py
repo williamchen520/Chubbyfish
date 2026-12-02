@@ -1,5 +1,6 @@
 import json
 import sys
+import time
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +9,17 @@ from scripts import plugin_daemon
 
 
 class PluginDaemonTest(unittest.TestCase):
+    def test_restart_policy_backoff(self):
+        policy = plugin_daemon.RestartPolicy(max_restarts=2, base_seconds=1, max_seconds=10)
+        self.assertTrue(policy.can_restart("p", now=0))
+        self.assertEqual(policy.record_attempt("p", now=0), 1)
+        self.assertFalse(policy.can_restart("p", now=0.5))
+        self.assertTrue(policy.can_restart("p", now=1.1))
+        self.assertEqual(policy.record_attempt("p", now=1.1), 2)
+        self.assertFalse(policy.can_restart("p", now=100))
+        policy.record_success("p")
+        self.assertTrue(policy.can_restart("p", now=100))
+
     def test_once_starts_health_and_stops(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
