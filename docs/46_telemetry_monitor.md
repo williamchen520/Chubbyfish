@@ -77,6 +77,19 @@ body          energy / sleep_debt / tension
 relationship  trust / affection / patience
 ```
 
+指标文字颜色与曲线一致：
+
+```text
+valence       蓝
+arousal       粉
+energy        绿
+sleep_debt    黄
+tension       红
+trust         青
+affection     紫
+patience      浅绿
+```
+
 ## 3.1 affect 基线
 
 telemetry 同时返回：

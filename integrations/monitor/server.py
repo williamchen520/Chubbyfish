@@ -99,7 +99,7 @@ function draw(id,items,range){
   x.stroke();
  }
 }
-function kv(id,obj){const el=document.getElementById(id);el.innerHTML='';for(const [k,v] of Object.entries(obj)){const a=document.createElement('b');a.textContent=k;const b=document.createElement('span');b.textContent=v;el.append(a,b)}}
+function kv(id,obj,colors){const el=document.getElementById(id);el.innerHTML='';for(const [k,v] of Object.entries(obj)){const a=document.createElement('b');a.textContent=k;const b=document.createElement('span');b.textContent=v;const c=(colors&&colors[k])||'#c8d8ea';a.style.color=c;b.style.color=c;el.append(a,b)}}
 async function tick(){
  try{
   const r=await fetch('/api/telemetry',{cache:'no-store'}); if(!r.ok)throw new Error('HTTP '+r.status+' '+await r.text());
@@ -109,9 +109,9 @@ async function tick(){
   for(const k of Object.keys(series)){series[k].push(s);if(series[k].length>MAX)series[k].shift()}
   draw('affect',defs.affect,{min:-1,max:1});draw('body',defs.body);draw('relationship',defs.relationship);
   const ab=s.affect_band||{}; const af=s.affect||{};
-  kv('affect-kv',{'valence':get(s,'affect.valence'),'arousal':get(s,'affect.arousal'),'tension':get(s,'affect.tension'),'band':'V '+get(s,'affect.ref_valence')+' ± '+(ab.valence??'?')+' / A '+get(s,'affect.ref_arousal')+' ± '+(ab.arousal??'?')});
-  kv('body-kv',{'energy':get(s,'body.energy'),'sleep_debt':get(s,'body.sleep_debt'),'tension':get(s,'body.tension'),'asleep':get(s,'body.asleep')});
-  kv('relationship-kv',{'trust':get(s,'relationship.trust'),'affection':get(s,'relationship.affection'),'patience':get(s,'relationship.patience')});
+  kv('affect-kv',{'valence':get(s,'affect.valence'),'arousal':get(s,'affect.arousal'),'tension':get(s,'affect.tension'),'band':'V '+get(s,'affect.ref_valence')+' ± '+(ab.valence??'?')+' / A '+get(s,'affect.ref_arousal')+' ± '+(ab.arousal??'?')},{valence:'#60a5fa',arousal:'#f472b6',tension:'#94a3b8',band:'#8da4bd'});
+  kv('body-kv',{'energy':get(s,'body.energy'),'sleep_debt':get(s,'body.sleep_debt'),'tension':get(s,'body.tension'),'asleep':get(s,'body.asleep')},{energy:'#4ade80',sleep_debt:'#fbbf24',tension:'#fb7185',asleep:'#94a3b8'});
+  kv('relationship-kv',{'trust':get(s,'relationship.trust'),'affection':get(s,'relationship.affection'),'patience':get(s,'relationship.patience')},{trust:'#22d3ee',affection:'#a78bfa',patience:'#34d399'});
   const d=s.last_decision||{};kv('last',{'behavior':d.behavior||'-','scenario':d.scenario||'-','turn':d.turn});
   kv('stability',{'audit_at':get(s,'audit.last_at')||'-','hash':get(s,'audit.last_hash'),'mem_sessions':get(s,'memory.sessions'),'mem_rows':get(s,'memory.rows')});
   const a=await (await fetch('/api/alerts',{cache:'no-store'})).json();
