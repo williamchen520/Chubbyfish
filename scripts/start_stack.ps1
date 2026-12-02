@@ -109,3 +109,5 @@ if ($daemon) {
   }
 }
 Write-Host ("logs: {0}" -f $StackDir)
+
+exit 0
