@@ -140,11 +140,22 @@ salience = 0.25
 
 `idleChat` 不再把桌面文字拼进 prompt；`runSelfPlay` 不再把窗口标题拼进 prompt。
 
-## 8. 未覆盖
+## 8. 其他任务结果
+
+所有 `announceTask()` 的结果现在都会变成 observation：
 
 ```text
-语音转写
-微信
+source = pet_task
+content.kind = wechat / ask / ...
+untrusted = true
 ```
 
-语音的用户侧仍作为用户文本进入 `/v1/decide`；系统音频/转写还未接。
+微信、问应用、其它任务不再把原始结果直接拼进 prompt。
+
+## 9. 未覆盖
+
+```text
+系统音频 / 转写
+```
+
+用户主动语音仍作为用户文本进入 `/v1/decide`；系统音频还没有接 observation。

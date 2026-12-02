@@ -72,8 +72,10 @@ const newAnnounce = `async function announceTask(kind, summary, observations) {
     try {
       const pet = await pickPetForIdle();
       if (!pet) return;
-      const label = kind === 'bili' || kind === 'fun' ? 'B站' : 'QQ群';
-      const rows = Array.isArray(observations) ? observations : [];
+      const label = ({ bili: 'B站', fun: 'B站', qq: 'QQ群', wechat: '微信' })[kind] || '桌宠任务';
+      const rows = Array.isArray(observations) && observations.length
+        ? observations
+        : (summary ? [observationGateway.taskObservation(kind, summary)] : []);
       for (const row of rows) {
         await observationGateway.emitObservation(row, 'pet:' + pet.id);
       }

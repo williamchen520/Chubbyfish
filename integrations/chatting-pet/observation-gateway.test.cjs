@@ -66,3 +66,11 @@ test('screen and self-play observations stay untrusted', () => {
   assert.equal(play.untrusted, true);
   assert.equal(play.content.title, 'Steam');
 });
+
+test('task summaries become untrusted observations', () => {
+  const row = gateway.taskObservation('wechat', '群里有人说周末聚餐');
+  assert.equal(row.source, 'pet_task');
+  assert.equal(row.untrusted, true);
+  assert.equal(row.content.kind, 'wechat');
+  assert.equal(row.content.summary, '群里有人说周末聚餐');
+});

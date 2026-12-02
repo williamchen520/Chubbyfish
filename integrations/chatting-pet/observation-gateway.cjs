@@ -69,6 +69,18 @@ function qqObservation(lines, uid) {
   });
 }
 
+function taskObservation(kind, summary) {
+  return baseObservation({
+    source: 'pet_task',
+    content: {
+      type: 'task_result',
+      kind: String(kind || '').slice(0, 40),
+      summary: String(summary || '').slice(0, 500),
+    },
+    salience_hint: 0.3,
+  });
+}
+
 function screenObservation(snapshot) {
   const item = snapshot || {};
   return baseObservation({
@@ -145,6 +157,7 @@ module.exports = {
   DEFAULT_HOST,
   biliObservation,
   qqObservation,
+  taskObservation,
   screenObservation,
   selfPlayObservation,
   voiceObservation,
