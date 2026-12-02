@@ -174,6 +174,12 @@ class Handler(BaseHTTPRequestHandler):
                 query = parse_qs(parsed.query)
                 personality = (query.get("personality") or [DEFAULT_PERSONALITY])[0]
                 self._send(200, self.service.weights(personality))
+            elif parsed.path == "/v1/telemetry":
+                query = parse_qs(parsed.query)
+                self._send(200, self.service.telemetry({
+                    "session_id": (query.get("session_id") or ["pet:main"])[0],
+                    "personality": (query.get("personality") or [DEFAULT_PERSONALITY])[0],
+                }))
             elif parsed.path == "/v1/audit":
                 query = parse_qs(parsed.query)
                 run_id = (query.get("run_id") or [None])[0]

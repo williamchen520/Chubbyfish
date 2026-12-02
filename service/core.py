@@ -1354,6 +1354,77 @@ class ChubbyService:
                 }
         return explanation
 
+    # -- read-only telemetry ---------------------------------------------
+    def telemetry(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Curated, read-only snapshot for the local monitor.
+
+        It never calls decide(), never writes state, and never returns message
+        text or memory content.
+        """
+        session_id = str(payload.get("session_id") or "pet:main")[:128]
+        existing = self.store.get(session_id) if session_id else None
+        personality = str(
+            (existing or {}).get("personality")
+            or payload.get("personality")
+            or DEFAULT_PERSONALITY
+        )
+        cfg = self.config(personality)
+        state = (existing or {}).get("state") or {}
+        body = body_state_module.normalize(
+            self.store.get_body_state(personality), personality
+        )
+        traits = state.get("traits") or dict(cfg.initial_traits)
+        affect = state.get("affect") if isinstance(state.get("affect"), dict) else {}
+        relationship = state.get("relationship") if isinstance(state.get("relationship"), dict) else {}
+        attention = []
+        for row in (state.get("attention") or [])[:8]:
+            if not isinstance(row, dict):
+                continue
+            attention.append({
+                "kind": row.get("kind"),
+                "source": row.get("source"),
+                "stimulus_class": row.get("stimulus_class"),
+                "salience": row.get("salience"),
+                "urgency": row.get("urgency"),
+                "novelty": row.get("novelty"),
+            })
+        last = AuditLogger.tail(self.audit_path, 1)
+        last_row = last[-1] if last else {}
+        memory_sessions = self.memory.session_ids()
+        return {
+            "at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+            "session_id": session_id,
+            "personality": personality,
+            "display_name": cfg.display_name,
+            "schema_version": self.store.schema_version(),
+            "turn": int(state.get("turn", 0) or 0),
+            "traits": {k: round(float(v), 4) for k, v in traits.items()},
+            "affect": {
+                "valence": round(float(affect.get("valence", 0.0)), 4),
+                "arousal": round(float(affect.get("arousal", 0.0)), 4),
+                "tension": round(float(affect.get("tension", 0.0)), 4),
+            },
+            "body": {
+                "energy": round(float(body.get("energy", 0.0)), 4),
+                "sleep_debt": round(float(body.get("sleep_debt", 0.0)), 4),
+                "tension": round(float(body.get("tension", 0.0)), 4),
+                "asleep": bool(body.get("asleep", False)),
+            },
+            "relationship": {k: round(float(v), 4) for k, v in relationship.items() if isinstance(v, (int, float))},
+            "last_decision": {
+                "behavior": state.get("last_behavior"),
+                "scenario": state.get("prev_scenario"),
+                "turn": int(state.get("turn", 0) or 0),
+            },
+            "attention": attention,
+            "memory": {"sessions": len(memory_sessions), "rows": self.memory.size()},
+            "audit": {
+                "last_at": last_row.get("timestamp"),
+                "last_hash": bool(last_row.get("hash")),
+                "last_audit_id": last_row.get("audit_id"),
+            },
+        }
+
     # -- audit / reset ---------------------------------------------------
     def audit(self, run_id: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
         bounded = max(1, min(limit, 500))

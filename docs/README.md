@@ -4,6 +4,7 @@
 - [显式看屏幕 OCR](44_screen_ocr.md)：说“帮我看看屏幕上写了什么”。
 - [表现层 prompt 路径审计](43_presentation_prompt_audit.md)：idle / task / executor 是否绕过心智引擎。
 - [桌宠 prompt 回流修复](42_pet_prompt_loop.md)：idle 指令不再被当成用户记忆。
+- [心智引擎监控面板](46_telemetry_monitor.md)：/v1/telemetry、曲线与阈值。
 - [一键启动开发栈](41_start_stack.md)：DSH 重启后恢复 8765 / 8767 / 8770 与音频 worker。
 - [Observation Gateway](40_observation_gateway.md)：B站 / QQ / 屏幕 / 任务 / 系统音频先进入观察，再进入心智引擎。
 - [预研计划表](39_pre_research_plan.md)：未实现/弱实现项、优先级、验收标准、明确不做。
@@ -28,7 +29,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               346 个 Python 测试 + 11 个 Node 测试
+tests/               349 个 Python 测试 + 11 个 Node 测试
 ```
 
 ## 快速开始

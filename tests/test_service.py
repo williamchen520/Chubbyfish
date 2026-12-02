@@ -40,6 +40,16 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(second["turn"], 1)
         self.assertEqual(self.service.store.count(), 1)
 
+    def test_telemetry_is_read_only_and_text_free(self):
+        first = self.service.decide({"personality": "chubby_calm", "text": "这是私密原话"})
+        snapshot = self.service.telemetry({"session_id": first["session_id"]})
+        self.assertEqual(snapshot["turn"], first["turn"] + 1)
+        self.assertIn("valence", snapshot["affect"])
+        self.assertIn("energy", snapshot["body"])
+        self.assertNotIn("这是私密原话", json.dumps(snapshot, ensure_ascii=False))
+        second = self.service.telemetry({"session_id": first["session_id"]})
+        self.assertEqual(second["turn"], snapshot["turn"])
+
     def test_personality_mismatch_is_rejected(self):
         first = self.service.decide({"personality": "chubby_calm", "text": "你好"})
         with self.assertRaises(ServiceError) as ctx:

@@ -1,0 +1,120 @@
+# 心智引擎监控面板
+
+状态：本地只读监控  
+日期：2026-12-02
+
+## 1. 启动
+
+```powershell
+python -m integrations.monitor.server `
+  --port 8780 `
+  --session-id pet:main `
+  --personality chubby_ab
+```
+
+打开：
+
+```text
+http://127.0.0.1:8780/
+```
+
+## 2. 数据来源
+
+监控服务器只调用：
+
+```text
+GET /v1/telemetry?session_id=...&personality=...
+```
+
+它**不调用** `/v1/decide`，因此不会：
+
+```text
+增加 turn
+改变 affect
+写 audit
+污染实验
+```
+
+## 3. 曲线
+
+浏览器每 2 秒采样一次，保留 120 个点：
+
+```text
+约 4 分钟窗口
+```
+
+三组曲线：
+
+```text
+affect        valence / arousal
+body          energy / sleep_debt / tension
+relationship  trust / affection / patience
+```
+
+## 4. 阈值
+
+| 指标 | 低阈值 | 高阈值 |
+|---|---:|---:|
+| affect.valence | -0.8 | +0.8 |
+| affect.arousal | — | 0.85 |
+| body.energy | 0.2 | — |
+| body.sleep_debt | — | 0.8 |
+| body.tension | — | 0.8 |
+| relationship.trust | 0.2 | — |
+| relationship.affection | 0.1 | — |
+| relationship.patience | 0.2 | — |
+| relationship.fatigue | — | 0.8 |
+
+越界指标以红色 chip 显示。
+
+## 5. Telemetry 内容
+
+只返回聚合值：
+
+```text
+traits
+affect
+body
+relationship
+last_decision
+attention（无正文）
+memory counts
+audit last hash / timestamp
+```
+
+不返回：
+
+```text
+聊天原文
+记忆正文
+用户名
+B站标题
+系统音频转写
+```
+
+## 6. 失败行为
+
+```text
+sidecar 不可用
+  → /api/telemetry 返回 502
+  → 页面显示 offline
+  → 不缓存假数据
+```
+
+## 7. 当前限制
+
+```text
+审计只报告 last_hash 是否存在
+不每次轮询全量 verify_chain
+曲线只在浏览器内存中
+刷新页面会清空曲线
+```
+
+## 8. 后续
+
+```text
+服务端环形缓冲
+SSE / WebSocket
+阈值可配置
+导出快照
+```
