@@ -35,6 +35,17 @@ class BodyStateTest(unittest.TestCase):
         self.assertGreater(asleep["energy"], state["energy"])
         self.assertGreater(awake["sleep_debt"], asleep["sleep_debt"])
 
+    def test_body_bias_has_neutral_guard_and_cap(self):
+        state = {"energy": 0.0, "sleep_debt": 1.0, "tension": 1.0, "pain": 0.0}
+        cfg = {"neutral_guard": True, "gain": 0.6, "max_abs": 0.15}
+        neutral = body_state.affect_bias(state, cfg, neutral=True)
+        self.assertEqual(neutral, {"dv": 0.0, "da": 0.0})
+        eventful = body_state.affect_bias(state, cfg, neutral=False)
+        self.assertLess(eventful["dv"], 0)
+        self.assertGreater(eventful["da"], 0)
+        self.assertGreaterEqual(eventful["dv"], -0.15)
+        self.assertLessEqual(eventful["da"], 0.15)
+
     def test_body_api_persists_and_sleeps(self):
         slept = self.service.body_update({"personality": "mao", "action": "sleep"})
         self.assertTrue(slept["body_state"]["asleep"])

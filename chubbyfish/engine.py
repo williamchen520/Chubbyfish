@@ -307,7 +307,11 @@ class PersonalityEngine:
         rumination = emotion_module.rumination(
             inp.emotion_episodes or [], emotion_cfg.get("rumination", {})
         )
-        body_drive = body_state_module.affect_bias(inp.body_state)
+        body_drive = body_state_module.affect_bias(
+            inp.body_state,
+            cfg=cfg.affect_cfg.get("body_bias", {}),
+            neutral=not bool(inp.events),
+        )
         future_drive = future_module.affect_bias(inp.future)
         for source, drive in (
             ("episode", episode_drive), ("body", body_drive), ("future", future_drive)

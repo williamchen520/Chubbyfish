@@ -113,18 +113,31 @@ ACTION_COSTS = {
 }
 
 
-def affect_bias(state: Optional[Dict[str, Any]]) -> Dict[str, float]:
-    """Low energy/sleep and high tension/pain bias affect."""
+def affect_bias(state: Optional[Dict[str, Any]],
+                cfg: Optional[Dict[str, Any]] = None,
+                neutral: bool = False) -> Dict[str, float]:
+    """Low energy/sleep and high tension/pain bias affect.
+
+    ``neutral_guard`` keeps a neutral greeting from being taxed by a
+    long-running exhaustion state on every turn; the body still shapes style
+    through the summary, but does not keep pushing valence down.
+    """
     if not state:
+        return {"dv": 0.0, "da": 0.0}
+    cfg = cfg or {}
+    if neutral and cfg.get("neutral_guard", False):
         return {"dv": 0.0, "da": 0.0}
     energy = float(state.get("energy", 0.72))
     debt = float(state.get("sleep_debt", 0.18))
     tension = float(state.get("tension", 0.0))
     pain = float(state.get("pain", 0.0))
-    dv = -0.12 * max(0.0, 0.5 - energy) - 0.08 * max(0.0, debt - 0.5) - 0.06 * pain
-    da = 0.12 * max(0.0, tension - 0.5) + 0.06 * pain
-    return {"dv": round(max(-0.2, min(0.2, dv)), 6),
-            "da": round(max(-0.2, min(0.2, da)), 6)}
+    gain = max(0.0, min(1.0, float(cfg.get("gain", 1.0))))
+    dv = (-0.12 * max(0.0, 0.5 - energy) - 0.08 * max(0.0, debt - 0.5)
+          - 0.06 * pain) * gain
+    da = (0.12 * max(0.0, tension - 0.5) + 0.06 * pain) * gain
+    cap = max(0.0, min(0.5, float(cfg.get("max_abs", 0.2))))
+    return {"dv": round(max(-cap, min(cap, dv)), 6),
+            "da": round(max(-cap, min(cap, da)), 6)}
 
 
 def action_cost(behaviour: str) -> Dict[str, float]:

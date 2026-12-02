@@ -140,9 +140,37 @@ test_noise_moves_off_baseline_without_events
 
 `mao` 保留 neutral_guard=false，便于对照。
 
-## 9. 后续
+## 9. P2：body 影响上限
+
+配置：
+
+```json
+"body_bias": {
+  "gain": 0.6,
+  "max_abs": 0.15,
+  "neutral_guard": true
+}
+```
+
+含义：
 
 ```text
-P2：关系慢变量 + 噪声
-P3：监控画基线带与断档标记
+低精力/高睡眠债仍会影响情绪
+但中性输入不再被 body 每回合拉低
+单次 body 影响上限 ±0.15
+```
+
+body state 仍会通过 summary 影响表达，例如：
+
+```text
+精力偏低 → 优先短句
+睡眠债偏高 → 降低耐心
+```
+
+## 10. 后续
+
+```text
+P2b：body_state 按 session 隔离
+P3：关系慢变量 + 噪声
+P4：监控画基线带与断档标记
 ```

@@ -148,6 +148,11 @@
       "band": {
         "valence": 0.25,
         "arousal": 0.15
+      },
+      "body_bias": {
+        "gain": 0.6,
+        "max_abs": 0.15,
+        "neutral_guard": true
       }
     },
     "temporal": {

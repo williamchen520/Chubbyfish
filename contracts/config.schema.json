@@ -246,6 +246,15 @@
           }
         },
         "soft_margin": {"type": "number", "minimum": 0, "maximum": 0.2},
+        "body_bias": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "gain": {"type": "number", "minimum": 0, "maximum": 1},
+            "max_abs": {"type": "number", "minimum": 0, "maximum": 0.5},
+            "neutral_guard": {"type": "boolean"}
+          }
+        },
         "band": {
           "type": "object",
           "additionalProperties": false,

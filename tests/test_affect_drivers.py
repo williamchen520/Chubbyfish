@@ -3,7 +3,7 @@ import unittest
 from chubbyfish import body_state, future, morality, self_model
 from chubbyfish.config import contracts_dir, load_config
 from chubbyfish.engine import PersonalityEngine
-from chubbyfish.types import StepInput
+from chubbyfish.types import EventEnvelope, StepInput
 
 CFG = load_config(contracts_dir() / "personalities" / "mao.json")
 
@@ -35,6 +35,7 @@ class AffectDriverTest(unittest.TestCase):
                 "casual_chat", turn=0,
                 body_state={"energy": 0.1, "sleep_debt": 0.9, "tension": 0.8},
                 future={"hope": 0.0, "fear": 0.8, "dread": 0.8, "upcoming": []},
+                events=[EventEnvelope("user_hostility", 1.0)],
                 elapsed_seconds=0.0,
             ))
         finally:
