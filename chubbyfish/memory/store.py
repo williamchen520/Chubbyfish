@@ -149,7 +149,8 @@ class PersonalityMemory:
             affect_tag: Optional[Dict[str, float]] = None,
             kind: Optional[str] = None,
             embedding: Optional[List[float]] = None,
-            embedding_model: Optional[str] = None) -> Optional[Dict]:
+            embedding_model: Optional[str] = None,
+            person_id: Optional[str] = None) -> Optional[Dict]:
         if not text or is_synthetic_prompt(text):
             return None
         text = redact_text(text)
@@ -169,6 +170,8 @@ class PersonalityMemory:
             str(row["memory_id"]), int(turn), stamp, row["text_hash"],
             _integrity_key(create=True),
         )
+        if person_id:
+            row["person_id"] = str(person_id)
         if memory_key:
             row["memory_key"] = str(memory_key)
         if admission:

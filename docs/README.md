@@ -30,7 +30,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               363 个 Python 测试 + 11 个 Node 测试
+tests/               366 个 Python 测试 + 11 个 Node 测试
 ```
 
 ## 快速开始
@@ -78,3 +78,5 @@ python scripts/check.py      # compile + Python + Node + patch check
 
 - [闲聊触发时间策略](49_idle_timing.md)：从固定 30s 改为沉默 hazard。
 - [记忆审计与召回有效性预研](50_memory_audit_and_efficacy_pre_research.md)：E-01 探针、E-02 字段冻结建议。
+
+- [Person Identity](51_person_identity.md)：名字/人物身份与事件记忆分层。

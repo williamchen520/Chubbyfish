@@ -33,6 +33,7 @@ from chubbyfish import emotion as emotion_module
 from chubbyfish import development as development_module
 from chubbyfish import future as future_module
 from chubbyfish import identity as identity_module
+from chubbyfish import person as person_module
 from chubbyfish import perception as perception_module
 from chubbyfish import plugin_api as plugin_api_module
 from chubbyfish.plugin_registry import PluginRegistry
@@ -321,6 +322,27 @@ class ChubbyService:
             bucket.append(now)
             self._rate_global.append(now)
 
+    def _resolve_person(self, user_id: str, user_model: Dict[str, Any]):
+        """Load/sync the stable person identity for this user."""
+        person_id = str(user_model.get("person_id") or f"person:{user_id}")
+        stored = self.store.get_person(person_id)
+        person = person_module.normalize(stored, person_id)
+        identity = user_model.get("identity") or {}
+        name = str(identity.get("name") or "").strip()
+        identity_stamp = str(identity.get("updated_at") or "")
+        if name and (not person.get("canonical_name") or identity_stamp > str(person.get("updated_at") or "")):
+            person = person_module.apply_patch(
+                person, {"canonical_name": name},
+                source=str(identity.get("source") or "stated"),
+                confidence=float(identity.get("confidence", 0.9) or 0.9),
+            )
+        if person.get("canonical_name"):
+            user_model["display_name"] = person["canonical_name"]
+        user_model["person_id"] = person_id
+        self.store.upsert_person(person)
+        self.store.upsert_user_model(user_model)
+        return person, user_model
+
     # -- decide ----------------------------------------------------------
     def decide(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         session_id = str(payload.get("session_id") or uuid.uuid4().hex[:16])
@@ -343,6 +365,7 @@ class ChubbyService:
         user_model = user_model_module.normalize(
             self.store.get_user_model(personality, user_id), personality, user_id
         )
+        person_identity, user_model = self._resolve_person(user_id, user_model)
         local_hour = _local_hour(payload.get("local_hour"))
         regulation = str(payload.get("regulation") or "auto")
         elapsed_seconds = _elapsed_since(existing, payload)
@@ -413,7 +436,13 @@ class ChubbyService:
                 user_model, {"name": identity_match["user_name"]},
                 source="stated", confidence=0.95,
             )
+            person_identity = person_module.apply_patch(
+                person_identity, {"canonical_name": identity_match["user_name"]},
+                source="stated", confidence=0.95,
+            )
+            user_model["person_id"] = person_identity["person_id"]
             self.store.upsert_user_model(user_model)
+            self.store.upsert_person(person_identity)
 
         recorded_at = datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds")
         events = []
@@ -505,6 +534,7 @@ class ChubbyService:
                         self_model=self_model,
                         user_id=user_id,
                         user_model=user_model,
+                        person_identity=person_identity,
                         body_state=body,
                         development=development,
                         future=future_view,
@@ -531,6 +561,7 @@ class ChubbyService:
                         self_model=self_model,
                         user_id=user_id,
                         user_model=user_model,
+                        person_identity=person_identity,
                         body_state=body,
                         development=development,
                         future=future_view,
@@ -571,6 +602,7 @@ class ChubbyService:
                         tags=["emotion_knot", str(episode.get("name"))],
                         importance=8.0,
                         affect_tag={"v": -abs(float(episode.get("felt_intensity", 0.0))), "a": 0.12},
+                        person_id=(out.person_identity or {}).get("person_id"),
                         kind="emotion_knot",
                         memory_key=key,
                     )

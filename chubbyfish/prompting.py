@@ -21,6 +21,7 @@ from . import development as development_module
 from . import morality as morality_module
 from . import future as future_module
 from . import user_model as user_model_module
+from . import person as person_module
 from .config import Config
 from .types import StepOutput
 
@@ -317,12 +318,19 @@ def render_chat_anchor(
     user_summary = user_model_module.summary(out.user_model)
     if user_summary:
         lines.append("【关于你】\n" + user_summary)
-    identity_name = str(((out.user_model or {}).get("identity") or {}).get("name") or "").strip()
-    if identity_name:
-        lines.append(
-            f"【用户身份·最高优先级】用户叫 {identity_name}；"
-            "如果旧记忆、观察或上下文与这里冲突，以这里为准。"
-        )
+    person_summary = person_module.summary(out.person_identity)
+    if person_summary:
+        lines.append("【关于这个人】\n" + person_summary)
+    priority = person_module.summary_for_prompt(out.person_identity)
+    if not priority:
+        identity_name = str(((out.user_model or {}).get("identity") or {}).get("name") or "").strip()
+        if identity_name:
+            priority = (
+                f"【用户身份·最高优先级】用户叫 {identity_name}；"
+                "如果旧记忆、观察或上下文与这里冲突，以这里为准。"
+            )
+    if priority:
+        lines.append(priority)
     body_summary = body_state_module.summary(out.body_state)
     if body_summary:
         lines.append("【身体】\n" + body_summary)

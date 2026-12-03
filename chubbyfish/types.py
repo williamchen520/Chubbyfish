@@ -109,6 +109,7 @@ class StepInput:
     self_model: Optional[Dict[str, Any]] = None
     user_id: str = "default"
     user_model: Optional[Dict[str, Any]] = None
+    person_identity: Optional[Dict[str, Any]] = None
     body_state: Optional[Dict[str, Any]] = None
     development: Optional[Dict[str, Any]] = None
     future: Optional[Dict[str, Any]] = None
@@ -161,6 +162,7 @@ class StepOutput:
     self_model: Optional[Dict[str, Any]] = None
     user_id: str = "default"
     user_model: Optional[Dict[str, Any]] = None
+    person_identity: Optional[Dict[str, Any]] = None
     body_state: Optional[Dict[str, Any]] = None
     development: Optional[Dict[str, Any]] = None
     future: Optional[Dict[str, Any]] = None
@@ -202,6 +204,7 @@ class StepOutput:
             "self_model": dict(self.self_model) if self.self_model else None,
             "user_id": self.user_id,
             "user_model": dict(self.user_model) if self.user_model else None,
+            "person_identity": dict(self.person_identity) if self.person_identity else None,
             "body_state": dict(self.body_state) if self.body_state else None,
             "development": dict(self.development) if self.development else None,
             "future": dict(self.future) if self.future else None,
