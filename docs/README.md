@@ -77,3 +77,4 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [记忆污染与名字恢复](48_memory_name_repair.md)：清理旧 idle 记忆，恢复身份优先级。
 
 - [闲聊触发时间策略](49_idle_timing.md)：从固定 30s 改为沉默 hazard。
+- [记忆审计与召回有效性预研](50_memory_audit_and_efficacy_pre_research.md)：E-01 探针、E-02 字段冻结建议。

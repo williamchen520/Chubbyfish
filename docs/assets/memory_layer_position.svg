@@ -1,0 +1,30 @@
+<svg viewBox="0 0 680 470" width="100%" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>证据链与 efficacy 账本在 CHUBBYFISH 体系中的补位位置</title>
+<desc>人格情感层与 ACT-R 记忆官能之下垫记录层（方案 A），之上加元认知层（方案 B）</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<rect x="0" y="0" width="680" height="470" fill="#ffffff"/>
+<text x="40" y="34" font-size="15" font-weight="500" fill="#26215C">补位总览：一层垫底（方案 A），一层反馈（方案 B）</text>
+<rect x="40" y="54" width="600" height="76" rx="12" fill="#EAF3DE" stroke="#3B6D11" stroke-width="0.5"/>
+<text x="60" y="80" font-size="13" font-weight="500" fill="#27500A">人格与情感层（trait/state · appraisal · echo）— 完全不动</text>
+<text x="60" y="102" font-size="12" fill="#3B6D11">模糊、情绪染色、随机性是人格可信度的来源，继续保留</text>
+<rect x="40" y="140" width="600" height="88" rx="12" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5"/>
+<text x="60" y="166" font-size="13" font-weight="500" fill="#791F1F">记忆官能层（ACT-R 激活数学）— 数学不动，外面加甲</text>
+<text x="60" y="188" font-size="12" fill="#A32D2D">管「想不想得起」：衰减 · 噪声 · 概率召回 · 有损巩固</text>
+<text x="60" y="210" font-size="12" fill="#791F1F">E-03/E-04 加证据链：想得起照旧想得起，想起来的内容可对质</text>
+<rect x="40" y="238" width="600" height="78" rx="12" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+<text x="60" y="264" font-size="13" font-weight="500" fill="#3C3489">新增：记录层（方案 A · 证据链）— 现状完全缺失</text>
+<text x="60" y="286" font-size="12" fill="#534AB7">「事情到底怎么发生的」的底稿：哈希链 · HMAC · 血缘校验</text>
+<text x="60" y="306" font-size="12" fill="#3C3489">区分「设计内的遗忘」和「意外的损坏」——两者外观相同，目前不可判别</text>
+<rect x="40" y="326" width="600" height="78" rx="12" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="60" y="352" font-size="13" font-weight="500" fill="#633806">新增：元认知层（方案 B · efficacy 账本）— 现状完全缺失</text>
+<text x="60" y="374" font-size="12" fill="#854F0B">「我对自己的记忆了解多少」：P(recall) 与真实采纳率的校准曲线</text>
+<text x="60" y="394" font-size="12" fill="#633806">τ=0.35 / s=0.25 从未见过数据 —— 账本是激活参数的第一面镜子</text>
+<path d="M340 238 L340 228" fill="none" stroke="#534AB7" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M340 140 L340 130" fill="none" stroke="#A32D2D" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M640 368 Q662 368 662 254 Q662 186 644 186" fill="none" stroke="#854F0B" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="40" y="440" font-size="12" fill="#5F5E5A">元认知层读记忆层的输出，回读给参数校准 —— 不改行为，只改自我认知</text>
+</svg>
