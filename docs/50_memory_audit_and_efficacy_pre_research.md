@@ -409,8 +409,40 @@ E-06 仍需积累真实运行数据后再做校准；不自动改 τ / scale。
 | E-05 | P2 | 方案 B 最小实现 | RECALL_ISSUED / USAGE_SIGNAL 记账 + 周报脚本 | 账本 + 报告 | 一周真实运行后 funnel 四级数字齐全 | 1.5d | E-02 |
 | E-06 | P2 | 校准实验 | 桌面运行期积累 ≥2 周账本 → P(recall)-采纳率校准曲线 → 调参建议报告 | 校准报告 | 给出 τ/scale/semantic_weight 的数据驱动建议值；不自动改 | 1d（含等待） | E-05 |
 | E-07 | P3 | 验收与冻结评估 | 两方案合入评估：性能开销、误报率、对引擎主循环影响 | 合入/放弃决定 | verify 全量 < 100ms（5000 行）；主循环零阻塞 | 0.5d | E-04, E-06 |
+| E-08 | P2 | Sensory 外部身份绑定 | 把 `sensory_person_id` 写入 `person_identities.identifiers` 前，必须经过显式确认；不自动合并 `Sensory person` 与 `Chubbyfish person` | 绑定 API + consent 记录 | 未确认不绑定；可撤销；绑定后按 person 过滤召回；审计可回放 | 1.5d | E-02, P-13 |
+| E-09 | P2 | 多人物归属与隐私门 | 决定“当前说话人是谁 / 谁是 owner / 陌生人是否算 present”；多人场景只允许已确认 person 进入身份与记忆 | 归属策略 + 隐私门 | 陌生人不自动建档；多人不串记忆；每次归属有 confidence/source/consent | 2d | E-08, P-10, P-13 |
 
-总计约 6d 有效投入（不计 E-06 的自然等待时间）。
+总计约 9.5d 有效投入（不计 E-06 的自然等待时间）。
+
+### E-08 / E-09 的两步边界
+
+```text
+E-08 只解决“外部标识怎么安全地挂到已知 person”
+E-09 才解决“多人同时出现时，当前说话人是谁”
+```
+
+E-08 的硬约束：
+
+```text
+Sensory person_id != Chubbyfish person_id
+默认不自动合并
+必须有显式确认和 consent
+绑定可撤销
+face / voice 标识加密存储
+```
+
+E-09 的硬约束：
+
+```text
+陌生人默认不建档
+未知人不进入用户的 person memory
+多人同时说话时不得把第三方的记忆串给主人
+present_person 与 owner 分开
+归属结果必须带 confidence / source / consent
+TTL 到期或撤回后不再参与归属
+```
+
+这两步都不改 ACT-R 数学；只改身份归属和记忆边界。
 
 ---
 
