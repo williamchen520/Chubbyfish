@@ -1,5 +1,6 @@
 # 文档入口
 
+- [项目介绍](PROJECT_INTRODUCTION.md)：心智引擎、感知层与理论来源的一页总览。
 - [Stimulus 分类](45_stimulus_classification.md)：user_direct / third_party / self_output / tool_result 等。
 - [显式看屏幕 OCR](44_screen_ocr.md)：说“帮我看看屏幕上写了什么”。
 - [表现层 prompt 路径审计](43_presentation_prompt_audit.md)：idle / task / executor 是否绕过心智引擎。

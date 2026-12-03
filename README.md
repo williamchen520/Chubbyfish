@@ -7,6 +7,8 @@
 > 它**不替代**大模型的人格，也不做完整人类的仿真：只提供**性格锚定**（五维基线 + 关系状态 + 当前模式）与**人格相关记忆**（边界/承诺/冲突/偏好）；语言、知识与推理仍由 LLM 负责。详见 [`docs/2_设计.md`](<docs/2_设计.md>)。
 >
 > 当前版本已把“姿态锚”扩展为一个小型心智引擎：M1–M9 的自我/意图/他人/身体/情绪/注意/成长/价值/未来，以及 M10 的情绪回响与跨会话情绪弧。情绪会进入行为采样，但**不写 trait**；每条影响都有上限、可审计。架构见 [`docs/24_core_loop.md`](<docs/24_core_loop.md>)，情绪闭环见 [`docs/26_emotion_arc_closure.md`](<docs/26_emotion_arc_closure.md>)。
+>
+> 项目总览：[`docs/PROJECT_INTRODUCTION.md`](docs/PROJECT_INTRODUCTION.md)，重点介绍心智引擎、感知层与所用理论。
 
 ## 预研计划
 
@@ -33,7 +35,7 @@ ASR base/small/流式
 
 ```text
 冻结点：code-freeze-2026-12-02
-开发/感知实例：D:\Chubbyfish · 8765 · schema 9
+开发/感知实例：D:\Chubbyfish · 8765 · schema 10
 Observation Host：8767
 Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
 ```
@@ -383,7 +385,7 @@ morality 在采样后才计算（影响本轮 visual/style 与下一轮）
 repair 在采样前关闭 unresolved
 ```
 
-### 状态与 schema 9
+### 状态与 schema 10
 
 | 表 / 状态 | 作用 |
 |---|---|
@@ -422,10 +424,10 @@ episode → session → emotion_objects → emotion_knot memory
 | 工具脚本（`scripts/`） | 18 | 2,527 |
 | 合约（`contracts/`） | 14 | 4,547 |
 | 文档（`docs/`） | 62 | 11,481 |
-| 其他（根目录 / CI / 资源） | 60 | 7,099 |
+| 其他（根目录 / CI / 资源） | 60 | 7,101 |
 | **合计** | **359** | **约 5.14 万行** |
 
-仓库 tracked 文件 367 个（364 个文本 + 3 个二进制）。文本合计 53,137 行；其中 Python 25574 行。测试：355 个 Python + 19 个 Node。
+仓库 tracked 文件 368 个（365 个文本 + 3 个二进制）。文本合计 53,670 行；其中 Python 25574 行。测试：355 个 Python + 19 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -461,7 +463,7 @@ chubbyfish/              组件实现
   morality.py               价值一致性与 pride/guilt/shame
   echo.py                   记忆情绪回响与非对称衰减
   memory/                   ACT-R / admission / echo / consolidation
-service/                    HTTP sidecar：/decide + 状态接口 + schema 9
+service/                    HTTP sidecar：/decide + 状态接口 + schema 10
 integrations/               LLM 适配器 + 端到端对话 demo
 dsh-plugin/                 DSH Host 插件（工具模式适配器）
 research/stat_model/        人格状态空间模型的仿真与参数恢复
