@@ -96,6 +96,7 @@ def apply(rows: List[Dict], session_id: str, current_turn: int,
                 "v": round(sum(w * float(row["affect_tag"].get("v", 0.0)) for w, row in zip(weights, tagged)) / total, 6),
                 "a": round(sum(w * float(row["affect_tag"].get("a", 0.0)) for w, row in zip(weights, tagged)) / total, 6),
             }
+        source_turns = [int(r.get("turn", 0)) for r in group["rows"]]
         new_row = {
             "session_id": session_id,
             "turn": next_turn,
@@ -104,8 +105,15 @@ def apply(rows: List[Dict], session_id: str, current_turn: int,
             "tags": ["consolidated", group["entity"]],
             "importance": importance,
             "access_turns": [next_turn],
-            "source_turns": [int(r.get("turn", 0)) for r in group["rows"]],
+            "source_turns": source_turns,
             "kind": "consolidated",
+            "gist": {
+                "version": 1,
+                "method": "summarizer" if summarizer is not None else "extractive",
+                "entity": group["entity"],
+                "affect": affect_tag_value or {"v": 0.0, "a": 0.0},
+                "source_turns": source_turns,
+            },
             "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
         if affect_tag_value:

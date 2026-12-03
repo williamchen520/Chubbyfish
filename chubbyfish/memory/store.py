@@ -240,6 +240,19 @@ class PersonalityMemory:
             return {"baseline_rows": written,
                     "total": sum(len(rows) for rows in (self._cache or {}).values())}
 
+    def _stamp_integrity(self, session_id: str, row: Dict) -> None:
+        if not row.get("memory_id"):
+            row["memory_id"] = _content_address(
+                session_id, int(row.get("turn", 0)), str(row.get("text", ""))
+            )
+        if not row.get("text_hash"):
+            row["text_hash"] = _text_hash(str(row.get("text", "")))
+        if not row.get("payload_mac"):
+            row["payload_mac"] = _payload_mac(
+                str(row["memory_id"]), int(row.get("turn", 0)), str(row.get("ts", "")),
+                row["text_hash"], _integrity_key(create=True),
+            )
+
     def backfill_integrity(self, session_id: Optional[str] = None) -> Dict:
         """Add E-03 fields to legacy rows without changing existing IDs."""
         with self._lock:
@@ -561,7 +574,7 @@ class PersonalityMemory:
             rows = self._cache.setdefault(session_id, [])
             result = consolidation.apply(rows, session_id, current_turn, cfg, summarizer)
             if result["created"]:
-                self._flush()
+                targets = []
                 for group in result.get("groups") or []:
                     new_turn = int(group.get("turn", -1))
                     target = next(
@@ -569,11 +582,15 @@ class PersonalityMemory:
                         None,
                     )
                     if target is not None:
-                        try:
-                            self._audit.append("consolidate", target,
-                                               extra={"sources": group.get("sources") or []})
-                        except Exception:
-                            pass
+                        self._stamp_integrity(session_id, target)
+                        targets.append((target, group))
+                self._flush()
+                for target, group in targets:
+                    try:
+                        self._audit.append("consolidate", target,
+                                           extra={"sources": group.get("sources") or []})
+                    except Exception:
+                        pass
             return result
 
     def prune(self, days: int) -> int:

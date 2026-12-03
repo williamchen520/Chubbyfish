@@ -222,6 +222,26 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(report["silent"], 1)
         self.assertEqual(report["adopted"], 0)
 
+    def test_consolidation_gist_and_integrity(self):
+        a = self.memory.add("s1", 1, "我答应帮你查资料", "deliberate",
+                            affect_tag={"v": -0.4, "a": 0.2})
+        b = self.memory.add("s1", 2, "资料已经找到了", "probe",
+                            affect_tag={"v": 0.2, "a": 0.1})
+        a["access_turns"] = [1, 2]
+        b["access_turns"] = [2, 3]
+        result = self.memory.consolidate(
+            "s1", 3, {"enabled": True, "min_group": 2, "min_access": 2}
+        )
+        self.assertGreaterEqual(result["created"], 1)
+        rows = self.memory._cache["s1"]
+        consolidated = next(row for row in rows if row.get("kind") == "consolidated")
+        self.assertIn("gist", consolidated)
+        self.assertEqual(len(consolidated["source_turns"]), 2)
+        self.assertTrue(consolidated["text_hash"])
+        self.assertTrue(consolidated["payload_mac"])
+        self.assertTrue(self.memory.verify("s1")["ok"])
+        self.assertTrue(self.memory.verify_audit()["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 # ACT-R + 神经网络混合记忆：互补学习系统架构（预研）
 
-状态：预研计划（N-01/N-02 原型、N-03 训练原型已落地；N-03 数据不足，未启用）  
+状态：预研计划（N-01/N-02/N-04 已落地；N-03 数据不足）  
 日期：2026-12-04  
 代码冻结：Chubbyfish `b2bd3d1`（同 50 号文档冻结标记口径）
 
@@ -11,6 +11,8 @@
 > **映射：现有 ACT-R 引擎 = 海马体（完整、不动）；本计划新增 = 新皮层（可拆装、全部为调制器）。**
 > 关联文档：[50](50_memory_audit_and_efficacy_pre_research.md)（efficacy 账本 = 嫁接点 C 的数据源）、
 > [falsification/0003](falsification/0003_recall_calibration.md)（P(recall) 校准 = 嫁接点 C 的前身）。
+> 姊妹篇：[54](54_neuroscience_memory_theories.md)（海马体还缺的记忆机制）；
+> 上一层：[55](55_science_layer_navigation.md)（七层学科地图：记忆之外的层、各层现成算法）。
 > 本文档只记录**尚未实现**的事项。预研不等于承诺。
 
 ---
@@ -330,3 +332,61 @@ FoK 只调制 τ
 ```
 
 N-03 是离线闭环，等真实账本达到门槛再进入 live。
+
+## 12. N-04 执行结果（2026-12-04）
+
+已实现：
+
+```text
+chubbyfish/memory/consolidation.py
+  gist:
+    version / method / entity / affect / source_turns
+
+chubbyfish/memory/store.py
+  _stamp_integrity()
+  consolidate() 在写入前补 text_hash / payload_mac
+```
+
+默认策略：
+
+```text
+没有 summarizer → extractive 摘要
+有 summarizer   → 使用外部摘要器
+```
+
+gist 字段：
+
+```json
+{
+  "version": 1,
+  "method": "extractive",
+  "entity": "资料",
+  "affect": {"v": -0.1, "a": 0.15},
+  "source_turns": [1, 2]
+}
+```
+
+血缘与完整性：
+
+```text
+source_turns 保留
+consolidated_into 不删
+consolidated 行写入 text_hash / payload_mac
+memory verify 全绿
+memory audit 记录 consolidate
+```
+
+测试：
+
+```text
+test_consolidation_gist_and_integrity
+```
+
+边界：
+
+```text
+没有接本地生成模型
+默认是抽取式摘要 + 情绪签名
+摘要不替代 ACT-R
+不删除源记忆
+```
