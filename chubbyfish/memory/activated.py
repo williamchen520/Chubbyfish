@@ -38,14 +38,16 @@ def recall(memory, session_id: str, query: str, current_turn: int,
            rng: Optional[random.Random] = None,
            now: Optional[float] = None,
            mood_dev: Optional[Sequence[float]] = None,
-           embedding_cfg: Optional[Dict] = None) -> List[Dict]:
+           embedding_cfg: Optional[Dict] = None,
+           person_id: Optional[str] = None) -> List[Dict]:
     """Probabilistic ACT-R recall; low emission is a latent memory, not a delete."""
     if not query:
         return []
     cfg = dict(activation_cfg or {})
     now = time.time() if now is None else float(now)
     if not cfg.get("enabled", True):
-        return memory.recall(session_id, query, k=k, current_turn=current_turn)
+        return memory.recall(session_id, query, k=k, current_turn=current_turn,
+                             person_id=person_id)
     with memory._lock:
         memory._ensure_loaded()
         rows = list(memory._cache.get(session_id, []))
@@ -62,6 +64,8 @@ def recall(memory, session_id: str, query: str, current_turn: int,
         if str(row.get("status", "active")) != "active":
             continue
         if is_synthetic_prompt(row.get("text", "")):
+            continue
+        if person_id and row.get("person_id") and str(row.get("person_id")) != str(person_id):
             continue
         tokens = _tokens(row.get("text", ""))
         t = set(tokens)

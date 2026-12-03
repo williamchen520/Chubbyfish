@@ -153,6 +153,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.body_get({
                     "personality": personality, "session_id": session_id,
                 }))
+            elif parsed.path == "/v1/person":
+                query = parse_qs(parsed.query)
+                self._send(200, self.service.person_get({
+                    "person_id": (query.get("person_id") or [""])[0],
+                    "face": (query.get("face") or [""])[0],
+                    "voice": (query.get("voice") or [""])[0],
+                }))
             elif parsed.path == "/v1/user":
                 query = parse_qs(parsed.query)
                 personality = (query.get("personality") or [DEFAULT_PERSONALITY])[0]
@@ -210,6 +217,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.development_update(payload))
             elif self.path == "/v1/body":
                 self._send(200, self.service.body_update(payload))
+            elif self.path == "/v1/person":
+                self._send(200, self.service.person_update(payload))
             elif self.path == "/v1/user":
                 self._send(200, self.service.user_update(payload))
             elif self.path == "/v1/intentions":

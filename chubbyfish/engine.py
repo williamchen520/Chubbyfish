@@ -291,9 +291,13 @@ class PersonalityEngine:
                     k=3, activation_cfg=memory_cfg, rng=self.rng,
                     mood_dev=self.affect_model.tag(affect_before),
                     embedding_cfg=cfg.memory_cfg.get("embedding", {}),
+                    person_id=(inp.person_identity or {}).get("person_id"),
                 )
             else:
-                recalled = self.memory.recall(self.run_id, inp.context_summary, k=3, current_turn=inp.turn)
+                recalled = self.memory.recall(
+                    self.run_id, inp.context_summary, k=3, current_turn=inp.turn,
+                    person_id=(inp.person_identity or {}).get("person_id"),
+                )
 
         echo = echo_module.estimate(
             recalled,

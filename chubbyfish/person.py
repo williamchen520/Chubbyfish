@@ -8,7 +8,7 @@ anchor stable while exposing a retrieval confidence so the prompt can say
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 NAME_KNOWN = 0.80
 NAME_UNCERTAIN = 0.40
@@ -97,6 +97,32 @@ def apply_patch(model: Dict[str, Any], patch: Dict[str, Any],
                     out["identifiers"][key].append(value)
     out["updated_at"] = _now()
     return out
+
+
+
+
+def matches_identifier(model: Optional[Dict[str, Any]], *,
+                       face: Optional[str] = None,
+                       voice: Optional[str] = None) -> bool:
+    if not isinstance(model, dict):
+        return False
+    identifiers = model.get("identifiers") or {}
+    face = str(face or "").strip()
+    voice = str(voice or "").strip()
+    if face and face in (identifiers.get("face") or []):
+        return True
+    if voice and voice in (identifiers.get("voice") or []):
+        return True
+    return False
+
+
+def resolve(people: Iterable[Dict[str, Any]], *,
+            face: Optional[str] = None,
+            voice: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    for model in people:
+        if matches_identifier(model, face=face, voice=voice):
+            return model
+    return None
 
 
 def name_status(model: Optional[Dict[str, Any]]) -> Dict[str, Any]:

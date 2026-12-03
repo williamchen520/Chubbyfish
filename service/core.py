@@ -955,6 +955,40 @@ class ChubbyService:
         return {"ok": True, "personality": personality, "session_id": session_id,
                 "body_state": state, "summary": body_state_module.summary(state)}
 
+    # -- person identity -------------------------------------------------
+    def person_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        person_id = str(payload.get("person_id") or "").strip()
+        if person_id:
+            model = person_module.normalize(self.store.get_person(person_id), person_id)
+            return {"person": model, "summary": person_module.summary(model)}
+        face = str(payload.get("face") or "").strip() or None
+        voice = str(payload.get("voice") or "").strip() or None
+        people = [person_module.normalize(row, str(row.get("person_id") or ""))
+                  for row in self.store.list_people()]
+        if face or voice:
+            match = person_module.resolve(people, face=face, voice=voice)
+            return {"person": match,
+                    "summary": person_module.summary(match) if match else ""}
+        return {"people": people, "count": len(people)}
+
+    def person_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        person_id = str(payload.get("person_id") or "").strip()
+        if not person_id:
+            raise ServiceError("person update requires person_id", 400)
+        current = person_module.normalize(self.store.get_person(person_id), person_id)
+        patch = {key: payload[key] for key in
+                 ("canonical_name", "name", "aliases", "relationship", "identifiers")
+                 if key in payload}
+        if payload.get("consent") is not None:
+            current["consent"] = str(payload["consent"])[:32]
+        model = person_module.apply_patch(
+            current, patch,
+            source=str(payload.get("source") or "stated"),
+            confidence=float(payload.get("confidence", 0.9) or 0.9),
+        )
+        self.store.upsert_person(model)
+        return {"ok": True, "person": model, "summary": person_module.summary(model)}
+
     # -- user model / ToM ------------------------------------------------
     def user_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         personality = str(payload.get("personality") or DEFAULT_PERSONALITY)

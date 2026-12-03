@@ -302,6 +302,13 @@ class SessionStore:
             ).fetchone()
         return json.loads(row[0]) if row else None
 
+    def list_people(self) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT data FROM person_identities ORDER BY updated_at DESC"
+            ).fetchall()
+        return [json.loads(row[0]) for row in rows]
+
     def upsert_person(self, model: Dict[str, Any]) -> None:
         now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
         with self._lock:

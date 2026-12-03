@@ -1,7 +1,7 @@
 # Person Identity：把“人”和“事件”分开
 
 日期：2026-12-03  
-状态：P0–P3 已落地；P4（face/voice → person_id）未接
+状态：P0–P5 已落地；P4 仅本地 API，Sensory 尚未自动映射
 
 ## 1. 为什么单独一层
 
@@ -109,8 +109,8 @@ P1 user_model 对齐        完成
 P2 TOT / 置信度提示       完成
 P3 memory.person_id       完成
 
-P4 face/voice → person     未接
-P5 按 person 检索/隔离     未做
+P4 face/voice 标识与解析  本地 API 已做
+P5 按 person 过滤召回      已做（legacy 行仍兼容）
 ```
 
 ## 7. 不做什么
@@ -121,3 +121,46 @@ P5 按 person 检索/隔离     未做
 不把 user_id 直接当 person_id
 不把脸/声音未经 consent 写进 person
 ```
+
+## 8. P4/P5 补充
+
+本地 API：
+
+```http
+GET  /v1/person?person_id=...
+GET  /v1/person?face=...&voice=...
+GET  /v1/person
+POST /v1/person
+```
+
+`POST /v1/person` 可写：
+
+```json
+{
+  "person_id": "person:x",
+  "canonical_name": "阿微",
+  "aliases": ["微"],
+  "relationship": "朋友",
+  "identifiers": {"face": ["face-x"], "voice": ["voice-x"]},
+  "confidence": 0.9,
+  "source": "stated"
+}
+```
+
+召回过滤：
+
+```text
+recall(..., person_id="person:x")
+```
+
+规则：
+
+```text
+有 person_id 的记忆：必须匹配当前 person
+没有 person_id 的旧记忆：仍兼容，不强制排除
+```
+
+也就是说，P5 先保证“已知人物不会被别人的记忆串进来”；
+旧库完全收紧要等一次显式迁移。
+
+Sensory 的 face/voice → person_id 自动映射仍未接；当前需要调用方显式传 identifier。

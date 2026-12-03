@@ -476,7 +476,8 @@ class PersonalityMemory:
         return round(best, 4), repeats
 
     def recall(self, session_id: str, query: str, k: int = 3,
-               current_turn: Optional[int] = None) -> List[Dict]:
+               current_turn: Optional[int] = None,
+               person_id: Optional[str] = None) -> List[Dict]:
         if not query:
             return []
         with self._lock:
@@ -488,6 +489,8 @@ class PersonalityMemory:
         scored = []
         for row in rows:
             if not _active(row) or is_synthetic_prompt(row.get("text", "")):
+                continue
+            if person_id and row.get("person_id") and str(row.get("person_id")) != str(person_id):
                 continue
             t = set(_tokens(row.get("text", "")))
             overlap = len(q & t)
@@ -521,10 +524,11 @@ class PersonalityMemory:
                          rng: Optional[random.Random] = None,
                          now: Optional[float] = None,
                          mood_dev: Optional[List[float]] = None,
-                         embedding_cfg: Optional[Dict] = None) -> List[Dict]:
+                         embedding_cfg: Optional[Dict] = None,
+                         person_id: Optional[str] = None) -> List[Dict]:
         result = activated.recall(
             self, session_id, query, current_turn, k, activation_cfg,
-            rng, now, mood_dev, embedding_cfg,
+            rng, now, mood_dev, embedding_cfg, person_id=person_id,
         )
         try:
             self._efficacy.record_recall(session_id, current_turn, query, result)
