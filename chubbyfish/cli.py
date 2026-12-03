@@ -103,6 +103,12 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_memory_efficacy(args: argparse.Namespace) -> int:
+    memory = PersonalityMemory(args.path, efficacy_path=args.efficacy)
+    print(json.dumps(memory.efficacy_report(), ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_memory_audit(args: argparse.Namespace) -> int:
     memory = PersonalityMemory(args.path, audit_path=args.audit)
     if args.baseline:
@@ -154,6 +160,10 @@ def build_parser() -> argparse.ArgumentParser:
     audit.add_argument("--baseline", action="store_true",
                        help="write one baseline event per existing row")
     audit.set_defaults(func=cmd_memory_audit)
+    efficacy = memory_sub.add_parser("efficacy", help="show recall adoption funnel")
+    efficacy.add_argument("--path", default="out/personality_memory.jsonl")
+    efficacy.add_argument("--efficacy", default=None)
+    efficacy.set_defaults(func=cmd_memory_efficacy)
     return p
 
 

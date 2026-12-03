@@ -274,6 +274,11 @@ class PersonalityEngine:
         subjective_time = None
 
         affect_before = self.affect_state
+        if self.memory is not None and inp.context_summary:
+            try:
+                self.memory.record_usage(self.run_id, inp.turn, inp.context_summary)
+            except Exception:
+                pass
         recalled = []
         if self.memory is not None and inp.context_summary:
             memory_block = cfg.memory_cfg

@@ -203,6 +203,25 @@ class MemoryTest(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertGreaterEqual(result["broken"], 1)
 
+    def test_efficacy_recall_and_adoption(self):
+        self.memory.add("s1", 1, "记住：边界A", "set_boundary")
+        self.memory.recall("s1", "边界", k=1, current_turn=1)
+        first = self.memory.efficacy_report()
+        self.assertEqual(first["delivered"], 1)
+        self.memory.record_usage("s1", 2, "边界", window=4)
+        second = self.memory.efficacy_report()
+        self.assertEqual(second["adopted"], 1)
+        self.assertEqual(second["silent"], 0)
+        self.assertGreater(second["adoption_rate"], 0)
+
+    def test_efficacy_silent_signal(self):
+        self.memory.add("s1", 1, "记住：边界A", "set_boundary")
+        self.memory.recall("s1", "边界", k=1, current_turn=1)
+        self.memory.record_usage("s1", 2, "今天天气", window=4)
+        report = self.memory.efficacy_report()
+        self.assertEqual(report["silent"], 1)
+        self.assertEqual(report["adopted"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

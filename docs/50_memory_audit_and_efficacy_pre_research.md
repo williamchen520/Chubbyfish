@@ -1,6 +1,6 @@
 # 记忆证据链审计层与召回有效性自评估（预研）
 
-状态：预研计划（E-01 已执行；E-02 字段冻结；E-03/E-04 已落地）  
+状态：预研计划（E-01 已执行；E-02 字段冻结；E-03/E-04/E-05 最小实现已落地）  
 日期：2026-12-03  
 代码冻结：Chubbyfish `b2bd3d1`（与本文档原始冻结标记 `b52700b` 不同，见 §3.5）
 
@@ -344,6 +344,57 @@ append-only
 不修改记忆正文
 不改变召回数学
 ```
+
+
+## 3.9 E-05 最小实现结果（2026-12-03）
+
+已实现：
+
+```text
+chubbyfish/memory/efficacy.py
+  MemoryEfficacyLedger
+  RECALL_ISSUED
+  USAGE_SIGNAL
+```
+
+事件只存：
+
+```text
+recall_id / session_id / turn / query_hash /
+memory_id / activation / probability / level /
+token_hashes
+```
+
+不存 query 原文，也不存记忆原文。
+
+判定：
+
+```text
+召回后 K=4 turn 内
+下一轮用户文本的 token 哈希与记忆 token 哈希的 Jaccard >= 0.15
+  → adopted
+否则
+  → silent
+```
+
+命令：
+
+```powershell
+python -m chubbyfish.cli memory efficacy --path out/personality_memory.jsonl
+```
+
+诚实边界：
+
+```text
+这是输入侧弱信号
+不是 assistant 最终输出文本
+adopted != memory 真的有用
+silent != memory 真的无用
+```
+
+`chubbyfish/engine.py` 在 recall 前调用 `record_usage`，`PersonalityMemory.recall` 与 `recall_activated` 在返回前记录 `RECALL_ISSUED`。
+
+E-06 仍需积累真实运行数据后再做校准；不自动改 τ / scale。
 
 ## 4. 预研计划表
 

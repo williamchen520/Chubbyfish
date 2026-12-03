@@ -18,6 +18,7 @@ from ..crypto import decrypt_text, encrypt_text, load_key
 from ..redact import redact_text
 from . import activated, consolidation
 from .audit import MemoryAuditLedger
+from .efficacy import MemoryEfficacyLedger
 from .tokens import RECALL_WEIGHTS, RECENCY_DECAY, _tokens, is_synthetic_prompt, memory_importance
 
 
@@ -71,13 +72,16 @@ def _payload_mac(memory_id: str, turn: int, ts: str, text_hash: str,
 class PersonalityMemory:
     def __init__(self, path: str | Path = "out/personality_memory.jsonl",
                  max_per_session: int = 200, max_total_rows: int = 5000,
-                 audit_path: Optional[str | Path] = None) -> None:
+                 audit_path: Optional[str | Path] = None,
+                 efficacy_path: Optional[str | Path] = None) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.max_per_session = max(1, int(max_per_session))
         self.max_total_rows = max(1, int(max_total_rows))
         self.audit_path = Path(audit_path) if audit_path else self.path.with_name("memory_audit.jsonl")
         self._audit = MemoryAuditLedger(self.audit_path)
+        self.efficacy_path = Path(efficacy_path) if efficacy_path else self.path.with_name("memory_efficacy.jsonl")
+        self._efficacy = MemoryEfficacyLedger(self.efficacy_path)
         self._lock = threading.Lock()
         self._cache: Optional[Dict[str, List[Dict]]] = None
         self._stamp = None
@@ -197,6 +201,19 @@ class PersonalityMemory:
             except Exception:
                 pass
         return row
+
+    def record_usage(self, session_id: str, turn: int, text: str,
+                     window: int = 4, threshold: float = 0.15) -> List[Dict]:
+        try:
+            return self._efficacy.record_usage(session_id, turn, text, window, threshold)
+        except Exception:
+            return []
+
+    def efficacy_report(self) -> Dict:
+        try:
+            return self._efficacy.report()
+        except Exception as exc:
+            return {"error": f"{type(exc).__name__}: {exc}"}
 
     def verify_audit(self) -> Dict:
         try:
@@ -489,7 +506,12 @@ class PersonalityMemory:
             )
             scored.append((score, row.get("turn", 0), row))
         scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
-        return [row for _, _, row in scored[:k]]
+        result = [row for _, _, row in scored[:k]]
+        try:
+            self._efficacy.record_recall(session_id, current_turn or 0, query, result)
+        except Exception:
+            pass
+        return result
 
     def recall_activated(self, session_id: str, query: str, current_turn: int,
                          k: int = 3, activation_cfg: Optional[Dict] = None,
@@ -497,10 +519,15 @@ class PersonalityMemory:
                          now: Optional[float] = None,
                          mood_dev: Optional[List[float]] = None,
                          embedding_cfg: Optional[Dict] = None) -> List[Dict]:
-        return activated.recall(
+        result = activated.recall(
             self, session_id, query, current_turn, k, activation_cfg,
             rng, now, mood_dev, embedding_cfg,
         )
+        try:
+            self._efficacy.record_recall(session_id, current_turn, query, result)
+        except Exception:
+            pass
+        return result
 
     def max_turn(self, session_id: str) -> int:
         with self._lock:
