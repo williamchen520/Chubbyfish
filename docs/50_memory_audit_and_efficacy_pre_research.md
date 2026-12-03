@@ -1,6 +1,6 @@
 # 记忆证据链审计层与召回有效性自评估（预研）
 
-状态：预研计划（E-01 已执行；E-02 字段冻结；E-03 最小实现已落地）  
+状态：预研计划（E-01 已执行；E-02 字段冻结；E-03/E-04 已落地）  
 日期：2026-12-03  
 代码冻结：Chubbyfish `b2bd3d1`（与本文档原始冻结标记 `b52700b` 不同，见 §3.5）
 
@@ -289,6 +289,60 @@ out/personality_memory.jsonl.bak-e03-20261203-175208
 不改 activation.py
 不引入审计链（E-04）
 verify 失败只报告，不阻断主循环
+```
+
+
+## 3.8 E-04 审计链结果（2026-12-03）
+
+已实现：
+
+```text
+chubbyfish/memory/audit.py
+  MemoryAuditLedger
+  append(append|delete|consolidate|baseline)
+  verify()
+```
+
+账本只存：
+
+```text
+seq / ts / kind / memory_id / turn /
+text_hash / payload_mac / prev_hash / entry_hash
+```
+
+不存明文。
+
+命令：
+
+```powershell
+python -m chubbyfish.cli memory audit --path out/personality_memory.jsonl --baseline
+python -m chubbyfish.cli memory audit --path out/personality_memory.jsonl
+```
+
+当前账本：
+
+```text
+rows     123
+checked  123
+broken     0
+ok      true
+```
+
+说明：
+
+```text
+out/memory_audit.jsonl 原先是旧格式审计文件
+已备份为 out/memory_audit.jsonl.pre-e04-20261203-180002
+新的 E-04 账本从 baseline 开始
+```
+
+边界：
+
+```text
+append-only
+删改任意历史行会导致 verify 失败
+不修改记忆正文
+不改变召回数学
 ```
 
 ## 4. 预研计划表

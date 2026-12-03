@@ -183,6 +183,26 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(verified["checked"], 1)
         self.assertTrue(self.memory._cache["s1"][0]["memory_id"].startswith("ep_"))
 
+    def test_audit_chain_records_and_verifies(self):
+        self.memory.add("s1", 1, "记住：边界A", "set_boundary")
+        result = self.memory.verify_audit()
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["rows"], 1)
+        self.assertEqual(result["checked"], 1)
+        self.assertTrue(self.memory.audit_path.exists())
+
+    def test_audit_detects_tampered_ledger(self):
+        self.memory.add("s1", 1, "记住：边界A", "set_boundary")
+        self.assertTrue(self.memory.verify_audit()["ok"])
+        lines = self.memory.audit_path.read_text(encoding="utf-8").splitlines()
+        row = json.loads(lines[0])
+        row["text_hash"] = "0" * 64
+        lines[0] = json.dumps(row, ensure_ascii=False)
+        self.memory.audit_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        result = self.memory.verify_audit()
+        self.assertFalse(result["ok"])
+        self.assertGreaterEqual(result["broken"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

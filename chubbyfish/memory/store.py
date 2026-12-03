@@ -17,6 +17,7 @@ from typing import Dict, List, Optional
 from ..crypto import decrypt_text, encrypt_text, load_key
 from ..redact import redact_text
 from . import activated, consolidation
+from .audit import MemoryAuditLedger
 from .tokens import RECALL_WEIGHTS, RECENCY_DECAY, _tokens, is_synthetic_prompt, memory_importance
 
 
@@ -69,11 +70,14 @@ def _payload_mac(memory_id: str, turn: int, ts: str, text_hash: str,
 
 class PersonalityMemory:
     def __init__(self, path: str | Path = "out/personality_memory.jsonl",
-                 max_per_session: int = 200, max_total_rows: int = 5000) -> None:
+                 max_per_session: int = 200, max_total_rows: int = 5000,
+                 audit_path: Optional[str | Path] = None) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.max_per_session = max(1, int(max_per_session))
         self.max_total_rows = max(1, int(max_total_rows))
+        self.audit_path = Path(audit_path) if audit_path else self.path.with_name("memory_audit.jsonl")
+        self._audit = MemoryAuditLedger(self.audit_path)
         self._lock = threading.Lock()
         self._cache: Optional[Dict[str, List[Dict]]] = None
         self._stamp = None
@@ -188,7 +192,33 @@ class PersonalityMemory:
                 self._flush()
             else:
                 self._stamp = self._current_stamp()
+            try:
+                self._audit.append("append", row)
+            except Exception:
+                pass
         return row
+
+    def verify_audit(self) -> Dict:
+        try:
+            return self._audit.verify()
+        except Exception as exc:
+            return {"ok": False, "error": f"{type(exc).__name__}: {exc}",
+                    "rows": 0, "checked": 0, "broken": 1, "errors": []}
+
+    def baseline_audit(self) -> Dict:
+        """Write one baseline event per existing row (deduplicated)."""
+        with self._lock:
+            self._ensure_loaded()
+            written = 0
+            for sid, rows in (self._cache or {}).items():
+                for row in rows:
+                    try:
+                        self._audit.append("baseline", row, dedupe=True)
+                        written += 1
+                    except Exception:
+                        pass
+            return {"baseline_rows": written,
+                    "total": sum(len(rows) for rows in (self._cache or {}).values())}
 
     def backfill_integrity(self, session_id: Optional[str] = None) -> Dict:
         """Add E-03 fields to legacy rows without changing existing IDs."""
@@ -298,6 +328,10 @@ class PersonalityMemory:
             target["status"] = "deleted"
             target["deleted_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
             self._flush()
+            try:
+                self._audit.append("delete", target, extra={"reason": "delete"})
+            except Exception:
+                pass
             return target
 
     def correct(self, session_id: str, memory_key: str, text: str, turn: int,
@@ -494,6 +528,18 @@ class PersonalityMemory:
             result = consolidation.apply(rows, session_id, current_turn, cfg, summarizer)
             if result["created"]:
                 self._flush()
+                for group in result.get("groups") or []:
+                    new_turn = int(group.get("turn", -1))
+                    target = next(
+                        (row for row in reversed(rows) if int(row.get("turn", -1)) == new_turn),
+                        None,
+                    )
+                    if target is not None:
+                        try:
+                            self._audit.append("consolidate", target,
+                                               extra={"sources": group.get("sources") or []})
+                        except Exception:
+                            pass
             return result
 
     def prune(self, days: int) -> int:

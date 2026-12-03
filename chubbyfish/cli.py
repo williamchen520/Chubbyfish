@@ -103,6 +103,15 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_memory_audit(args: argparse.Namespace) -> int:
+    memory = PersonalityMemory(args.path, audit_path=args.audit)
+    if args.baseline:
+        memory.baseline_audit()
+    result = memory.verify_audit()
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result.get("ok") else 1
+
+
 def cmd_memory_verify(args: argparse.Namespace) -> int:
     memory = PersonalityMemory(args.path)
     if args.backfill:
@@ -139,6 +148,12 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--backfill", action="store_true",
                         help="add integrity fields to legacy rows without changing IDs")
     verify.set_defaults(func=cmd_memory_verify)
+    audit = memory_sub.add_parser("audit", help="verify the memory audit hash chain")
+    audit.add_argument("--path", default="out/personality_memory.jsonl")
+    audit.add_argument("--audit", default=None)
+    audit.add_argument("--baseline", action="store_true",
+                       help="write one baseline event per existing row")
+    audit.set_defaults(func=cmd_memory_audit)
     return p
 
 
