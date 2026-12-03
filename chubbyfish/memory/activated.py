@@ -128,11 +128,21 @@ def recall(memory, session_id: str, query: str, current_turn: int,
                 for item in candidates:
                     if id(item["row"]) in visited:
                         continue
+                    semantic = 0.0
+                    if embedding_module.enabled(embedding_cfg or {}):
+                        semantic = embedding_module.cosine(
+                            parent["row"].get("embedding"),
+                            item["row"].get("embedding"),
+                        )
+                        if semantic < float((embedding_cfg or {}).get("min_similarity", 0.35)):
+                            semantic = 0.0
                     edge = activation.edge_weight(
                         item["tokens"], parent["tokens"],
                         item["row"].get("behavior") == parent["row"].get("behavior"),
                         abs(int(item["row"].get("turn", 0)) - int(parent["row"].get("turn", 0))),
                         spread_cfg,
+                        semantic_similarity=semantic,
+                        use_semantic=bool(semantic),
                     )
                     if edge >= min_edge:
                         edges.append((edge, item))

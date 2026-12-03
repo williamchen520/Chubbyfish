@@ -30,7 +30,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               369 个 Python 测试 + 11 个 Node 测试
+tests/               370 个 Python 测试 + 11 个 Node 测试
 ```
 
 ## 快速开始
@@ -82,3 +82,5 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [Person Identity](51_person_identity.md)：名字/人物身份与事件记忆分层。
 
 - [身份归属与多人物隐私算法调研](52_identity_attribution_algorithms.md)：face/voice、open-set、diarization、ASD、模板保护。
+
+- [CLS 神经记忆混合](53_cls_neural_memory_hybrid.md)：N-01 语义边权已落地，默认关闭。

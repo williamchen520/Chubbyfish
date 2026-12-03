@@ -74,11 +74,15 @@ def edge_weight(
     same_behavior: bool,
     turn_gap: int,
     cfg: Dict,
+    semantic_similarity: float = 0.0,
+    use_semantic: bool = False,
 ) -> float:
     a, b = set(tokens_a), set(tokens_b)
     if not a or not b:
         return 0.0
     overlap = len(a & b) / len(a | b)
+    if use_semantic and semantic_similarity > 0:
+        overlap = max(overlap, float(semantic_similarity))
     if same_behavior and overlap > 0:
         overlap = max(overlap, float(cfg.get("same_behavior_bonus", 0.1)))
     window = max(1.0, float(cfg.get("time_window", 20)))

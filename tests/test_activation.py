@@ -110,6 +110,16 @@ class ActivatedMemoryTest(unittest.TestCase):
             self.assertEqual(memory.recall_activated("s1", "资料", 1, activation_cfg=cfg), [])
             self.assertEqual(memory.size("s1"), 1)
 
+    def test_semantic_edge_weight_can_bridge_lexical_zero(self):
+        cfg = {"time_window": 20, "same_behavior_bonus": 0.1}
+        lexical = edge_weight(["a"], ["b"], False, 0, cfg)
+        semantic = edge_weight(
+            ["a"], ["b"], False, 0, cfg,
+            semantic_similarity=0.8, use_semantic=True,
+        )
+        self.assertEqual(lexical, 0.0)
+        self.assertGreater(semantic, 0.5)
+
     def test_spreading_activation_pulls_neighbor(self):
         cfg = dict(CFG)
         cfg["spread"] = {"enabled": True, "gain": 5.0, "max_neighbors": 5,
