@@ -1,6 +1,6 @@
 # ACT-R + 神经网络混合记忆：互补学习系统架构（预研）
 
-状态：预研计划（N-01 最小实现已落地，默认关闭）  
+状态：预研计划（N-01/N-02 原型已落地，默认关闭）  
 日期：2026-12-04  
 代码冻结：Chubbyfish `b2bd3d1`（同 50 号文档冻结标记口径）
 
@@ -222,3 +222,49 @@ test_semantic_edge_weight_can_bridge_lexical_zero
 ```
 
 当前没有把真实模型设为默认启用；需要本地 embedding 配置（provider=local、模型缓存）后才产生实际语义边权。
+
+## 10. N-02 执行结果（2026-12-04）
+
+已实现原型：
+
+```text
+chubbyfish/memory/hopfield.py
+  HopfieldIndex
+  add / add_many
+  retrieve
+  fragment_hit_rate
+```
+
+更新：
+
+```text
+state <- X · softmax(beta · Xᵀ · state)
+```
+
+输出：
+
+```text
+memory_id
+completion score
+cue cosine
+error_attractor_rate
+```
+
+测试：
+
+```text
+test_exact_pattern_completion
+test_fragment_cue_can_be_completed
+test_fragment_hit_rate_reports_baseline
+```
+
+边界：
+
+```text
+当前是独立原型
+尚未接入 activated.recall
+不改变 ACT-R 概率裁决
+错误吸引子如实统计，不修复
+```
+
+合成测试覆盖了 50% 维度截断；真实文本 50% 截断需要模型后再测。
