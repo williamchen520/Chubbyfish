@@ -121,10 +121,6 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(self.memory.size("s1"), 0)
         self.assertEqual(self.memory.recall("s1", prompt), [])
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_synthetic_idle_prompt_is_not_recalled(self):
         from chubbyfish.memory.store import _encode_row
         from chubbyfish.memory.tokens import is_synthetic_prompt
@@ -138,3 +134,55 @@ if __name__ == "__main__":
             json.dumps(_encode_row(row), ensure_ascii=False) + "\n", encoding="utf-8"
         )
         self.assertEqual(self.memory.recall("s1", "名字 记忆", k=3), [])
+
+
+    def test_integrity_fields_and_verify(self):
+        row = self.memory.add("s1", 1, "记住：边界A", "set_boundary")
+        self.assertTrue(row["memory_id"].startswith("ep_"))
+        self.assertEqual(len(row["text_hash"]), 64)
+        self.assertEqual(len(row["payload_mac"]), 64)
+        result = self.memory.verify("s1")
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["checked"], 1)
+        self.assertEqual(result["legacy"], 0)
+
+    def test_verify_detects_tampered_text(self):
+        self.memory.add("s1", 1, "记住：边界A", "set_boundary")
+        self.memory._ensure_loaded()
+        self.memory._cache["s1"][0]["text"] = "被改过的内容"
+        self.memory._flush()
+        result = self.memory.verify("s1")
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["content_changed"], 1)
+        self.assertEqual(result["mac_invalid"], 0)
+
+    def test_verify_reports_legacy_rows(self):
+        from chubbyfish.memory.store import _encode_row
+        row = {"session_id": "s1", "turn": 1, "text": "旧记忆",
+               "behavior": "probe", "status": "active", "memory_id": "old-id"}
+        self.memory.path.write_text(
+            json.dumps(_encode_row(row), ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        result = self.memory.verify("s1")
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["legacy"], 1)
+        self.assertEqual(result["checked"], 0)
+
+    def test_backfill_adds_integrity_to_legacy_rows(self):
+        from chubbyfish.memory.store import _encode_row
+        row = {"session_id": "s1", "turn": 1, "text": "旧记忆",
+               "behavior": "probe", "status": "active"}
+        self.memory.path.write_text(
+            json.dumps(_encode_row(row), ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        result = self.memory.backfill_integrity("s1")
+        self.assertEqual(result["filled"], 1)
+        self.assertEqual(result["id_filled"], 1)
+        verified = self.memory.verify("s1")
+        self.assertTrue(verified["ok"], verified)
+        self.assertEqual(verified["checked"], 1)
+        self.assertTrue(self.memory._cache["s1"][0]["memory_id"].startswith("ep_"))
+
+
+if __name__ == "__main__":
+    unittest.main()

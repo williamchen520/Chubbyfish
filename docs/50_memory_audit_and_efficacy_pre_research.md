@@ -1,6 +1,6 @@
 # 记忆证据链审计层与召回有效性自评估（预研）
 
-状态：预研计划（E-01 已执行；E-02 字段冻结建议见 §3.6；E-03 起未实现）  
+状态：预研计划（E-01 已执行；E-02 字段冻结；E-03 最小实现已落地）  
 日期：2026-12-03  
 代码冻结：Chubbyfish `b2bd3d1`（与本文档原始冻结标记 `b52700b` 不同，见 §3.5）
 
@@ -242,6 +242,54 @@ out/memory_audit.jsonl
 ```
 
 E-03 起需要修改 `chubbyfish/memory/store.py`，按预研文档要求**逐项授权**后实施。
+
+
+## 3.7 E-03 最小实现结果（2026-12-03）
+
+已实现：
+
+```text
+新行：
+  memory_id     ep_ + sha256(session|turn|text)[:24]
+  text_hash     sha256(明文)
+  payload_mac   HMAC-SHA256(key, memory_id|turn|ts|text_hash)
+
+旧行：
+  memory verify --backfill
+  → 补 text_hash / payload_mac
+  → 保留原 memory_id
+  → 缺失 ID 的旧行补 ep_ ID
+
+命令：
+  python -m chubbyfish.cli memory verify --path out/personality_memory.jsonl
+  python -m chubbyfish.cli memory verify --path out/personality_memory.jsonl --backfill
+```
+
+实际回填：
+
+```text
+total          123
+checked        123
+legacy           0
+content_changed  0
+mac_invalid      0
+ok             true
+```
+
+备份：
+
+```text
+out/personality_memory.jsonl.bak-e03-20261203-175208
+```
+
+边界：
+
+```text
+不重写旧 memory_id
+不改 activation.py
+不引入审计链（E-04）
+verify 失败只报告，不阻断主循环
+```
 
 ## 4. 预研计划表
 

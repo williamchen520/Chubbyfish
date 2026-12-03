@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import os
 import random
@@ -12,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from ..crypto import decrypt_text, encrypt_text
+from ..crypto import decrypt_text, encrypt_text, load_key
 from ..redact import redact_text
 from . import activated, consolidation
 from .tokens import RECALL_WEIGHTS, RECENCY_DECAY, _tokens, is_synthetic_prompt, memory_importance
@@ -40,6 +42,29 @@ def _encode_row(row: Dict) -> Dict:
 
 def _active(row: Dict) -> bool:
     return str(row.get("status", "active")) == "active"
+
+
+def _text_hash(text: str) -> str:
+    return hashlib.sha256(str(text or "").encode("utf-8")).hexdigest()
+
+
+def _content_address(session_id: str, turn: int, text: str) -> str:
+    raw = f"{session_id}|{int(turn)}|{text}".encode("utf-8")
+    return "ep_" + hashlib.sha256(raw).hexdigest()[:24]
+
+
+def _integrity_key(create: bool = False) -> bytes:
+    try:
+        key = load_key(create=create)
+    except Exception:
+        key = None
+    return key or b""
+
+
+def _payload_mac(memory_id: str, turn: int, ts: str, text_hash: str,
+                 key: Optional[bytes] = None) -> str:
+    message = f"{memory_id}|{int(turn)}|{ts}|{text_hash}".encode("utf-8")
+    return hmac.new(key or b"", message, hashlib.sha256).hexdigest()
 
 
 class PersonalityMemory:
@@ -121,15 +146,21 @@ class PersonalityMemory:
             return None
         text = redact_text(text)
         now = time.time()
+        stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
         row = {"session_id": session_id, "turn": turn, "text": text,
                "behavior": behavior, "tags": tags or [],
                "importance": round(float(importance if importance is not None else memory_importance(text)), 2),
                "access_turns": [int(turn)],
                "access_times": [round(now, 6)],
                "created_at": round(now, 6),
-               "memory_id": memory_id or uuid.uuid4().hex,
+               "memory_id": memory_id or _content_address(session_id, turn, text),
                "status": "active",
-               "ts": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+               "ts": stamp}
+        row["text_hash"] = _text_hash(text)
+        row["payload_mac"] = _payload_mac(
+            str(row["memory_id"]), int(turn), stamp, row["text_hash"],
+            _integrity_key(create=True),
+        )
         if memory_key:
             row["memory_key"] = str(memory_key)
         if admission:
@@ -158,6 +189,91 @@ class PersonalityMemory:
             else:
                 self._stamp = self._current_stamp()
         return row
+
+    def backfill_integrity(self, session_id: Optional[str] = None) -> Dict:
+        """Add E-03 fields to legacy rows without changing existing IDs."""
+        with self._lock:
+            self._ensure_loaded()
+            key = _integrity_key(create=True)
+            filled = 0
+            id_filled = 0
+            for sid, rows in (self._cache or {}).items():
+                if session_id is not None and sid != session_id:
+                    continue
+                for row in rows:
+                    if not row.get("memory_id"):
+                        row["memory_id"] = _content_address(
+                            sid, int(row.get("turn", 0)), str(row.get("text", ""))
+                        )
+                        row["legacy_id_filled"] = True
+                        id_filled += 1
+                    if row.get("text_hash") and row.get("payload_mac"):
+                        continue
+                    text = str(row.get("text", ""))
+                    ts = str(row.get("ts", ""))
+                    row["text_hash"] = _text_hash(text)
+                    row["payload_mac"] = _payload_mac(
+                        str(row["memory_id"]), int(row.get("turn", 0)), ts,
+                        row["text_hash"], key,
+                    )
+                    row["legacy"] = True
+                    filled += 1
+            if filled or id_filled:
+                self._flush()
+            return {"filled": filled, "id_filled": id_filled,
+                    "total": sum(len(rows) for rows in (self._cache or {}).values())}
+
+    def verify(self, session_id: Optional[str] = None) -> Dict:
+        """Verify content hashes and HMACs without modifying or raising.
+
+        Rows created before E-03 have no integrity fields; they are reported as
+        legacy instead of being treated as tampered. This method is fail-open.
+        """
+        try:
+            self._ensure_loaded()
+        except Exception as exc:  # decryption/key failure: report, don't crash
+            return {"ok": False, "error": f"{type(exc).__name__}: {exc}",
+                    "total": 0, "checked": 0, "legacy": 0,
+                    "content_changed": 0, "mac_invalid": 0, "errors": []}
+        key = _integrity_key(create=False)
+        key_available = bool(key)
+        total = 0
+        checked = 0
+        legacy = 0
+        content_changed = 0
+        mac_invalid = 0
+        errors = []
+        for sid, rows in (self._cache or {}).items():
+            if session_id is not None and sid != session_id:
+                continue
+            for row in rows:
+                total += 1
+                if not row.get("text_hash") or not row.get("payload_mac"):
+                    legacy += 1
+                    continue
+                checked += 1
+                text = str(row.get("text", ""))
+                mid = str(row.get("memory_id", ""))
+                turn = int(row.get("turn", 0))
+                ts = str(row.get("ts", ""))
+                digest = _text_hash(text)
+                if not hmac.compare_digest(str(row.get("text_hash", "")), digest):
+                    content_changed += 1
+                    errors.append({"memory_id": mid, "kind": "content_changed"})
+                expected = _payload_mac(mid, turn, ts, str(row.get("text_hash", "")), key)
+                if not hmac.compare_digest(str(row.get("payload_mac", "")), expected):
+                    mac_invalid += 1
+                    errors.append({"memory_id": mid, "kind": "mac_invalid"})
+        return {
+            "ok": content_changed == 0 and mac_invalid == 0,
+            "key_available": key_available,
+            "total": total,
+            "checked": checked,
+            "legacy": legacy,
+            "content_changed": content_changed,
+            "mac_invalid": mac_invalid,
+            "errors": errors[:50],
+        }
 
     def delete(self, session_id: str, memory_key: Optional[str] = None,
                memory_id: Optional[str] = None, text: Optional[str] = None) -> Optional[Dict]:
@@ -317,7 +433,7 @@ class PersonalityMemory:
         q = set(_tokens(query))
         scored = []
         for row in rows:
-            if not _active(row):
+            if not _active(row) or is_synthetic_prompt(row.get("text", "")):
                 continue
             t = set(_tokens(row.get("text", "")))
             overlap = len(q & t)

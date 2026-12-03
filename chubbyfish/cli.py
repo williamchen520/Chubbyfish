@@ -15,6 +15,7 @@ from typing import List, Tuple
 from . import __version__
 from .config import contracts_dir, load_config
 from .engine import PersonalityEngine
+from .memory import PersonalityMemory
 from .prompting import render_directive
 from .types import EmotionEvent, StepInput
 
@@ -102,6 +103,15 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_memory_verify(args: argparse.Namespace) -> int:
+    memory = PersonalityMemory(args.path)
+    if args.backfill:
+        memory.backfill_integrity(args.session)
+    result = memory.verify(args.session)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result.get("ok") else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="chubbyfish", description="Chubbyfish personality policy component")
     p.add_argument("--version", action="version", version=__version__)
@@ -120,6 +130,15 @@ def build_parser() -> argparse.ArgumentParser:
     demo.add_argument("--audit", default="out/demo_audit.jsonl")
     demo.add_argument("--verbose", action="store_true")
     demo.set_defaults(func=cmd_demo)
+
+    memory = sub.add_parser("memory", help="memory maintenance")
+    memory_sub = memory.add_subparsers(dest="memory_command", required=True)
+    verify = memory_sub.add_parser("verify", help="verify content hashes and payload MACs")
+    verify.add_argument("--path", default="out/personality_memory.jsonl")
+    verify.add_argument("--session", default=None)
+    verify.add_argument("--backfill", action="store_true",
+                        help="add integrity fields to legacy rows without changing IDs")
+    verify.set_defaults(func=cmd_memory_verify)
     return p
 
 
