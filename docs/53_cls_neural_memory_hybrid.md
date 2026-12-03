@@ -1,6 +1,6 @@
 # ACT-R + 神经网络混合记忆：互补学习系统架构（预研）
 
-状态：预研计划（N-01/N-02 原型已落地，默认关闭）  
+状态：预研计划（N-01/N-02 原型、N-03 训练原型已落地；N-03 数据不足，未启用）  
 日期：2026-12-04  
 代码冻结：Chubbyfish `b2bd3d1`（同 50 号文档冻结标记口径）
 
@@ -268,3 +268,65 @@ test_fragment_hit_rate_reports_baseline
 ```
 
 合成测试覆盖了 50% 维度截断；真实文本 50% 截断需要模型后再测。
+
+## 11. N-03 执行结果（2026-12-04）
+
+已实现原型：
+
+```text
+chubbyfish/memory/fok.py
+  build_samples
+  FokModel
+  train
+  predict
+  tau_effective
+```
+
+命令：
+
+```powershell
+python -m chubbyfish.cli memory fok `
+  --ledger out/memory_efficacy.jsonl `
+  --min-samples 200 `
+  --out out/fok_model.json
+```
+
+当前真实账本：
+
+```json
+{
+  "ok": false,
+  "reason": "insufficient_labeled_hits",
+  "samples": 14,
+  "required": 200
+}
+```
+
+因此：
+
+```text
+未训练
+未写 fok_model.json
+未接入 live recall
+τ 没有被修改
+```
+
+测试覆盖：
+
+```text
+test_train_learns_a_signal
+test_tau_is_bounded
+test_features_include_level_and_gap
+test_insufficient_data_is_reported
+```
+
+边界：
+
+```text
+FoK 只调制 τ
+γ 和 max_delta 双重钳制
+不能靠 FoK 翻转召回结果
+少于 200 条 delivered 不训练
+```
+
+N-03 是离线闭环，等真实账本达到门槛再进入 live。

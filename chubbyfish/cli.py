@@ -16,6 +16,7 @@ from . import __version__
 from .config import contracts_dir, load_config
 from .engine import PersonalityEngine
 from .memory import PersonalityMemory
+from .memory.fok import train_from_ledger
 from .prompting import render_directive
 from .types import EmotionEvent, StepInput
 
@@ -103,6 +104,19 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_memory_fok(args: argparse.Namespace) -> int:
+    result = train_from_ledger(args.ledger, args.min_samples)
+    if result.get("ok"):
+        model = result.pop("model", None)
+        if model is not None and args.out:
+            model.save(args.out)
+            result["model_out"] = args.out
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 1
+
+
 def cmd_memory_efficacy(args: argparse.Namespace) -> int:
     memory = PersonalityMemory(args.path, efficacy_path=args.efficacy)
     print(json.dumps(memory.efficacy_report(), ensure_ascii=False, indent=2))
@@ -164,6 +178,11 @@ def build_parser() -> argparse.ArgumentParser:
     efficacy.add_argument("--path", default="out/personality_memory.jsonl")
     efficacy.add_argument("--efficacy", default=None)
     efficacy.set_defaults(func=cmd_memory_efficacy)
+    fok = memory_sub.add_parser("fok", help="train the FoK prototype from efficacy labels")
+    fok.add_argument("--ledger", default="out/memory_efficacy.jsonl")
+    fok.add_argument("--min-samples", type=int, default=200)
+    fok.add_argument("--out", default="out/fok_model.json")
+    fok.set_defaults(func=cmd_memory_fok)
     return p
 
 
