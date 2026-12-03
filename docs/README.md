@@ -80,3 +80,5 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [记忆审计与召回有效性预研](50_memory_audit_and_efficacy_pre_research.md)：E-01 探针、E-02 字段冻结建议。
 
 - [Person Identity](51_person_identity.md)：名字/人物身份与事件记忆分层。
+
+- [身份归属与多人物隐私算法调研](52_identity_attribution_algorithms.md)：face/voice、open-set、diarization、ASD、模板保护。

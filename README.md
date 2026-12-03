@@ -423,11 +423,11 @@ episode → session → emotion_objects → emotion_knot memory
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/` + `experiments/`） | 40 | 5,439 |
 | 工具脚本（`scripts/`） | 18 | 2,547 |
 | 合约（`contracts/`） | 14 | 4,628 |
-| 文档（`docs/`） | 72 | 13,571 |
+| 文档（`docs/`） | 73 | 13,887 |
 | 其他（根目录 / CI / 资源） | 57 | 7,023 |
-| **合计** | **377** | **约 5.56 万行** |
+| **合计** | **378** | **约 5.59 万行** |
 
-仓库 tracked 文件 372 个（369 个文本 + 3 个二进制）。文本合计 55,612 行；其中 Python 26653 行。测试：369 个 Python + 19 个 Node。
+仓库 tracked 文件 372 个（369 个文本 + 3 个二进制）。文本合计 55,928 行；其中 Python 26653 行。测试：369 个 Python + 19 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
