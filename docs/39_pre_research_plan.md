@@ -55,6 +55,28 @@ Sensory
 | P-13 | P2 | Sensory person → core user 映射 | 明确不自动映射 | 显式 consent、身份图 | 人工确认后映射；可撤销；审计 | 绝不能自动合并身份 |
 | P-16 | P2 | 外部身份绑定（E-08） | 只有本地 person API，未接 Sensory | E-08、显式 consent | 未确认不绑定；可撤销；按 person 过滤召回 | 见 `50_memory_audit_and_efficacy_pre_research.md` §4 |
 | P-17 | P2 | 多人物归属与隐私门（E-09） | 未做 | E-08、P-10、P-13 | 陌生人不建档；多人不串记忆；present/owner 分离 | 见 `50_memory_audit_and_efficacy_pre_research.md` §4 |
+
+### P-16 / P-17 当前决定
+
+```text
+暂缓实施
+不进入本轮开发
+先保持单用户 person identity
+```
+
+重新启动条件：
+
+```text
+单用户身份层稳定
+consent / 撤销交互明确
+固定评测集与 FAR/FRR/ECE 可用
+owner / present / unknown 的产品语义确定
+```
+
+详细方案见：
+
+- `docs/50_memory_audit_and_efficacy_pre_research.md` §4
+- `docs/52_identity_attribution_algorithms.md`
 | P-14 | P2 | 30 天感知实验 | 未开始 | 伦理、预注册、基线 | 预注册指标；与 Mao r6 实验隔离 | 不能污染当前 30 天实验 |
 | P-15 | P2 | 观察数据导出与回放 | 无 | 存储格式 | 可导出、可回放、可删除 | 回放不得重新上传云端 |
 

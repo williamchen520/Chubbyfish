@@ -444,6 +444,79 @@ TTL 到期或撤回后不再参与归属
 
 这两步都不改 ACT-R 数学；只改身份归属和记忆边界。
 
+### E-08 / E-09 方案摘要（暂缓实施）
+
+当前决定：
+
+```text
+E-08 / E-09 暂不实施
+不纳入本轮开发
+直到单用户身份层稳定、consent/撤销 UI 明确、评估集可用
+```
+
+Phase A：显式绑定
+
+```text
+face/voice verification
++ quality gate
++ open-set rejection
++ score calibration
++ manual confirmation
++ consent
+
+不做：
+  自动建档
+  自动合并
+  最高相似度直接认人
+```
+
+Phase B：多人物归属
+
+```text
+diarization
++ active speaker detection
++ tracking
++ temporal smoothing
++ owner / present 状态机
++ per-person memory namespace
+
+不做：
+  把第三方记忆串给主人
+  把 tracking ID 当 person_id
+  把陌生人自动加入人物库
+```
+
+Phase C：模板保护
+
+```text
+cancelable biometrics / template protection
+本地加密
+可撤销模板
+按人删除
+TTL
+```
+
+暂缓原因：
+
+```text
+当前是单用户桌面场景
+Sensory 只有显式 capture
+没有固定评测集与 open-set 校准
+没有 consent/撤销 UI
+多人归属会显著改变记忆边界与隐私责任
+```
+
+重新启动条件：
+
+```text
+1. 单用户 person identity 连续运行稳定
+2. 有明确的 consent / 撤销交互
+3. 有固定评测集和 FAR/FRR/ECE 指标
+4. 明确 owner / present / unknown 的产品语义
+```
+
+算法调研见 [52_identity_attribution_algorithms.md](52_identity_attribution_algorithms.md)。
+
 ---
 
 ## 5. 风险与边界
