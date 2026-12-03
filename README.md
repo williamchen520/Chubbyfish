@@ -34,7 +34,7 @@ ASR base/small/流式
 ## 当前状态（冻结）
 
 ```text
-冻结点：code-freeze-2026-12-02
+冻结点：memory-audit-2026-12-03-e01
 开发/感知实例：D:\Chubbyfish · 8765 · schema 10
 Observation Host：8767
 Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
@@ -416,18 +416,18 @@ episode → session → emotion_objects → emotion_knot memory
 
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
-| 核心运行时（`chubbyfish/` + `service/`） | 70 | 12,147 |
-| 测试（`tests/`） | 61 | 5,345 |
-| 桌宠/LLM 接入（`integrations/`） | 23 | 2,377 |
+| 核心运行时（`chubbyfish/` + `service/`） | 70 | 12,495 |
+| 测试（`tests/`） | 62 | 5,569 |
+| 桌宠/LLM 接入（`integrations/`） | 27 | 2,836 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
-| 研究 / 训练 / 实验（`research/` + `train/` + `harness/`） | 36 | 5,200 |
-| 工具脚本（`scripts/`） | 18 | 2,527 |
-| 合约（`contracts/`） | 14 | 4,547 |
-| 文档（`docs/`） | 62 | 11,481 |
-| 其他（根目录 / CI / 资源） | 60 | 7,101 |
-| **合计** | **359** | **约 5.14 万行** |
+| 研究 / 训练 / 实验（`research/` + `train/` + `harness/` + `experiments/`） | 40 | 5,439 |
+| 工具脚本（`scripts/`） | 18 | 2,547 |
+| 合约（`contracts/`） | 14 | 4,628 |
+| 文档（`docs/`） | 71 | 13,214 |
+| 其他（根目录 / CI / 资源） | 57 | 7,023 |
+| **合计** | **372** | **约 5.42 万行** |
 
-仓库 tracked 文件 368 个（365 个文本 + 3 个二进制）。文本合计 53,670 行；其中 Python 25574 行。测试：355 个 Python + 19 个 Node。
+仓库 tracked 文件 372 个（369 个文本 + 3 个二进制）。文本合计 54,215 行；其中 Python 25,574 行。测试：355 个 Python + 19 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
