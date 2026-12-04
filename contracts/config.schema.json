@@ -473,6 +473,11 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 0.5
+                },
+                "window_turns": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
                 }
               }
             }

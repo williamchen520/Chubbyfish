@@ -269,6 +269,27 @@ class MemoryTest(unittest.TestCase):
         self.assertTrue(any(row.get("reconstructed") for row in recalled))
         self.assertFalse(any(row.get("memory_id") == a["memory_id"] for row in recalled))
 
+    def test_reconsolidation_requires_labile_second_recall(self):
+        row = self.memory.add("s1", 1, "记住：边界A", "set_boundary",
+                              affect_tag={"v": -0.8, "a": 0.0})
+        target = {"v": 0.5, "a": 0.2}
+        first = self.memory.reconsolidate(
+            "s1", [{"memory_id": row["memory_id"]}], target,
+            current_turn=1, window_turns=3,
+        )
+        self.assertEqual(first, [])
+        self.assertEqual(row["affect_tag"]["v"], -0.8)
+        self.assertEqual(row["labile_until"], 4)
+        digest = row["text_hash"]
+        second = self.memory.reconsolidate(
+            "s1", [{"memory_id": row["memory_id"]}], target,
+            current_turn=2, window_turns=3,
+        )
+        self.assertTrue(second)
+        self.assertGreater(row["affect_tag"]["v"], -0.8)
+        self.assertEqual(row["text_hash"], digest)
+        self.assertEqual(row["labile_until"], 5)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -465,11 +465,19 @@ class PersonalityMemory:
         recalled: List[Dict],
         target: Dict[str, float],
         rate: float = 0.05,
+        current_turn: Optional[int] = None,
+        window_turns: int = 4,
     ) -> List[Dict]:
-        """Move recalled memories' affect tags toward the current mood."""
+        """Mark a labile window; a second recall inside it drifts affect_tag.
+
+        The first recall only marks ``labile_until``. A later recall within the
+        window performs the small drift. With ``current_turn=None`` the legacy
+        immediate behavior is kept for callers that do not have a turn clock.
+        """
         if rate <= 0 or not recalled:
             return []
         updated = []
+        window = max(1, int(window_turns))
         with self._lock:
             self._ensure_loaded()
             rows = {row.get("memory_id"): row for row in self._cache.get(session_id, [])}
@@ -478,6 +486,11 @@ class PersonalityMemory:
                 tag = row.get("affect_tag") if row else None
                 if not isinstance(tag, dict):
                     continue
+                if current_turn is not None:
+                    labile_until = int(row.get("labile_until", -1))
+                    row["labile_until"] = int(current_turn) + window
+                    if labile_until < int(current_turn):
+                        continue
                 old_v = float(tag.get("v", 0.0))
                 old_a = float(tag.get("a", 0.0))
                 new_v = max(-1.0, min(1.0, old_v + rate * (float(target.get("v", 0.0)) - old_v)))
@@ -487,9 +500,9 @@ class PersonalityMemory:
                     "memory_id": row.get("memory_id"),
                     "before": {"v": old_v, "a": old_a},
                     "after": dict(row["affect_tag"]),
+                    "labile_until": row.get("labile_until"),
                 })
-            if updated:
-                self._flush()
+            self._flush()
         return updated
 
     def reinforce(self, session_id: str, row: Dict, turn: int,

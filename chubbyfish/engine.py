@@ -360,6 +360,8 @@ class PersonalityEngine:
                 recalled,
                 self.affect_model.tag(self.affect_state),
                 rate=float(recon_cfg.get("rate", 0.05)),
+                current_turn=inp.turn,
+                window_turns=int(recon_cfg.get("window_turns", 4)),
             )
 
         traits = self.trait_model.drift() if self.trait_model.drift_enabled else self.trait_model.values

@@ -131,7 +131,8 @@
         },
         "reconsolidation": {
           "enabled": true,
-          "rate": 0.05
+          "rate": 0.05,
+          "window_turns": 4
         },
         "neutral_guard": true,
         "cooldown_turns": 4,

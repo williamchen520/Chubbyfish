@@ -1,6 +1,6 @@
 # 神经科学记忆理论应用清单：按生命周期落点（预研）
 
-状态：预研计划（T-01 SHY、T-02 FTT 已落地，默认开启）  
+状态：预研计划（T-01 SHY、T-02 FTT、T-03 再巩固窗口已落地）  
 日期：2026-12-04  
 代码冻结：Chubbyfish `b2bd3d1`（同 50/53 号文档冻结标记口径）
 
@@ -321,4 +321,58 @@ test_ftt_recall_returns_reconstructed_gist
 当前 ttl=12 turn
 没有做真实对话的 FTT 双盲评估
 gist 由 consolidation 生成
+```
+
+## 11. T-03 执行结果（2026-12-04）
+
+已实现：
+
+```text
+PersonalityMemory.reconsolidate(
+  current_turn, window_turns
+)
+```
+
+规则：
+
+```text
+第一次召回
+  → labile_until = current_turn + window_turns
+  → affect_tag 不变
+
+窗口内第二次召回
+  → affect_tag 向当前 mood 小步漂移
+  → labile_until 顺延
+```
+
+配置：
+
+```json
+"reconsolidation": {
+  "enabled": true,
+  "rate": 0.05,
+  "window_turns": 4
+}
+```
+
+证据链：
+
+```text
+只改 affect_tag
+text_hash 不变
+原文不修改
+```
+
+测试：
+
+```text
+test_reconsolidation_requires_labile_second_recall
+```
+
+边界：
+
+```text
+当前 window_turns=4
+没有做真实对话的情绪再巩固评估
+漂移可回滚：只影响 affect_tag
 ```
