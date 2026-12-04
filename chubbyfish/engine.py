@@ -26,6 +26,7 @@ from . import attention as attention_module
 from . import development as development_module
 from . import morality as morality_module
 from . import echo as echo_module
+from .memory import context as memory_context
 from . import embedding as embedding_module
 from . import future as future_module
 from . import perception as perception_module
@@ -274,6 +275,9 @@ class PersonalityEngine:
         subjective_time = None
 
         affect_before = self.affect_state
+        recall_ctx = memory_context.make_context(
+            inp.local_hour, "engine", inp.context_summary or getattr(inp, "text", ""),
+        )
         if self.memory is not None and inp.context_summary:
             try:
                 self.memory.record_usage(self.run_id, inp.turn, inp.context_summary)
@@ -292,11 +296,13 @@ class PersonalityEngine:
                     mood_dev=self.affect_model.tag(affect_before),
                     embedding_cfg=cfg.memory_cfg.get("embedding", {}),
                     person_id=(inp.person_identity or {}).get("person_id"),
+                    context=recall_ctx,
                 )
             else:
                 recalled = self.memory.recall(
                     self.run_id, inp.context_summary, k=3, current_turn=inp.turn,
                     person_id=(inp.person_identity or {}).get("person_id"),
+                    context=recall_ctx,
                 )
 
         echo = echo_module.estimate(
@@ -721,6 +727,7 @@ class PersonalityEngine:
                     person_id=(inp.person_identity or {}).get("person_id"),
                     embedding=embedding_vec,
                     embedding_model=str(embedding_cfg.get("model", "")),
+                    context=recall_ctx,
                 )
 
         self.last_behavior = behavior

@@ -17,7 +17,7 @@ from typing import Dict, List, Optional
 
 from ..crypto import decrypt_text, encrypt_text, load_key
 from ..redact import redact_text
-from . import activated, consolidation, ftt
+from . import activated, consolidation, context as context_module, ftt
 from .audit import MemoryAuditLedger
 from .efficacy import MemoryEfficacyLedger
 from .tokens import RECALL_WEIGHTS, RECENCY_DECAY, _tokens, is_synthetic_prompt, memory_importance
@@ -100,6 +100,11 @@ class PersonalityMemory:
         cfg = cfg or {}
         self.ftt_enabled = bool(cfg.get("enabled", False))
         self.ftt_ttl_turns = max(1, int(cfg.get("verbatim_ttl_turns", 12)))
+
+    def configure_context(self, cfg: Optional[Dict]) -> None:
+        cfg = cfg or {}
+        self.context_enabled = bool(cfg.get("enabled", False))
+        self.context_weight = max(0.0, float(cfg.get("weight", 0.2)))
 
     def configure_zeigarnik(self, cfg: Optional[Dict]) -> None:
         cfg = cfg or {}
@@ -254,7 +259,8 @@ class PersonalityMemory:
             kind: Optional[str] = None,
             embedding: Optional[List[float]] = None,
             embedding_model: Optional[str] = None,
-            person_id: Optional[str] = None) -> Optional[Dict]:
+            person_id: Optional[str] = None,
+            context: Optional[Dict] = None) -> Optional[Dict]:
         if not text or is_synthetic_prompt(text):
             return None
         text = redact_text(text)
@@ -287,6 +293,8 @@ class PersonalityMemory:
         )
         if person_id:
             row["person_id"] = str(person_id)
+        if context:
+            row["context"] = dict(context)
         if memory_key:
             row["memory_key"] = str(memory_key)
         if admission:
@@ -618,7 +626,8 @@ class PersonalityMemory:
 
     def recall(self, session_id: str, query: str, k: int = 3,
                current_turn: Optional[int] = None,
-               person_id: Optional[str] = None) -> List[Dict]:
+               person_id: Optional[str] = None,
+               context: Optional[Dict] = None) -> List[Dict]:
         if not query:
             return []
         with self._lock:
@@ -651,6 +660,9 @@ class PersonalityMemory:
                 + RECALL_WEIGHTS["importance"] * importance
                 + RECALL_WEIGHTS["recency"] * recency
             )
+            if getattr(self, "context_enabled", False):
+                score += context_module.boost(context, row.get("context"),
+                                               getattr(self, "context_weight", 0.2))
             scored.append((score, row.get("turn", 0), row))
         scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
         result = [row for _, _, row in scored[:k]]
@@ -666,10 +678,12 @@ class PersonalityMemory:
                          now: Optional[float] = None,
                          mood_dev: Optional[List[float]] = None,
                          embedding_cfg: Optional[Dict] = None,
-                         person_id: Optional[str] = None) -> List[Dict]:
+                         person_id: Optional[str] = None,
+                         context: Optional[Dict] = None) -> List[Dict]:
         result = activated.recall(
             self, session_id, query, current_turn, k, activation_cfg,
             rng, now, mood_dev, embedding_cfg, person_id=person_id,
+            context=context,
         )
         try:
             self._efficacy.record_recall(session_id, current_turn, query, result)

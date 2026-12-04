@@ -1,6 +1,6 @@
 # 神经科学记忆理论应用清单：按生命周期落点（预研）
 
-状态：预研计划（T-01～T-05 已落地）  
+状态：预研计划（T-01～T-06 已落地）  
 日期：2026-12-04  
 代码冻结：Chubbyfish `b2bd3d1`（同 50/53 号文档冻结标记口径）
 
@@ -478,4 +478,57 @@ test_promise_opens_zeigarnik_loop
 只有 promise_contract 自动打开
 普通话题不会自动变成 open loop
 没有做真实对话的“惦记”评估
+```
+
+## 14. T-06 执行结果（2026-12-04）
+
+已实现：
+
+```text
+chubbyfish/memory/context.py
+  make_context(local_hour, channel, text)
+  similarity(a, b)
+  boost(context, stored, weight)
+```
+
+记忆行新增：
+
+```json
+"context": {
+  "hour_bucket": 5,
+  "channel": "engine",
+  "topic": ["深夜", "项目"]
+}
+```
+
+召回：
+
+```text
+A_eff += weight × similarity(ctx_now, ctx_mem)
+```
+
+配置：
+
+```json
+"context": {
+  "enabled": true,
+  "weight": 0.2
+}
+```
+
+相似度组成：
+
+```text
+hour   0.4，跨午夜按环形距离
+channel 0.2
+topic  0.4，词面 Jaccard
+```
+
+边界：
+
+```text
+只加调制项
+不改 ACT-R 公式
+没有 context 的旧行 boost=0
+没有真实“深夜记忆”数据评估
 ```

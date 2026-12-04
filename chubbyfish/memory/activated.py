@@ -11,6 +11,7 @@ from typing import Dict, List, Optional, Sequence
 from .. import activation
 from .. import embedding as embedding_module
 from .tokens import _tokens, is_synthetic_prompt
+from . import context as context_module
 
 
 def _access_times(row: Dict, now: float) -> List[float]:
@@ -39,7 +40,8 @@ def recall(memory, session_id: str, query: str, current_turn: int,
            now: Optional[float] = None,
            mood_dev: Optional[Sequence[float]] = None,
            embedding_cfg: Optional[Dict] = None,
-           person_id: Optional[str] = None) -> List[Dict]:
+           person_id: Optional[str] = None,
+           context: Optional[Dict] = None) -> List[Dict]:
     """Probabilistic ACT-R recall; low emission is a latent memory, not a delete."""
     if not query:
         return []
@@ -47,7 +49,7 @@ def recall(memory, session_id: str, query: str, current_turn: int,
     now = time.time() if now is None else float(now)
     if not cfg.get("enabled", True):
         return memory.recall(session_id, query, k=k, current_turn=current_turn,
-                             person_id=person_id)
+                             person_id=person_id, context=context)
     with memory._lock:
         memory._ensure_loaded()
         rows = memory._ftt_view(
@@ -88,6 +90,8 @@ def recall(memory, session_id: str, query: str, current_turn: int,
             access_times=access_times, current_time=now,
             mood_dev=mood_dev, affect_tag=row.get("affect_tag"),
             sleep_offset=float(row.get("sleep_offset", 0.0) or 0.0),
+            context_boost=(context_module.boost(context, row.get("context"))
+                            if context else 0.0),
             loop_boost=(float(row.get("loop_boost", 0.0) or 0.0)
                         if row.get("loop_status") == "open" else 0.0),
         )
