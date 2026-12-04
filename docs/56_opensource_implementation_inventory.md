@@ -1,6 +1,6 @@
 # 56. 开源实现清单与接入判定
 
-> 状态：调研完成；I-02/I-03 已实现，I-04 部分满足，I-05 已对拍
+> 状态：调研完成；I-02/I-03 已实现，I-04 部分满足，I-05/I-06 已完成
 > 日期：2026-12-04
 > 范围：55 号导航图里登记过的算法，逐条查开源实现；给许可、成熟度、接入方式和验收标准
 > 关联：[55 学科层级导航](55_science_layer_navigation.md)（算法从哪来）、[57 社会层统计模型](57_social_layer_statistical_models.md)（⑥ 层展开）、[53 CLS](53_cls_neural_memory_hybrid.md)、[54 神经科学记忆理论](54_neuroscience_memory_theories.md)、[50 证据链与效能账本](50_memory_audit_and_efficacy_pre_research.md)
@@ -233,7 +233,7 @@ rate 越大，"留在基线上的偏移"越多，但**半衰期并不变长**（
 | I-03 | `residue` 语义裁决：改注释 / 改成带泄漏的积分器 / 退役 | P0 | I-02 | 三选一，写进 47 号并附本文 §5 数据 | 0.5 d |
 | I-04 | residue drift 乘 dt（快进场景少算 8 倍） | P1 | I-03 | 同一段间隔，`dt=1 × n` 与 `dt=n × 1` 的参照点偏移差 < 1e-6 | 0.1 d |
 | I-05 | ALMA 进 `probes/` 当对拍基准（不进引擎） | P1 | — | 已完成，见 §9 | 0.5 d |
-| I-06 | pyactr 是否实现效用学习（读源码，不靠 README） | P2 | — | 给出是/否 + 源码位置；是则写一条对拍测试 | 0.2 d |
+| I-06 | pyactr 是否实现效用学习（读源码，不靠 README） | P2 | — | 已完成：有实现，见 §10 | 0.2 d |
 | I-07 | DAM 依恋模型伪代码（无现成实现，按论文写） | P2 | 55 号 §2 | 两个维度（回避/矛盾）对"不敏感/不回应"的响应方向正确 | 1 d |
 | I-08 | 中文 LSM 虚词表（9 类） | P3 | — | 9 类各 ≥ 20 词，两人对话上能算出稳定相似度 | 0.5 d |
 
@@ -393,4 +393,81 @@ I-04 只把 `dt` 乘进 drift，解决的是“完全不乘 dt”；大步长仍
 没有进引擎主循环
 没有拿真人数据校准
 E6 是合成事件流，不是真人数据
+```
+
+## 10. I-06 执行结果：pyactr 效用学习（2026-12-04）
+
+结论：
+
+```text
+有实现。
+pyactr 0.3.2 支持 utility_learning。
+```
+
+源码位置：
+
+```text
+pyactr/model.py
+  utility_learning 默认 False
+  utility_alpha 默认 0.2
+  utility_noise 默认 0
+
+pyactr/utilities.py:402
+  modify_utilities(time, reward, rulenames, rules, model_parameters)
+
+pyactr/productions.py:439
+  规则重建时按 utility_alpha 更新
+
+pyactr/productions.py:529
+  奖励后调用 modify_utilities
+
+pyactr/productions.py:493-513
+  按 utility 选择规则，可叠加 utility_noise
+```
+
+更新公式：
+
+```text
+U_new = U_old + α × (reward - elapsed - U_old)
+```
+
+公式探针：
+
+```text
+U_old = 0
+reward = 5
+elapsed = 10
+α = 0.2
+U_new = -1.0
+```
+
+运行结果：
+
+```text
+utility_after -1.0
+```
+
+判断：
+
+```text
+ACT-R 参考实现确实有 utility learning
+但默认关闭
+当前 Chubbyfish 的 conditional logit 不是同一套
+不能直接替换
+```
+
+对当前引擎的意义：
+
+```text
+只作对拍参考
+不引入 pyactr 依赖
+不把 utility learning 接进行为选择
+```
+
+边界：
+
+```text
+只读了源码与公式
+没有跑完整 pyactr 认知模型
+没有把 pyactr 加进项目依赖
 ```
