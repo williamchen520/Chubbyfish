@@ -1,6 +1,6 @@
 # 56. 开源实现清单与接入判定
 
-> 状态：调研完成；I-02/I-03 已实现，I-04 部分满足，I-05/I-06 已完成
+> 状态：调研完成；I-02/I-03 已实现，I-04 部分满足，I-05/I-06/I-07 已完成
 > 日期：2026-12-04
 > 范围：55 号导航图里登记过的算法，逐条查开源实现；给许可、成熟度、接入方式和验收标准
 > 关联：[55 学科层级导航](55_science_layer_navigation.md)（算法从哪来）、[57 社会层统计模型](57_social_layer_statistical_models.md)（⑥ 层展开）、[53 CLS](53_cls_neural_memory_hybrid.md)、[54 神经科学记忆理论](54_neuroscience_memory_theories.md)、[50 证据链与效能账本](50_memory_audit_and_efficacy_pre_research.md)
@@ -234,7 +234,7 @@ rate 越大，"留在基线上的偏移"越多，但**半衰期并不变长**（
 | I-04 | residue drift 乘 dt（快进场景少算 8 倍） | P1 | I-03 | 同一段间隔，`dt=1 × n` 与 `dt=n × 1` 的参照点偏移差 < 1e-6 | 0.1 d |
 | I-05 | ALMA 进 `probes/` 当对拍基准（不进引擎） | P1 | — | 已完成，见 §9 | 0.5 d |
 | I-06 | pyactr 是否实现效用学习（读源码，不靠 README） | P2 | — | 已完成：有实现，见 §10 | 0.2 d |
-| I-07 | DAM 依恋模型伪代码（无现成实现，按论文写） | P2 | 55 号 §2 | 两个维度（回避/矛盾）对"不敏感/不回应"的响应方向正确 | 1 d |
+| I-07 | DAM 依恋模型伪代码（无现成实现，按论文写） | P2 | 55 号 §2 | 已完成：方向测试通过，见 §11 | 1 d |
 | I-08 | 中文 LSM 虚词表（9 类） | P3 | — | 9 类各 ≥ 20 词，两人对话上能算出稳定相似度 | 0.5 d |
 
 总计约 3.3 个有效日。**冻结期只做 I-01（已完成）和 I-06（只读源码），其余等解冻后逐项授权。**
@@ -470,4 +470,68 @@ ACT-R 参考实现确实有 utility learning
 只读了源码与公式
 没有跑完整 pyactr 认知模型
 没有把 pyactr 加进项目依赖
+```
+
+## 11. I-07 执行结果：DAM 依恋伪代码（2026-12-04）
+
+已实现：
+
+```text
+chubbyfish/attachment.py
+  AttachmentState(avoidance, ambivalence)
+  update(state, insensitivity, unresponsiveness, dt)
+  observe(kind, dt, state)
+  classify(state)
+```
+
+核心规则：
+
+```text
+avoidance    ← 不敏感照看（insensitivity）
+ambivalence  ← 不回应照看（unresponsiveness）
+
+两个维度各自泄漏积分
+没有交叉耦合项
+```
+
+更新：
+
+```text
+A ← A + α·dt·(insensitivity − A)
+M ← M + β·dt·(unresponsiveness − M)
+```
+
+分类：
+
+```text
+secure       两个维度都低
+avoidant     avoidance 高
+ambivalent   ambivalence 高
+disorganized 两个都高
+```
+
+测试：
+
+```text
+test_insensitivity_drives_avoidance_only
+test_unresponsiveness_drives_ambivalence_only
+test_responsive_care_reduces_both
+test_dimensions_are_bounded_and_classified
+```
+
+结果：
+
+```text
+insensitive → avoidance 上升，ambivalence 保持 0
+unresponsive → ambivalence 上升，avoidance 保持 0
+sensitive → 两个维度回落
+```
+
+边界：
+
+```text
+只做模型，没有接进引擎
+没有改行为选择
+没有拿真人依恋数据校准
+这是按 DAM 摘要写的伪代码，不是论文完整复现
 ```
