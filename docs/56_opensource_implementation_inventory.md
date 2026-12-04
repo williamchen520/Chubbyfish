@@ -1,6 +1,6 @@
 # 56. 开源实现清单与接入判定
 
-> 状态：调研完成；I-02/I-03 已实现，I-04 部分满足，I-05/I-06/I-07 已完成
+> 状态：调研完成；I-02/I-03 已实现，I-04 部分满足，I-05/I-06/I-07/I-08 已完成
 > 日期：2026-12-04
 > 范围：55 号导航图里登记过的算法，逐条查开源实现；给许可、成熟度、接入方式和验收标准
 > 关联：[55 学科层级导航](55_science_layer_navigation.md)（算法从哪来）、[57 社会层统计模型](57_social_layer_statistical_models.md)（⑥ 层展开）、[53 CLS](53_cls_neural_memory_hybrid.md)、[54 神经科学记忆理论](54_neuroscience_memory_theories.md)、[50 证据链与效能账本](50_memory_audit_and_efficacy_pre_research.md)
@@ -235,7 +235,7 @@ rate 越大，"留在基线上的偏移"越多，但**半衰期并不变长**（
 | I-05 | ALMA 进 `probes/` 当对拍基准（不进引擎） | P1 | — | 已完成，见 §9 | 0.5 d |
 | I-06 | pyactr 是否实现效用学习（读源码，不靠 README） | P2 | — | 已完成：有实现，见 §10 | 0.2 d |
 | I-07 | DAM 依恋模型伪代码（无现成实现，按论文写） | P2 | 55 号 §2 | 已完成：方向测试通过，见 §11 | 1 d |
-| I-08 | 中文 LSM 虚词表（9 类） | P3 | — | 9 类各 ≥ 20 词，两人对话上能算出稳定相似度 | 0.5 d |
+| I-08 | 中文 LSM 虚词表（9 类） | P3 | — | 已完成：9×20 词，见 §12 | 0.5 d |
 
 总计约 3.3 个有效日。**冻结期只做 I-01（已完成）和 I-06（只读源码），其余等解冻后逐项授权。**
 
@@ -534,4 +534,64 @@ sensitive → 两个维度回落
 没有改行为选择
 没有拿真人依恋数据校准
 这是按 DAM 摘要写的伪代码，不是论文完整复现
+```
+
+## 12. I-08 执行结果：中文 LSM 虚词表（2026-12-04）
+
+已实现：
+
+```text
+chubbyfish/lsm.py
+  CATEGORIES
+  counts(text)
+  shares(text)
+  lsm(text_a, text_b)
+  conversation_lsm(turns_a, turns_b)
+```
+
+九类：
+
+```text
+first_person      第一人称
+second_person     第二人称
+third_person      第三人称
+demonstrative     指示
+preposition       介词
+conjunction       连词
+negation          否定
+quantifier        数量
+adverb            副词
+```
+
+每类：
+
+```text
+≥ 20 词
+最长匹配，避免“我们”被拆成“我”
+```
+
+公式：
+
+```text
+1 - |f1 - f2| / (f1 + f2 + 0.0001)
+九类平均
+```
+
+测试：
+
+```text
+test_each_category_has_at_least_twenty_words
+test_identical_style_is_one
+test_different_styles_score_lower
+test_longest_match_avoids_double_counting
+test_conversation_aggregation
+```
+
+边界：
+
+```text
+只做量尺
+不做“模仿对方”的生成
+词表是中文工程词表，不是 LIWC 授权词表
+没有真人对话标注
 ```
