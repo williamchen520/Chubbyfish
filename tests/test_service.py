@@ -223,6 +223,16 @@ class ServiceTest(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_social_is_readable_but_disabled_by_default(self):
+        got = self.service.social_get({"person_id": "person:default"})
+        self.assertFalse(got["enabled"])
+        self.assertEqual(got["state"]["trust"]["uncertainty"], 1.0)
+        updated = self.service.social_update({
+            "person_id": "person:default", "action": "observe", "satisfaction": 0.9,
+        })
+        self.assertFalse(updated["ok"])
+        self.assertEqual(updated["reason"], "social_disabled")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -51,6 +51,7 @@ ASR base/small/流式
 | 情绪 | I-02 慢 mood | 6h 半衰期 + w=0.3，已启用 |
 | 情绪 | I-03 residue 退役 | 活跃人格默认关闭 |
 | 社会/量尺 | I-07 DAM、I-08 中文 LSM | 仅模型/量尺，未接行为 |
+| 社会状态 | SL-01/03/04 最小实现 | 按 person 的 warmth + opinion trust；默认关闭 |
 | 身份 | E-08/E-09 | 暂缓，见 39 号计划表 |
 
 > 诚实边界：T 系列通过结构测试，不等于真人化验证；I-04 大步长 residue 仍未过 1e-6。
@@ -58,8 +59,8 @@ ASR base/small/流式
 ## 当前状态（已解冻，开发中）
 
 ```text
-当前开发点：lsm-chinese-2026-12-04-i08
-开发/感知实例：D:\Chubbyfish · 8765 · schema 11
+当前开发点：social-state-2026-12-04
+开发/感知实例：D:\Chubbyfish · 8765 · schema 12
 Observation Host：8767
 Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
 ```
@@ -142,7 +143,7 @@ Mao 的 8766 仍然跑 r6 冻结副本，不参与这次感知回路。
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
-- `tests/`：403 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
+- `tests/`：409 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
 
 ### 外部信息 observe 化
 
@@ -417,7 +418,7 @@ morality 在采样后才计算（影响本轮 visual/style 与下一轮）
 repair 在采样前关闭 unresolved
 ```
 
-### 状态与 schema 11
+### 状态与 schema 12
 
 | 表 / 状态 | 作用 |
 |---|---|
@@ -431,6 +432,7 @@ repair 在采样前关闭 unresolved
 | `emotion_objects` | 跨 session 情绪对象（按 user_id，48h 半衰） |
 | `screen_percepts` | 显式屏幕观察（TTL、脱敏、不可信） |
 | `person_identities` | 稳定人物身份 / name confidence / 外部标识 |
+| `social_states` | 按 personality + person_id 的关系状态 / trust opinion / warmth |
 | `session.state["emotion_episodes"]` | 跨轮离散情绪 |
 | `personality_memory.jsonl` | affect_tag / emotion_knot / ACT-R 访问 / FTT / SHY / context |
 | `audit.jsonl` / `memory_audit.jsonl` | 全链路审计 / 内容哈希链 |
@@ -449,18 +451,18 @@ episode → session → emotion_objects → emotion_knot memory
 
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
-| 核心运行时（`chubbyfish/` + `service/`） | 79 | 14,348 |
-| 测试（`tests/`） | 69 | 6,144 |
+| 核心运行时（`chubbyfish/` + `service/`） | 80 | 14,594 |
+| 测试（`tests/`） | 70 | 6,206 |
 | 桌宠/LLM 接入（`integrations/`） | 27 | 2,836 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/` + `experiments/`） | 40 | 5,439 |
 | 工具脚本（`scripts/`） | 19 | 2,823 |
-| 合约（`contracts/`） | 14 | 4,741 |
-| 文档（`docs/`） | 84 | 16,458 |
-| 其他（根目录 / CI / 资源） | 57 | 7,180 |
-| **合计** | **402** | **约 6.04 万行** |
+| 合约（`contracts/`） | 14 | 4,755 |
+| 文档（`docs/`） | 84 | 16,515 |
+| 其他（根目录 / CI / 资源） | 57 | 7,183 |
+| **合计** | **404** | **约 6.08 万行** |
 
-仓库 tracked 文件 402 个（399 个文本 + 3 个二进制）。文本合计 60,433 行；其中 Python 29,110 行。测试：403 个 Python + 19 个 Node。
+仓库 tracked 文件 404 个（401 个文本 + 3 个二进制）。文本合计 60,815 行；其中 Python 29,418 行。测试：409 个 Python + 19 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
@@ -503,7 +505,7 @@ chubbyfish/              组件实现
     hopfield.py             现代 Hopfield 补全原型
     fok.py                  FoK τ 调制训练原型
     context.py              hour/channel/topic 语境
-service/                    HTTP sidecar：/decide + 状态接口 + schema 11
+service/                    HTTP sidecar：/decide + 状态接口 + schema 12
 integrations/               LLM 适配器 + 端到端对话 demo
 dsh-plugin/                 DSH Host 插件（工具模式适配器）
 research/stat_model/        人格状态空间模型的仿真与参数恢复
@@ -926,6 +928,7 @@ POST /v1/decide
 | GET/POST | `/v1/intentions` | 意图 / 前瞻记忆 |
 | GET/POST | `/v1/user` | 用户模型 / emotional_stance |
 | GET/POST | `/v1/person` | 稳定人物身份 / face / voice 标识 |
+| GET/POST | `/v1/social` | 关系状态 / trust opinion（默认关闭） |
 | GET/POST | `/v1/body` | 身体状态；`sleep` 触发 SHY |
 | GET/POST | `/v1/development` | 技能 / 经历 |
 | GET/POST | `/v1/future` | 期待 / 担忧 |

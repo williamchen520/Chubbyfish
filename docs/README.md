@@ -25,12 +25,12 @@
 
 ```
 chubbyfish/          核心：traits / affect / emotion / adaptive / engine / memory / prompting
-service/             HTTP sidecar：app / store（schema 11）/ 审计与会话
+service/             HTTP sidecar：app / store（schema 12）/ 审计与会话
 contracts/           行为池、场景、人格、配置 schema（唯一事实源）
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               403 个 Python 测试 + 19 个 Node 测试
+tests/               409 个 Python 测试 + 19 个 Node 测试
 ```
 
 ## 快速开始

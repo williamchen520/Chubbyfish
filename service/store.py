@@ -175,6 +175,20 @@ def _migration_011(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migration_012(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS social_states (
+            personality TEXT NOT NULL,
+            person_id TEXT NOT NULL,
+            data TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (personality, person_id)
+        )
+        """
+    )
+
+
 MIGRATIONS = {
     1: (_migration_001,),
     2: (_migration_002,),
@@ -187,6 +201,7 @@ MIGRATIONS = {
     9: (_migration_009,),
     10: (_migration_010,),
     11: (_migration_011,),
+    12: (_migration_012,),
 }
 CURRENT_SCHEMA_VERSION = max(MIGRATIONS)
 
@@ -317,6 +332,34 @@ class SessionStore:
                 "ON CONFLICT(person_id) DO UPDATE SET data=excluded.data, "
                 "updated_at=excluded.updated_at",
                 (str(model.get("person_id", "")),
+                 json.dumps(model, ensure_ascii=False), now),
+            )
+            self._conn.commit()
+
+    def get_social(self, personality: str, person_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT data FROM social_states WHERE personality = ? AND person_id = ?",
+                (personality, person_id),
+            ).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def list_social(self, personality: str) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT data FROM social_states WHERE personality = ? ORDER BY updated_at DESC",
+                (personality,),
+            ).fetchall()
+        return [json.loads(row[0]) for row in rows]
+
+    def upsert_social(self, personality: str, model: Dict[str, Any]) -> None:
+        now = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO social_states(personality, person_id, data, updated_at) "
+                "VALUES(?,?,?,?) ON CONFLICT(personality, person_id) DO UPDATE SET "
+                "data=excluded.data, updated_at=excluded.updated_at",
+                (personality, str(model.get("person_id", "")),
                  json.dumps(model, ensure_ascii=False), now),
             )
             self._conn.commit()

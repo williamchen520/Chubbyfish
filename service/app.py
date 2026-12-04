@@ -16,6 +16,8 @@ Endpoints (all JSON, bind 127.0.0.1 by default):
     POST /v1/development  {"personality"?, "action": "practice|life_event", ...}
     GET  /v1/body?personality=<id>
     POST /v1/body  {"personality"?, "action": "sleep|wake|update", "patch"?: {...}}
+    GET  /v1/social?personality=<id>&person_id=<id>
+    POST /v1/social  {"personality"?, "person_id", "action": "observe|set_warmth", ...}
     GET  /v1/user?personality=<id>&user_id=<id>
     POST /v1/user  {"personality"?, "user_id"?, "patch": {...}, "source"?, "confidence"?}
     GET  /v1/intentions?personality=<id>&status=<status>
@@ -160,6 +162,9 @@ class Handler(BaseHTTPRequestHandler):
                     "face": (query.get("face") or [""])[0],
                     "voice": (query.get("voice") or [""])[0],
                 }))
+            elif parsed.path == "/v1/social":
+                query = parse_qs(parsed.query)
+                self._send(200, self.service.social_get({k: v[0] for k, v in query.items()}))
             elif parsed.path == "/v1/user":
                 query = parse_qs(parsed.query)
                 personality = (query.get("personality") or [DEFAULT_PERSONALITY])[0]
@@ -219,6 +224,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.body_update(payload))
             elif self.path == "/v1/person":
                 self._send(200, self.service.person_update(payload))
+            elif self.path == "/v1/social":
+                self._send(200, self.service.social_update(payload))
             elif self.path == "/v1/user":
                 self._send(200, self.service.user_update(payload))
             elif self.path == "/v1/intentions":

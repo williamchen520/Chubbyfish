@@ -1,6 +1,6 @@
 # 57. 社会层统计模型
 
-> 状态：调研完成，未实现（冻结期不启动）
+> 状态：调研完成；SL-01/SL-03/SL-04 最小状态层已实现（默认关闭）
 > 日期：2026-12-04
 > 范围：55 号导航图 ⑥ 社会层的可用模型；与 ④ 表达层（话风、节律）交叉的部分
 > 落地核查：§11（开源库 / 商业产品 / 论文应用领域，2026-12-04 补）
@@ -440,3 +440,60 @@ DSIT（动态社会影响理论）用细胞自动机模拟过成千上万个体�
 - CRAN 版本号与日期是页面读数（2026-09 / 2026-01 / 2026-10），会变；`roundRobinR` 的函数名 `srm_run()` 未在手册确认；
 - `AutoToM` 依赖 OpenAI key，属「有实现但不可离线复现」，与 56 号对「A 级 = 可直接用」的定义有偏差——它是 A 级公式、B 级部署；
 - **最重要的一条**：本节证明的是「这些模型有人做成过工具」，**不证明**「它们在对话流里跑得动」。十个里零个的输入是单轮对话，这个鸿沟只能靠 §6 的逐项实现来填，不能靠找库绕过去。
+
+## 12. 最小实现（2026-12-04）
+
+已落地：
+
+```text
+chubbyfish/social.py
+  SocialState
+  empty / from_dict / observe / with_warmth / summary
+
+service/store.py
+  schema 12
+  social_states(personality, person_id)
+  get_social / list_social / upsert_social
+
+service/core.py
+  social_get / social_update
+
+service/app.py
+  GET/POST /v1/social
+```
+
+存储：
+
+```text
+warmth
+trust = {belief, disbelief, uncertainty, base_rate}
+avoidance / ambivalence
+n_events / updated_at
+```
+
+读取：
+
+```text
+trust = belief + base_rate × uncertainty
+```
+
+边界：
+
+```text
+默认 social.enabled=false
+只按 person_id 读写
+不进 memory
+不改 goal.relationship
+不改 person.relationship 标签
+不自动从沉默推断关系
+```
+
+测试：
+
+```text
+test_opinion_stays_normalized_and_uncertainty_shrinks
+test_negative_event_lowers_trust_and_warmth
+test_warmth_is_bounded
+test_store_keeps_people_separate
+test_social_is_readable_but_disabled_by_default
+```

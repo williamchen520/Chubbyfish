@@ -33,6 +33,7 @@ from chubbyfish import emotion as emotion_module
 from chubbyfish import development as development_module
 from chubbyfish import future as future_module
 from chubbyfish import identity as identity_module
+from chubbyfish import social as social_module
 from chubbyfish import person as person_module
 from chubbyfish import perception as perception_module
 from chubbyfish import plugin_api as plugin_api_module
@@ -1003,6 +1004,57 @@ class ChubbyService:
         )
         self.store.upsert_person(model)
         return {"ok": True, "person": model, "summary": person_module.summary(model)}
+
+    # -- per-person social state -----------------------------------------
+    def social_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        person_id = str(payload.get("person_id") or "").strip()
+        cfg = self.config(personality)
+        social_cfg = cfg.raw.get("social", {}) or {}
+        if not person_id:
+            rows = [social_module.from_dict(row, str(row.get("person_id") or ""))
+                    for row in self.store.list_social(personality)]
+            return {"enabled": bool(social_cfg.get("enabled", False)),
+                    "people": [social_module.summary(row) for row in rows],
+                    "count": len(rows)}
+        state = social_module.from_dict(
+            self.store.get_social(personality, person_id), person_id,
+        )
+        return {
+            "enabled": bool(social_cfg.get("enabled", False)),
+            "state": state.as_dict(),
+            "summary": social_module.summary(state),
+        }
+
+    def social_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        person_id = str(payload.get("person_id") or "").strip()
+        if not person_id:
+            raise ServiceError("social update requires person_id", 400)
+        cfg = self.config(personality)
+        social_cfg = cfg.raw.get("social", {}) or {}
+        if not social_cfg.get("enabled", False):
+            return {"ok": False, "reason": "social_disabled"}
+        action = str(payload.get("action") or "observe")
+        state = social_module.from_dict(
+            self.store.get_social(personality, person_id), person_id,
+        )
+        if action == "observe":
+            if "satisfaction" not in payload:
+                raise ServiceError("observe requires satisfaction", 400)
+            state = social_module.observe(
+                state,
+                satisfaction=float(payload.get("satisfaction", 0.5)),
+                weight=float(payload.get("weight", social_cfg.get("trust_weight", 0.25))),
+                warmth_gain=float(social_cfg.get("warmth_gain", 0.02)),
+            )
+        elif action == "set_warmth":
+            state = social_module.with_warmth(state, float(payload.get("warmth", 0.0)))
+        else:
+            raise ServiceError("social action must be observe or set_warmth", 400)
+        self.store.upsert_social(personality, state.as_dict())
+        return {"ok": True, "state": state.as_dict(),
+                "summary": social_module.summary(state)}
 
     # -- user model / ToM ------------------------------------------------
     def user_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:

@@ -1169,6 +1169,15 @@
         }
       }
     },
+    "social": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "trust_weight": {"type": "number", "minimum": 0, "maximum": 1},
+        "warmth_gain": {"type": "number", "minimum": 0, "maximum": 0.2}
+      }
+    },
     "memory": {
       "type": "object",
       "additionalProperties": false,

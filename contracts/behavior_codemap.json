@@ -1109,5 +1109,10 @@
   },
   "prompting": {
     "mode": "full"
+  },
+  "social": {
+    "enabled": false,
+    "trust_weight": 0.25,
+    "warmth_gain": 0.02
   }
 }

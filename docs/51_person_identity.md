@@ -45,7 +45,7 @@ episodic memory  会衰减的事件记忆
 ```text
 SQLite person_identities
 person_id PRIMARY KEY
-schema 11
+schema 12
 ```
 
 ## 3. 名字检索状态
