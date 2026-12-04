@@ -542,3 +542,52 @@ sigma 默认 17°
 test_complement_flips_dominance_keeps_affiliation
 test_complement_sigma_is_bounded_and_agreeable
 ```
+
+## 14. SL-08 盲评协议执行结果（2026-12-04）
+
+已实现：
+
+```text
+experiments/social_blind_eval.py
+  build_packet / write_packet / write_scores_template
+  read_scores / analyze
+```
+
+协议：
+
+[experiments/social_blind_eval.md](experiments/social_blind_eval.md)
+
+输出：
+
+```text
+rating_packet.md   不含 A/B
+scores.csv         评分模板
+key.json           仅分析者可见
+```
+
+判定：
+
+```text
+naturalness_gain > 0
+continuity_gain > 0
+modelled_feeling_delta <= 0
+
+否则不启用；modelled 上升且 naturalness 不升 → Kill
+```
+
+测试：
+
+```text
+test_packet_hides_condition
+test_jsonl_loader_and_files
+test_analysis_pass_requires_no_modelled_increase
+test_analysis_kill_when_modelled_rises_without_gain
+```
+
+边界：
+
+```text
+没有真人评分
+没有跑 A/B 生成
+社会层仍默认关闭
+```
