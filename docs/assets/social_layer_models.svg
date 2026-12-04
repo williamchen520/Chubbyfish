@@ -1,0 +1,48 @@
+<svg width="100%" viewBox="0 0 680 300" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>社会层在引擎中的位置与四族统计模型的分工</title>
+<desc>引擎现有特质与状态两个量，缺第三项关系；四族社会行为统计模型分别补关系、状态推断、关系演化和表达；底部是按成本递增的落地顺序。</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+
+<rect x="40" y="30" width="190" height="56" rx="10" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text x="135" y="50" font-family="system-ui,sans-serif" font-size="14" font-weight="500" fill="#2C2C2A" text-anchor="middle" dominant-baseline="central">特质 trait</text>
+<text x="135" y="70" font-family="system-ui,sans-serif" font-size="11" fill="#5F5E5A" text-anchor="middle" dominant-baseline="central">对所有对象都一样</text>
+
+<rect x="245" y="30" width="190" height="56" rx="10" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/>
+<text x="340" y="50" font-family="system-ui,sans-serif" font-size="14" font-weight="500" fill="#2C2C2A" text-anchor="middle" dominant-baseline="central">状态 state</text>
+<text x="340" y="70" font-family="system-ui,sans-serif" font-size="11" fill="#5F5E5A" text-anchor="middle" dominant-baseline="central">只在此刻有效</text>
+
+<rect x="450" y="30" width="190" height="56" rx="10" fill="#FCEBEB" stroke="#A32D2D" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text x="545" y="50" font-family="system-ui,sans-serif" font-size="14" font-weight="500" fill="#791F1F" text-anchor="middle" dominant-baseline="central">关系 relationship</text>
+<text x="545" y="70" font-family="system-ui,sans-serif" font-size="11" fill="#A32D2D" text-anchor="middle" dominant-baseline="central">只对某一个人，当前缺失</text>
+
+<path d="M340 90 L340 122" fill="none" stroke="#888780" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="330" y="106" font-family="system-ui,sans-serif" font-size="11" fill="#888780" text-anchor="end" dominant-baseline="central">四族各补哪一项</text>
+
+<rect x="40" y="130" width="135" height="72" rx="10" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="107" y="152" font-family="system-ui,sans-serif" font-size="13" font-weight="500" fill="#085041" text-anchor="middle" dominant-baseline="central">方差分解</text>
+<text x="107" y="172" font-family="system-ui,sans-serif" font-size="11" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">SRM · 结构</text>
+<text x="107" y="190" font-family="system-ui,sans-serif" font-size="11" fill="#0F6E56" text-anchor="middle" dominant-baseline="central">补关系项</text>
+
+<rect x="195" y="130" width="135" height="72" rx="10" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="262" y="152" font-family="system-ui,sans-serif" font-size="13" font-weight="500" fill="#0C447C" text-anchor="middle" dominant-baseline="central">贝叶斯读心</text>
+<text x="262" y="172" font-family="system-ui,sans-serif" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">逆向规划 / Beta</text>
+<text x="262" y="190" font-family="system-ui,sans-serif" font-size="11" fill="#185FA5" text-anchor="middle" dominant-baseline="central">补意图与信任</text>
+
+<rect x="350" y="130" width="135" height="72" rx="10" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+<text x="417" y="152" font-family="system-ui,sans-serif" font-size="13" font-weight="500" fill="#3C3489" text-anchor="middle" dominant-baseline="central">关系动力学</text>
+<text x="417" y="172" font-family="system-ui,sans-serif" font-size="11" fill="#534AB7" text-anchor="middle" dominant-baseline="central">依恋 / 排斥</text>
+<text x="417" y="190" font-family="system-ui,sans-serif" font-size="11" fill="#534AB7" text-anchor="middle" dominant-baseline="central">补演化与时间常数</text>
+
+<rect x="505" y="130" width="135" height="72" rx="10" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="572" y="152" font-family="system-ui,sans-serif" font-size="13" font-weight="500" fill="#633806" text-anchor="middle" dominant-baseline="central">互动对齐</text>
+<text x="572" y="172" font-family="system-ui,sans-serif" font-size="11" fill="#854F0B" text-anchor="middle" dominant-baseline="central">LSM · 圆周互补</text>
+<text x="572" y="190" font-family="system-ui,sans-serif" font-size="11" fill="#854F0B" text-anchor="middle" dominant-baseline="central">补表达与节律</text>
+
+<rect x="40" y="222" width="600" height="58" rx="10" fill="#F1EFE8" stroke="#D3D1C7" stroke-width="0.5"/>
+<text x="56" y="243" font-family="system-ui,sans-serif" font-size="12" fill="#5F5E5A" dominant-baseline="central">落地顺序，按成本递增</text>
+<text x="56" y="263" font-family="system-ui,sans-serif" font-size="12" fill="#2C2C2A" dominant-baseline="central">SRM 结构 + Beta 信任 + 圆周互补 → 排斥三阶段 → 逆向规划 ToM → 中文 LSM 词表</text>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="500" viewBox="0 0 680 500" font-family="system-ui, sans-serif">
+  <rect width="680" height="500" fill="#fafafa"/>
+  <text x="340" y="26" text-anchor="middle" font-size="15" font-weight="bold" fill="#1a1a2e">神经科学记忆理论 × 生命周期落点</text>
+
+  <line x1="60" y1="70" x2="620" y2="70" stroke="#888" stroke-width="3" marker-end="url(#ar)"/>
+  <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 z" fill="#888"/></marker></defs>
+  <text x="70" y="58" font-size="12" fill="#555">编码</text>
+  <text x="230" y="58" font-size="12" fill="#555">巩固/睡眠</text>
+  <text x="400" y="58" font-size="12" fill="#555">提取</text>
+  <text x="540" y="58" font-size="12" fill="#555">遗忘/重构</text>
+
+  <rect x="30" y="90" width="200" height="120" rx="8" fill="#e8f0fe" stroke="#4285f4"/>
+  <text x="40" y="112" font-size="11.5" font-weight="bold" fill="#1a56cc">编码阶段</text>
+  <text x="40" y="132" font-size="10.5" fill="#333">· 加工深度（Craik &amp; Lockhart）</text>
+  <text x="40" y="150" font-size="10.5" fill="#333">· 自我参照效应（关于「她」强化）</text>
+  <text x="40" y="168" font-size="10.5" fill="#333">· 蔡格尼克效应（未完成事项）</text>
+  <text x="40" y="186" font-size="10.5" fill="#333">· 耶克斯-多德森倒U（情绪适度）</text>
+  <text x="40" y="204" font-size="10.5" fill="#333">· 编码特异性（存上下文向量）</text>
+
+  <rect x="240" y="90" width="200" height="120" rx="8" fill="#fff4e5" stroke="#f5a623"/>
+  <text x="250" y="112" font-size="11.5" font-weight="bold" fill="#b8860b">巩固/睡眠阶段</text>
+  <text x="250" y="132" font-size="10.5" fill="#333">· 突触稳态假说 SHY（睡眠全局降标）</text>
+  <text x="250" y="150" font-size="10.5" fill="#333">· 尖波涟漪重放（按显著度排队）</text>
+  <text x="250" y="168" font-size="10.5" fill="#333">· 突触标记与捕获（事后强化）</text>
+  <text x="250" y="186" font-size="10.5" fill="#333">· 间隔效应（重放调度扩间隔）</text>
+  <text x="250" y="204" font-size="10.5" fill="#333">· 多重痕迹理论（gist 是视图）</text>
+
+  <rect x="450" y="90" width="200" height="120" rx="8" fill="#e8f5e9" stroke="#2e7d32"/>
+  <text x="460" y="112" font-size="11.5" font-weight="bold" fill="#1b5e20">提取阶段</text>
+  <text x="460" y="132" font-size="10.5" fill="#333">· 语境依赖记忆（深夜想深夜事）</text>
+  <text x="460" y="150" font-size="10.5" fill="#333">· 提取诱发遗忘（抑制竞争者）</text>
+  <text x="460" y="168" font-size="10.5" fill="#333">· 海马体索引理论（索引→重构）</text>
+  <text x="460" y="186" font-size="10.5" fill="#333">· 前瞻记忆（记得以后要问的事）</text>
+  <text x="460" y="204" font-size="10.5" fill="#333">· 系列位置效应（首尾更牢）</text>
+
+  <rect x="150" y="230" width="380" height="110" rx="8" fill="#fce4ec" stroke="#c62828"/>
+  <text x="160" y="252" font-size="11.5" font-weight="bold" fill="#b71c1c">再巩固与重构（记忆的「可编辑窗口」）</text>
+  <text x="160" y="274" font-size="10.5" fill="#333">· 再巩固（Nadel/Hupbach）：提取后记忆进入不稳定态，可被当前情绪重染色</text>
+  <text x="160" y="294" font-size="10.5" fill="#333">· 模糊痕迹理论 FTT：逐字痕迹快衰减 / 要点痕迹持久 → 从要点重构 → 自信地记错</text>
+  <text x="160" y="314" font-size="10.5" fill="#333">· 图式同化（Bartlett）：旧记忆随时间向「典型故事」漂移</text>
+
+  <rect x="30" y="360" width="620" height="120" rx="8" fill="#f3e5f5" stroke="#8e24aa"/>
+  <text x="50" y="384" font-size="12.5" font-weight="bold" fill="#6a1b9a">对 CHUBBYFISH 价值最高的三个（治病 + 增味）</text>
+  <text x="50" y="408" font-size="11" fill="#333">① SHY 睡眠降标：替代 5000 行 FIFO 硬上限 —— 全局衰减 ×k，小的自然沉底，优雅防膨胀</text>
+  <text x="50" y="428" font-size="11" fill="#333">② FTT 双痕迹：逐字(快衰)+要点(持久) —— 「自信但细节记错」有了机制层，人格可信度↑</text>
+  <text x="50" y="448" font-size="11" fill="#333">③ 再巩固不稳定窗：每次召回后 N 轮内可被当前情绪重染色 —— mood congruence 从检索期扩到写入期</text>
+  <text x="50" y="470" font-size="10.5" fill="#2e7d32">已存在的近亲：49 号 idle_timing（睡眠调度宿主）· 47 号 affect_dynamics（情绪签名源）· 50 号账本（重放素材）</text>
+</svg>

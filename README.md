@@ -6,6 +6,8 @@
 >
 > 它**不替代**大模型的人格，也不做完整人类的仿真：只提供**性格锚定**（五维基线 + 关系状态 + 当前模式）与**人格相关记忆**（边界/承诺/冲突/偏好）；语言、知识与推理仍由 LLM 负责。详见 [`docs/2_设计.md`](<docs/2_设计.md>)。
 >
+> 2026-12-04 起，记忆层补上 SHY / FTT / 再巩固 / 标记捕获 / 开放回路 / 语境 / 提取遗忘，情绪层补上 6h 慢 mood；这些都可开关，ACT-R 数学未改。
+>
 > 当前版本已把“姿态锚”扩展为一个小型心智引擎：M1–M9 的自我/意图/他人/身体/情绪/注意/成长/价值/未来，以及 M10 的情绪回响与跨会话情绪弧。情绪会进入行为采样，但**不写 trait**；每条影响都有上限、可审计。架构见 [`docs/24_core_loop.md`](<docs/24_core_loop.md>)，情绪闭环见 [`docs/26_emotion_arc_closure.md`](<docs/26_emotion_arc_closure.md>)。
 >
 > 项目总览：[`docs/PROJECT_INTRODUCTION.md`](docs/PROJECT_INTRODUCTION.md)，重点介绍心智引擎、感知层与所用理论。
@@ -31,11 +33,33 @@ ASR base/small/流式
 30 天感知实验
 ```
 
-## 当前状态（冻结）
+## 2026-12-04 更新（已落地）
+
+| 层 | 新增 | 状态 |
+|---|---|---|
+| 记忆 | N-01 语义扩散边权 | 代码已落地，embedding 默认关闭 |
+| 记忆 | N-02 Hopfield 补全 | 独立原型，未接主召回 |
+| 记忆 | N-03 FoK τ 调制 | 训练原型完成；真实账本 14/200，未启用 |
+| 记忆 | N-04 语义 gist | 已接巩固链路，含情绪签名与血缘 |
+| 记忆 | T-01 SHY 睡眠降标 | 已接 `body_update(sleep)` |
+| 记忆 | T-02 FTT 双痕迹 | 12 turn 后返回 reconstructed gist |
+| 记忆 | T-03 再巩固窗口 | 首次召回只写 labile，二次才漂移 |
+| 记忆 | T-04 标记与捕获 | 弱记忆 tag，高唤醒回溯 +importance |
+| 记忆 | T-05 开放回路 | 承诺自动 open，可显式 close |
+| 记忆 | T-06 语境依赖 | hour / channel / topic 加成 |
+| 记忆 | T-07 提取诱发遗忘 | 竞争者 6 turn 内降概率，过期恢复 |
+| 情绪 | I-02 慢 mood | 6h 半衰期 + w=0.3，已启用 |
+| 情绪 | I-03 residue 退役 | 活跃人格默认关闭 |
+| 社会/量尺 | I-07 DAM、I-08 中文 LSM | 仅模型/量尺，未接行为 |
+| 身份 | E-08/E-09 | 暂缓，见 39 号计划表 |
+
+> 诚实边界：T 系列通过结构测试，不等于真人化验证；I-04 大步长 residue 仍未过 1e-6。
+
+## 当前状态（已解冻，开发中）
 
 ```text
-冻结点：code-freeze-2026-12-03
-开发/感知实例：D:\Chubbyfish · 8765 · schema 10
+当前开发点：lsm-chinese-2026-12-04-i08
+开发/感知实例：D:\Chubbyfish · 8765 · schema 11
 Observation Host：8767
 Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
 ```
@@ -63,6 +87,7 @@ liveness 自动作为身份门
 自动回复生成
 Sensory person_id → user_id 自动映射
 把观察直接写入 trait/affect/memory
+E-08/E-09: 多人身份绑定 / 说话人归属（暂缓）
 ```
 
 ### 感知栈
@@ -109,7 +134,7 @@ Sensory 插件不会直接改 trait/affect/memory；它只产生 `chubbyfish.obs
 
 Mao 的 8766 仍然跑 r6 冻结副本，不参与这次感知回路。
 
-架构图与路由图已在 2026-12-02 更新，见 [`docs/assets/architecture.png`](docs/assets/architecture.png) 与 [`docs/assets/routing.png`](docs/assets/routing.png)。
+架构图与路由图已在 2026-12-04 更新，见 [`docs/assets/architecture-2026-12-04.svg`](docs/assets/architecture-2026-12-04.svg) 与 [`docs/assets/routing-decision-2026-12-04.svg`](docs/assets/routing-decision-2026-12-04.svg)。
 
 本仓库是提交给 DSH / DSH Nest 的**调研 + 可运行原型**。它同时包含：
 
@@ -350,13 +375,13 @@ CI 在 `.github/workflows/ci.yml`，与本地脚本同一组检查，不安装�
 
 ## 架构
 
-![Chubbyfish 架构](docs/assets/architecture.png)
+![Chubbyfish 架构](docs/assets/architecture-2026-12-04.svg)
 
-> 当前架构包含：宿主状态（self / user / intentions / body / development / future / emotion objects）→ 记忆召回与情绪回响 → affect 驱动（event / body / future / episode / echo / rumination / morality）→ 决策 → 情绪 episode 弧 → 修复/关系软上限 → 写回。
+> 当前架构分六层：输入/宿主 → 路由与状态 → 记忆（ACT-R + T-01…T-07 + 神经调制器）→ 情绪（fast affect + 6h slow mood）→ 决策（logit / softmax / guards）→ 输出与证据链。神经层全部可拆；关闭后退回纯 ACT-R。
 
 ### 路由与决策流
 
-![路由与决策流](docs/assets/routing.png)
+![路由与决策流](docs/assets/routing-decision-2026-12-04.svg)
 
 ### 一次决策的真实顺序
 
@@ -364,14 +389,21 @@ CI 在 `.github/workflows/ci.yml`，与本地脚本同一组检查，不安装�
 输入 text / scenario / events / feedback
   → ScenarioRouter
   → 装载宿主状态（self / user / intentions / body / development / future / emotion objects）
-  → recall（ACT-R + mood bias）+ echo / knot relief
+  → 记忆候选：FTT 视图（T-02）→ ACT-R B + 语义边（N-01）
+       + SHY offset（T-01）+ loop_boost（T-05）
+       + context_boost（T-06）− RIF（T-07）
+  → P(recall)=sigmoid((A−τ)/s)，加噪声后概率命中
+  → echo / knot relief
   → ambient affect（body / future / episode carryover / rumination）
-  → apply_events + affect（bounds / max_abs_delta）
+  → apply_events + fast affect；slow mood（I-02）独立推进
+  → T-04 高唤醒 capture 弱记忆
   → appraisal + goals + adaptive（relationship_tie）
-  → emotion episode merge / repair / reconsolidation
-  → utility → EBA mask → softmax → sample
+  → emotion episode merge / repair
+  → T-03 首次召回只写 labile；窗口内二次才漂移 affect_tag
+  → logits → EBA mask → softmax → sample
   → behavior / sequence / visual / style
   → morality → affect；action/regulation cost → body
+  → memory admit（哈希 / person_id / context）+ FTT 标记
   → user_model.emotional_stance / session state / audit
   → chat_directive / visual intent
 ```
@@ -385,7 +417,7 @@ morality 在采样后才计算（影响本轮 visual/style 与下一轮）
 repair 在采样前关闭 unresolved
 ```
 
-### 状态与 schema 10
+### 状态与 schema 11
 
 | 表 / 状态 | 作用 |
 |---|---|
@@ -398,9 +430,10 @@ repair 在采样前关闭 unresolved
 | `anticipations` | future episodes / hope / fear |
 | `emotion_objects` | 跨 session 情绪对象（按 user_id，48h 半衰） |
 | `screen_percepts` | 显式屏幕观察（TTL、脱敏、不可信） |
+| `person_identities` | 稳定人物身份 / name confidence / 外部标识 |
 | `session.state["emotion_episodes"]` | 跨轮离散情绪 |
-| `personality_memory.jsonl` | affect_tag / emotion_knot / ACT-R 访问 |
-| `audit.jsonl` | 全链路审计 |
+| `personality_memory.jsonl` | affect_tag / emotion_knot / ACT-R 访问 / FTT / SHY / context |
+| `audit.jsonl` / `memory_audit.jsonl` | 全链路审计 / 内容哈希链 |
 
 情绪弧：
 
@@ -421,17 +454,17 @@ episode → session → emotion_objects → emotion_knot memory
 | 桌宠/LLM 接入（`integrations/`） | 27 | 2,836 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/` + `experiments/`） | 40 | 5,439 |
-| 工具脚本（`scripts/`） | 18 | 2,547 |
+| 工具脚本（`scripts/`） | 19 | 2,823 |
 | 合约（`contracts/`） | 14 | 4,741 |
-| 文档（`docs/`） | 73 | 13,982 |
-| 其他（根目录 / CI / 资源） | 57 | 7,128 |
-| **合计** | **393** | **约 5.60 万行** |
+| 文档（`docs/`） | 84 | 16,458 |
+| 其他（根目录 / CI / 资源） | 57 | 7,180 |
+| **合计** | **402** | **约 6.04 万行** |
 
-仓库 tracked 文件 372 个（369 个文本 + 3 个二进制）。文本合计 56,023 行；其中 Python 26653 行。测试：403 个 Python + 19 个 Node。
+仓库 tracked 文件 402 个（399 个文本 + 3 个二进制）。文本合计 60,433 行；其中 Python 29,110 行。测试：403 个 Python + 19 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 
-图由 [`scripts/make_diagrams.py`](scripts/make_diagrams.py) 生成（Pillow）。
+图由 [`scripts/make_readme_diagrams.py`](scripts/make_readme_diagrams.py) 生成（纯 SVG，无 Graphviz 依赖）。
 
 ## 目录
 
@@ -462,8 +495,15 @@ chubbyfish/              组件实现
   emotion.py                episode / regulation / repair / relationship_tie
   morality.py               价值一致性与 pride/guilt/shame
   echo.py                   记忆情绪回响与非对称衰减
+  attachment.py             DAM 依恋模型（离线原型）
+  lsm.py                    中文 LSM 九类虚词量尺
   memory/                   ACT-R / admission / echo / consolidation
-service/                    HTTP sidecar：/decide + 状态接口 + schema 10
+    activated.py            ACT-R 概率召回 + 扩散 + RIF
+    ftt.py                  verbatim → gist 视图
+    hopfield.py             现代 Hopfield 补全原型
+    fok.py                  FoK τ 调制训练原型
+    context.py              hour/channel/topic 语境
+service/                    HTTP sidecar：/decide + 状态接口 + schema 11
 integrations/               LLM 适配器 + 端到端对话 demo
 dsh-plugin/                 DSH Host 插件（工具模式适配器）
 research/stat_model/        人格状态空间模型的仿真与参数恢复
@@ -490,7 +530,7 @@ out/                       运行产物（报告、图、权重、审计日志�
 }
 ```
 
-开启后只改变 memory relevance，不替代 ACT-R，也不影响 trait/affect。
+开启后只改变 memory relevance（含 N-01 语义扩散边权），不替代 ACT-R，也不影响 trait/affect。
 
 本地 provider：
 
@@ -880,18 +920,30 @@ POST /v1/decide
 |---|---|---|
 | GET | `/v1/health` | 版本 / 会话数 / schema |
 | GET | `/v1/personalities` | 人格列表 |
+| GET | `/v1/plugins` | 插件 / 感知源状态 |
+| GET/POST | `/v1/perception` | 显式观察与清理 |
 | GET/POST | `/v1/self` | 自我模型 |
 | GET/POST | `/v1/intentions` | 意图 / 前瞻记忆 |
 | GET/POST | `/v1/user` | 用户模型 / emotional_stance |
-| GET/POST | `/v1/body` | 身体状态 |
+| GET/POST | `/v1/person` | 稳定人物身份 / face / voice 标识 |
+| GET/POST | `/v1/body` | 身体状态；`sleep` 触发 SHY |
 | GET/POST | `/v1/development` | 技能 / 经历 |
 | GET/POST | `/v1/future` | 期待 / 担忧 |
 | GET | `/v1/emotions` | 跨 session 情绪对象 |
-| POST | `/v1/memory/recall` | 手动召回 |
+| POST | `/v1/affect` | 单独推进 affect / mood（不写记忆） |
+| POST | `/v1/memory/recall` | 手动召回（仍走 FTT / ACT-R） |
 | POST | `/v1/memory/admit` | 手动准入 |
+| POST | `/v1/memory/delete` | 删除记忆 |
+| POST | `/v1/memory/correct` | 修正记忆文本 |
 | GET | `/v1/audit` | 审计回放 |
+| GET | `/v1/telemetry` | 遥测 / 观测状态 |
+| GET | `/v1/weights` | 当前人格权重 |
 | POST | `/v1/decide` | 主决策 |
 | POST | `/v1/explain` | 查表后端的精确贡献 |
+| POST | `/v1/reset` | 重置会话 |
+| POST | `/v1/rotate` | 轮换 bearer token |
+
+> 只有 `/v1/decide` 会推进完整决策；其余接口读写状态或证据，不改变行为。
 
 
 ## 接真实 LLM

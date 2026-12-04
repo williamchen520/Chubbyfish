@@ -25,12 +25,12 @@
 
 ```
 chubbyfish/          核心：traits / affect / emotion / adaptive / engine / memory / prompting
-service/             HTTP sidecar：app / store（schema 9）/ 审计与会话
+service/             HTTP sidecar：app / store（schema 11）/ 审计与会话
 contracts/           行为池、场景、人格、配置 schema（唯一事实源）
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               403 个 Python 测试 + 11 个 Node 测试
+tests/               403 个 Python 测试 + 19 个 Node 测试
 ```
 
 ## 快速开始
@@ -83,10 +83,14 @@ python scripts/check.py      # compile + Python + Node + patch check
 
 - [身份归属与多人物隐私算法调研](52_identity_attribution_algorithms.md)：face/voice、open-set、diarization、ASD、模板保护。
 
-- [CLS 神经记忆混合](53_cls_neural_memory_hybrid.md)：N-01 语义边权已落地，默认关闭。
+- [CLS 神经记忆混合](53_cls_neural_memory_hybrid.md)：N-01～N-04 原型与落地状态。
 
-- [神经科学记忆理论](54_neuroscience_memory_theories.md)：SHY、FTT、再巩固等生命周期机制。
+- [神经科学记忆理论](54_neuroscience_memory_theories.md)：T-01～T-07 生命周期机制与执行结果。
 
 - [学科层级导航](55_science_layer_navigation.md)：七层地图与现成算法成色。
 
-- [开源实现清单](56_opensource_implementation_inventory.md)：ALMA、I-02/I-03、依赖与许可判定。
+- [开源实现清单](56_opensource_implementation_inventory.md)：ALMA、I-02～I-08、依赖与许可判定。
+
+- [社会层统计模型](57_social_layer_statistical_models.md)：依恋 / 社会基线 / 关系更新的可计算层。
+- [架构图（2026-12-04）](assets/architecture-2026-12-04.svg)：六层架构与可拆神经调制器。
+- [路由与决策流（2026-12-04）](assets/routing-decision-2026-12-04.svg)：`/v1/decide` 的真实执行次序。

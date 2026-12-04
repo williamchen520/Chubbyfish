@@ -1,0 +1,64 @@
+<svg width="100%" viewBox="0 0 680 336" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>社会层九项模型的落地深度</title>
+<desc>三档：有维护的开源库、有实验范式但无成品、只有论文。底部是产业侧仅有的两处指名落地。</desc>
+
+<text x="40" y="26" font-family="system-ui,sans-serif" font-size="12.5" font-weight="500" fill="#085041" dominant-baseline="central">① 有维护的库 · 但只吃问卷</text>
+<text x="242" y="26" font-family="system-ui,sans-serif" font-size="12.5" font-weight="500" fill="#0C447C" dominant-baseline="central">② 有范式 · 无成品</text>
+<text x="444" y="26" font-family="system-ui,sans-serif" font-size="12.5" font-weight="500" fill="#633806" dominant-baseline="central">③ 只有论文 · 须自建</text>
+
+<rect x="40" y="42" width="195" height="196" rx="10" fill="none" stroke="#D3D1C7" stroke-width="0.5"/>
+<rect x="242" y="42" width="195" height="196" rx="10" fill="none" stroke="#D3D1C7" stroke-width="0.5"/>
+<rect x="444" y="42" width="196" height="196" rx="10" fill="none" stroke="#D3D1C7" stroke-width="0.5"/>
+
+<rect x="50" y="54" width="175" height="38" rx="7" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="60" y="68" font-family="system-ui,sans-serif" font-size="12" font-weight="500" fill="#085041" dominant-baseline="central">SRM 社会关系模型</text>
+<text x="60" y="83" font-family="system-ui,sans-serif" font-size="10" fill="#0F6E56" dominant-baseline="central">CRAN roundRobinR · TripleR</text>
+
+<rect x="50" y="100" width="175" height="38" rx="7" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="60" y="114" font-family="system-ui,sans-serif" font-size="12" font-weight="500" fill="#085041" dominant-baseline="central">主观逻辑 · Beta 声誉</text>
+<text x="60" y="129" font-family="system-ui,sans-serif" font-size="10" fill="#0F6E56" dominant-baseline="central">doxa · eslimpp · go-subjlogic</text>
+
+<rect x="50" y="146" width="175" height="38" rx="7" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="60" y="160" font-family="system-ui,sans-serif" font-size="12" font-weight="500" fill="#085041" dominant-baseline="central">逆向规划 BIP</text>
+<text x="60" y="175" font-family="system-ui,sans-serif" font-size="10" fill="#0F6E56" dominant-baseline="central">AutoToM · NeurIPS 2025</text>
+
+<rect x="50" y="192" width="175" height="38" rx="7" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+<text x="60" y="206" font-family="system-ui,sans-serif" font-size="12" font-weight="500" fill="#085041" dominant-baseline="central">人际圆周</text>
+<text x="60" y="221" font-family="system-ui,sans-serif" font-size="10" fill="#0F6E56" dominant-baseline="central">circumplex 只做量表和 SSM</text>
+
+<rect x="252" y="54" width="175" height="38" rx="7" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="262" y="68" font-family="system-ui,sans-serif" font-size="12" font-weight="500" fill="#0C447C" dominant-baseline="central">排斥 TNTM</text>
+<text x="262" y="83" font-family="system-ui,sans-serif" font-size="10" fill="#185FA5" dominant-baseline="central">Cyberball 范式 · HRI 多次复现</text>
+
+<rect x="252" y="100" width="175" height="38" rx="7" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="262" y="114" font-family="system-ui,sans-serif" font-size="12" font-weight="500" fill="#0C447C" dominant-baseline="central">level-k 认知层级</text>
+<text x="262" y="129" font-family="system-ui,sans-serif" font-size="10" fill="#185FA5" dominant-baseline="central">CHBench · 自驾 CHARMS</text>
+
+<rect x="252" y="146" width="175" height="38" rx="7" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="262" y="160" font-family="system-ui,sans-serif" font-size="12" font-weight="500" fill="#0C447C" dominant-baseline="central">LSM 语言风格匹配</text>
+<text x="262" y="175" font-family="system-ui,sans-serif" font-size="10" fill="#185FA5" dominant-baseline="central">公式可抄，词表收费</text>
+
+<rect x="252" y="192" width="175" height="38" rx="7" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+<text x="262" y="206" font-family="system-ui,sans-serif" font-size="12" font-weight="500" fill="#0C447C" dominant-baseline="central">互动对齐</text>
+<text x="262" y="221" font-family="system-ui,sans-serif" font-size="10" fill="#185FA5" dominant-baseline="central">personage-primed（研究系统）</text>
+
+<rect x="454" y="54" width="176" height="38" rx="7" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="464" y="68" font-family="system-ui,sans-serif" font-size="12" font-weight="500" fill="#633806" dominant-baseline="central">依恋 DAM</text>
+<text x="464" y="83" font-family="system-ui,sans-serif" font-size="10" fill="#854F0B" dominant-baseline="central">单篇 ABM · 12 引 · 无代码</text>
+
+<rect x="454" y="100" width="176" height="38" rx="7" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="464" y="114" font-family="system-ui,sans-serif" font-size="12" font-weight="500" fill="#633806" dominant-baseline="central">中文 LSM 词表</text>
+<text x="464" y="129" font-family="system-ui,sans-serif" font-size="10" fill="#854F0B" dominant-baseline="central">九类虚词须自建</text>
+
+<rect x="454" y="146" width="176" height="38" rx="7" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="464" y="160" font-family="system-ui,sans-serif" font-size="12" font-weight="500" fill="#633806" dominant-baseline="central">排斥三阶段常数</text>
+<text x="464" y="175" font-family="system-ui,sans-serif" font-size="10" fill="#854F0B" dominant-baseline="central">无发表数值，只能调</text>
+
+<rect x="454" y="192" width="176" height="38" rx="7" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+<text x="464" y="206" font-family="system-ui,sans-serif" font-size="12" font-weight="500" fill="#633806" dominant-baseline="central">圆周互补的 σ</text>
+<text x="464" y="221" font-family="system-ui,sans-serif" font-size="10" fill="#854F0B" dominant-baseline="central">效应量弱于理论，须放大噪声</text>
+
+<rect x="40" y="256" width="600" height="62" rx="10" fill="#F1EFE8" stroke="#D3D1C7" stroke-width="0.5"/>
+<text x="56" y="276" font-family="system-ui,sans-serif" font-size="12" fill="#5F5E5A" dominant-baseline="central">产业侧能指名的只有两处</text>
+<text x="56" y="296" font-family="system-ui,sans-serif" font-size="11.5" fill="#2C2C2A" dominant-baseline="central">level-k → Polymetis 定价工具；主观逻辑 → 车载信任（Ulm）与 agent 信任层</text>
+</svg>

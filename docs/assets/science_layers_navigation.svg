@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 600" font-family="system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif">
+  <rect width="680" height="600" fill="#ffffff"/>
+  <text x="340" y="26" text-anchor="middle" font-size="17" font-weight="600" fill="#1f2933">模拟「人」的七层学科地图：现成算法导航</text>
+  <text x="340" y="45" text-anchor="middle" font-size="12" fill="#52606d">底色 = 算法成色；灰色 = 引擎已在用；括号内数字 = 对应文档编号</text>
+
+  <!-- 7 意义层 -->
+  <rect x="20" y="55" width="130" height="54" rx="6" fill="#f5f7fa" stroke="#c5ccd3"/>
+  <text x="85" y="78" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2933">⑦ 意义层</text>
+  <text x="85" y="96" text-anchor="middle" font-size="11" fill="#52606d">年</text>
+  <rect x="165" y="68" width="176" height="28" rx="14" fill="#fdeaea" stroke="#c96b6b"/>
+  <text x="253" y="86" text-anchor="middle" font-size="12" fill="#1f2933">叙事身份（救赎/污染序列）</text>
+  <text x="352" y="86" font-size="12" fill="#7b8794">只有编码手册，没有算法</text>
+
+  <!-- 5 历时层 -->
+  <rect x="20" y="125" width="130" height="54" rx="6" fill="#f5f7fa" stroke="#c5ccd3"/>
+  <text x="85" y="148" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2933">⑤ 历时层</text>
+  <text x="85" y="166" text-anchor="middle" font-size="11" fill="#52606d">月 – 年</text>
+  <rect x="165" y="138" width="236" height="28" rx="14" fill="#e3f1e7" stroke="#4f9b63"/>
+  <text x="283" y="156" text-anchor="middle" font-size="12" fill="#1f2933">Rescorla–Wagner / ACT-R 效用学习</text>
+  <rect x="411" y="138" width="120" height="28" rx="14" fill="#fdeaea" stroke="#c96b6b"/>
+  <text x="471" y="156" text-anchor="middle" font-size="12" fill="#1f2933">人格漂移</text>
+  <text x="542" y="156" font-size="12" fill="#7b8794">无公认算法</text>
+
+  <!-- 6 社会层 -->
+  <rect x="20" y="195" width="130" height="54" rx="6" fill="#f5f7fa" stroke="#c5ccd3"/>
+  <text x="85" y="218" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2933">⑥ 社会层</text>
+  <text x="85" y="236" text-anchor="middle" font-size="11" fill="#52606d">分钟 – 月</text>
+  <rect x="165" y="208" width="236" height="28" rx="14" fill="#e3f1e7" stroke="#4f9b63"/>
+  <text x="283" y="226" text-anchor="middle" font-size="12" fill="#1f2933">依恋：安全基地 ABM / DAM / 耦合振子</text>
+  <rect x="411" y="208" width="132" height="28" rx="14" fill="#e3f1e7" stroke="#4f9b63"/>
+  <text x="477" y="226" text-anchor="middle" font-size="12" fill="#1f2933">语言风格匹配 LSM</text>
+  <rect x="553" y="208" width="104" height="28" rx="14" fill="#fdeaea" stroke="#c96b6b"/>
+  <text x="605" y="226" text-anchor="middle" font-size="12" fill="#1f2933">印象管理</text>
+
+  <!-- 4 表达层 -->
+  <rect x="20" y="265" width="130" height="54" rx="6" fill="#f5f7fa" stroke="#c5ccd3"/>
+  <text x="85" y="288" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2933">④ 表达层</text>
+  <text x="85" y="306" text-anchor="middle" font-size="11" fill="#52606d">毫秒 – 分钟</text>
+  <rect x="165" y="278" width="128" height="28" rx="14" fill="#e3f1e7" stroke="#4f9b63"/>
+  <text x="229" y="296" text-anchor="middle" font-size="12" fill="#1f2933">RSA 理性言语行为</text>
+  <rect x="303" y="278" width="150" height="28" rx="14" fill="#e3f1e7" stroke="#4f9b63"/>
+  <text x="378" y="296" text-anchor="middle" font-size="12" fill="#1f2933">面子威胁 W = D + P + R</text>
+  <rect x="463" y="278" width="150" height="28" rx="14" fill="#e3f1e7" stroke="#4f9b63"/>
+  <text x="538" y="296" text-anchor="middle" font-size="12" fill="#1f2933">前景理论 · 双曲贴现</text>
+
+  <!-- 3 认知层 -->
+  <rect x="20" y="335" width="130" height="54" rx="6" fill="#f5f7fa" stroke="#c5ccd3"/>
+  <text x="85" y="358" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2933">③ 认知层</text>
+  <text x="85" y="376" text-anchor="middle" font-size="11" fill="#52606d">秒 – 分钟</text>
+  <rect x="165" y="348" width="214" height="28" rx="14" fill="#eceff3" stroke="#9aa5b1"/>
+  <text x="272" y="366" text-anchor="middle" font-size="12" fill="#3e4c59">ACT-R / 大五 / PAD / 情绪回响</text>
+  <text x="390" y="366" font-size="12" fill="#7b8794">覆盖最深，已在用</text>
+
+  <!-- 2 神经层 -->
+  <rect x="20" y="405" width="130" height="54" rx="6" fill="#f5f7fa" stroke="#c5ccd3"/>
+  <text x="85" y="428" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2933">② 神经层</text>
+  <text x="85" y="446" text-anchor="middle" font-size="11" fill="#52606d">毫秒 – 年</text>
+  <rect x="165" y="418" width="196" height="28" rx="14" fill="#fff1d6" stroke="#d59a2b"/>
+  <text x="263" y="436" text-anchor="middle" font-size="12" fill="#1f2933">CLS / Hopfield（53 号）</text>
+  <rect x="371" y="418" width="230" height="28" rx="14" fill="#fff1d6" stroke="#d59a2b"/>
+  <text x="486" y="436" text-anchor="middle" font-size="12" fill="#1f2933">SHY / FTT / 再巩固（54 号）</text>
+
+  <!-- 1 身体层 -->
+  <rect x="20" y="475" width="130" height="54" rx="6" fill="#f5f7fa" stroke="#c5ccd3"/>
+  <text x="85" y="498" text-anchor="middle" font-size="13" font-weight="600" fill="#1f2933">① 身体层</text>
+  <text x="85" y="516" text-anchor="middle" font-size="11" fill="#52606d">分钟 – 天</text>
+  <rect x="165" y="488" width="112" height="28" rx="14" fill="#e3f1e7" stroke="#4f9b63"/>
+  <text x="221" y="506" text-anchor="middle" font-size="12" fill="#1f2933">ALMA/WASABI</text>
+  <rect x="287" y="488" width="80" height="28" rx="14" fill="#e3f1e7" stroke="#4f9b63"/>
+  <text x="327" y="506" text-anchor="middle" font-size="12" fill="#1f2933">激素模型</text>
+  <rect x="377" y="488" width="80" height="28" rx="14" fill="#e3f1e7" stroke="#4f9b63"/>
+  <text x="417" y="506" text-anchor="middle" font-size="12" fill="#1f2933">稳态驱力</text>
+  <rect x="467" y="488" width="92" height="28" rx="14" fill="#e3f1e7" stroke="#4f9b63"/>
+  <text x="513" y="506" text-anchor="middle" font-size="12" fill="#1f2933">昼夜双过程</text>
+  <rect x="569" y="488" width="64" height="28" rx="14" fill="#fdeaea" stroke="#c96b6b"/>
+  <text x="601" y="506" text-anchor="middle" font-size="12" fill="#1f2933">内感受</text>
+
+  <!-- 图例 -->
+  <rect x="165" y="552" width="14" height="14" rx="3" fill="#e3f1e7" stroke="#4f9b63"/>
+  <text x="186" y="564" font-size="12" fill="#3e4c59">A 公式与参数已发表</text>
+  <rect x="320" y="552" width="14" height="14" rx="3" fill="#fff1d6" stroke="#d59a2b"/>
+  <text x="341" y="564" font-size="12" fill="#3e4c59">B 有算法，需改造</text>
+  <rect x="446" y="552" width="14" height="14" rx="3" fill="#fdeaea" stroke="#c96b6b"/>
+  <text x="467" y="564" font-size="12" fill="#3e4c59">C 只有理论或手册</text>
+  <rect x="586" y="552" width="14" height="14" rx="3" fill="#eceff3" stroke="#9aa5b1"/>
+  <text x="607" y="564" font-size="12" fill="#3e4c59">已在用</text>
+</svg>
