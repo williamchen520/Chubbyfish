@@ -1327,6 +1327,14 @@
             "verbatim_ttl_turns": {"type": "integer", "minimum": 1, "maximum": 10000}
           }
         },
+        "zeigarnik": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "boost": {"type": "number", "minimum": 0, "maximum": 2}
+          }
+        },
         "tagging": {
           "type": "object",
           "additionalProperties": false,

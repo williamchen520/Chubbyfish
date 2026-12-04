@@ -1,6 +1,6 @@
 # 神经科学记忆理论应用清单：按生命周期落点（预研）
 
-状态：预研计划（T-01 SHY、T-02 FTT、T-03 再巩固、T-04 标记捕获已落地）  
+状态：预研计划（T-01～T-05 已落地）  
 日期：2026-12-04  
 代码冻结：Chubbyfish `b2bd3d1`（同 50/53 号文档冻结标记口径）
 
@@ -431,4 +431,51 @@ test_strong_memory_is_not_tagged
 窗口按 turn 计算
 高唤醒只捕获未 captured 的行
 不做真实对话的强化效果评估
+```
+
+## 13. T-05 执行结果（2026-12-04）
+
+已实现：
+
+```text
+memory.configure_zeigarnik(cfg)
+memory.list_open_loops(session_id)
+memory.close_loop(session_id, memory_id, current_turn)
+```
+
+自动打开：
+
+```text
+admission.forced_reason == "promise_contract"
+  → loop_status = "open"
+  → loop_boost = 0.4
+```
+
+召回：
+
+```text
+loop_status == "open"
+  → A_eff += loop_boost
+```
+
+关闭：
+
+```text
+close_loop()
+  → loop_status = "closed"
+  → loop_boost 不再参与
+```
+
+测试：
+
+```text
+test_promise_opens_zeigarnik_loop
+```
+
+边界：
+
+```text
+只有 promise_contract 自动打开
+普通话题不会自动变成 open loop
+没有做真实对话的“惦记”评估
 ```

@@ -101,6 +101,11 @@ class PersonalityMemory:
         self.ftt_enabled = bool(cfg.get("enabled", False))
         self.ftt_ttl_turns = max(1, int(cfg.get("verbatim_ttl_turns", 12)))
 
+    def configure_zeigarnik(self, cfg: Optional[Dict]) -> None:
+        cfg = cfg or {}
+        self.zeigarnik_enabled = bool(cfg.get("enabled", False))
+        self.zeigarnik_boost = float(cfg.get("boost", 0.4))
+
     def configure_tagging(self, cfg: Optional[Dict]) -> None:
         cfg = cfg or {}
         self.tagging_enabled = bool(cfg.get("enabled", False))
@@ -139,6 +144,29 @@ class PersonalityMemory:
             encoding="utf-8",
         )
         self._stamp = self._current_stamp()
+
+    def close_loop(self, session_id: str, memory_id: str,
+                   current_turn: Optional[int] = None) -> Optional[Dict]:
+        with self._lock:
+            self._ensure_loaded()
+            for row in self._cache.get(session_id, []):
+                if str(row.get("memory_id")) != str(memory_id):
+                    continue
+                row["loop_status"] = "closed"
+                row["loop_closed_at"] = int(current_turn) if current_turn is not None else 0
+                self._flush()
+                try:
+                    self._audit.append("close_loop", row)
+                except Exception:
+                    pass
+                return row
+        return None
+
+    def list_open_loops(self, session_id: str) -> List[Dict]:
+        with self._lock:
+            self._ensure_loaded()
+            return [dict(row) for row in self._cache.get(session_id, [])
+                    if row.get("loop_status") == "open"]
 
     def capture(self, session_id: str, turn: int, arousal: float,
                 threshold: Optional[float] = None,
@@ -241,6 +269,12 @@ class PersonalityMemory:
                "memory_id": memory_id or _content_address(session_id, turn, text),
                "status": "active",
                "ts": stamp}
+        if (getattr(self, "zeigarnik_enabled", False)
+                and isinstance(admission, dict)
+                and admission.get("forced_reason") == "promise_contract"):
+            row["loop_status"] = "open"
+            row["loop_boost"] = round(float(getattr(self, "zeigarnik_boost", 0.4)), 6)
+            row["loop_opened_at"] = int(turn)
         if getattr(self, "tagging_enabled", False) and float(row["importance"]) < float(getattr(self, "tag_weak_importance", 6.0)):
             row["tagged_at"] = int(turn)
             row["tagged_until"] = int(turn) + int(getattr(self, "tag_window_turns", 4))

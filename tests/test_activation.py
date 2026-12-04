@@ -84,7 +84,7 @@ class ActivationTest(unittest.TestCase):
     def test_score_has_components(self):
         info = activation_score([5], 5, 1.0, 9.0, CFG, random.Random(1))
         self.assertGreater(info["probability"], 0.5)
-        self.assertEqual(set(info), {"activation", "base", "mood", "sleep_offset", "semantic", "importance", "noise", "probability", "level"})
+        self.assertEqual(set(info), {"activation", "base", "mood", "sleep_offset", "loop_boost", "semantic", "importance", "noise", "probability", "level"})
 
 
 class ActivatedMemoryTest(unittest.TestCase):

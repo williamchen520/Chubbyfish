@@ -1010,6 +1010,10 @@
       "window_turns": 4,
       "arousal_threshold": 0.6,
       "boost": 1.0
+    },
+    "zeigarnik": {
+      "enabled": true,
+      "boost": 0.4
     }
   },
   "goals": {

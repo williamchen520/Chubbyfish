@@ -142,6 +142,7 @@ def activation_score(
     mood_dev: Sequence[float] | None = None,
     affect_tag: Dict | None = None,
     sleep_offset: float = 0.0,
+    loop_boost: float = 0.0,
 ) -> Dict[str, float | str]:
     if access_times is not None and current_time is not None:
         base = base_activation_time(
@@ -150,7 +151,7 @@ def activation_score(
     else:
         base = base_activation(access_turns, current_turn, float(cfg.get("decay", 0.5)))
     mood_term = float(cfg.get("mood_weight", 0.0)) * mood_congruence(mood_dev, affect_tag)
-    base += mood_term + float(sleep_offset)
+    base += mood_term + float(sleep_offset) + float(loop_boost)
     semantic = float(cfg.get("semantic_weight", 1.0)) * _clamp(relevance)
     importance_term = float(cfg.get("importance_weight", 0.15)) * ((float(importance) - 5.0) / 5.0)
     noise = 0.0
@@ -165,6 +166,7 @@ def activation_score(
         "base": round(base, 4),
         "mood": round(mood_term, 4),
         "sleep_offset": round(float(sleep_offset), 4),
+        "loop_boost": round(float(loop_boost), 4),
         "semantic": round(semantic, 4),
         "importance": round(importance_term, 4),
         "noise": round(noise, 4),

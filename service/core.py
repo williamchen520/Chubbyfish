@@ -357,6 +357,7 @@ class ChubbyService:
         cfg = self.config(personality)
         self.memory.configure_ftt(cfg.memory_cfg.get("ftt", {}))
         self.memory.configure_tagging(cfg.memory_cfg.get("tagging", {}))
+        self.memory.configure_zeigarnik(cfg.memory_cfg.get("zeigarnik", {}))
         self_record = self.store.get_self_model(personality)
         self_model = self_model_module.normalize(
             self_record, personality, cfg.display_name

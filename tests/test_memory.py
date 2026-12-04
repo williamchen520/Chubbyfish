@@ -315,6 +315,20 @@ class MemoryTest(unittest.TestCase):
         row = memory.add("s1", 1, "重要边界", "set_boundary", importance=9.0)
         self.assertNotIn("tagged_until", row)
 
+    def test_promise_opens_zeigarnik_loop(self):
+        memory = PersonalityMemory(Path(self.tmp.name) / "loop.jsonl")
+        memory.configure_zeigarnik({"enabled": True, "boost": 0.4})
+        row = memory.add(
+            "s1", 1, "我答应帮你查资料", "deliberate",
+            admission={"forced_reason": "promise_contract", "decision": "STORE"},
+        )
+        self.assertEqual(row["loop_status"], "open")
+        self.assertGreater(row["loop_boost"], 0)
+        self.assertEqual(len(memory.list_open_loops("s1")), 1)
+        memory.close_loop("s1", row["memory_id"], current_turn=3)
+        self.assertEqual(memory.list_open_loops("s1"), [])
+        self.assertEqual(row["loop_status"], "closed")
+
 
 if __name__ == "__main__":
     unittest.main()
