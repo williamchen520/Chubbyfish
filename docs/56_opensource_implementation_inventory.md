@@ -1,9 +1,9 @@
 # 56. 开源实现清单与接入判定
 
-> 状态：调研完成；I-02/I-03/I-04 已实现
+> 状态：调研完成；I-02/I-03 已实现，I-04 部分满足，I-05 已对拍
 > 日期：2026-12-04
 > 范围：55 号导航图里登记过的算法，逐条查开源实现；给许可、成熟度、接入方式和验收标准
-> 关联：[55 学科层级导航](55_science_layer_navigation.md)（算法从哪来）、[53 CLS](53_cls_neural_memory_hybrid.md)、[54 神经科学记忆理论](54_neuroscience_memory_theories.md)、[50 证据链与效能账本](50_memory_audit_and_efficacy_pre_research.md)
+> 关联：[55 学科层级导航](55_science_layer_navigation.md)（算法从哪来）、[57 社会层统计模型](57_social_layer_statistical_models.md)（⑥ 层展开）、[53 CLS](53_cls_neural_memory_hybrid.md)、[54 神经科学记忆理论](54_neuroscience_memory_theories.md)、[50 证据链与效能账本](50_memory_audit_and_efficacy_pre_research.md)
 > 探针：`D:/Live2D/probes/affect_layer_probe/`（仓库外，不依赖项目代码）
 
 ---
@@ -123,6 +123,8 @@ DSH 社区的 TypeScript 插件，MIT，7 种激素 + 昼夜基线 + 事件驱�
 
 DAM 论文（Gagliardi 2022，Frontiers in Psychology，开放获取）方程完整，按论文写 60~80 行是可行的。**这是 ⑥ 层唯一的路径**，且必须自己写。
 
+> 社会层其它三族（SRM 方差分解、贝叶斯读心、人际圆周互补）与关系状态的落地形态，见 [57 社会层统计模型](57_social_layer_statistical_models.md)。本文只做实现判定，57 号做模型展开。
+
 ### 3.8 叙事身份（⑦）
 
 只有编码手册（McAdams 的 redemption / contamination 序列），没有算法。这条在 55 号里已经标 C，本轮确认：**搜索无果，不是没找到，是确实没有**。
@@ -230,7 +232,7 @@ rate 越大，"留在基线上的偏移"越多，但**半衰期并不变长**（
 | I-02 | 心境层最小实现设计（双时间常数，慢层 6 h，w ∈ {0.2, 0.3}） | P0 | I-01、§35 | 30 天流拟合半衰期落在 180–240 min；文档写清"6 h 是标定值不是论文值" | 0.5 d |
 | I-03 | `residue` 语义裁决：改注释 / 改成带泄漏的积分器 / 退役 | P0 | I-02 | 三选一，写进 47 号并附本文 §5 数据 | 0.5 d |
 | I-04 | residue drift 乘 dt（快进场景少算 8 倍） | P1 | I-03 | 同一段间隔，`dt=1 × n` 与 `dt=n × 1` 的参照点偏移差 < 1e-6 | 0.1 d |
-| I-05 | ALMA 进 `probes/` 当对拍基准（不进引擎） | P1 | — | 同一事件序列，两边的"峰值 / 回归时间"能出一张对照表 | 0.5 d |
+| I-05 | ALMA 进 `probes/` 当对拍基准（不进引擎） | P1 | — | 已完成，见 §9 | 0.5 d |
 | I-06 | pyactr 是否实现效用学习（读源码，不靠 README） | P2 | — | 给出是/否 + 源码位置；是则写一条对拍测试 | 0.2 d |
 | I-07 | DAM 依恋模型伪代码（无现成实现，按论文写） | P2 | 55 号 §2 | 两个维度（回避/矛盾）对"不敏感/不回应"的响应方向正确 | 1 d |
 | I-08 | 中文 LSM 虚词表（9 类） | P3 | — | 9 类各 ≥ 20 词，两人对话上能算出稳定相似度 | 0.5 d |
@@ -324,4 +326,71 @@ test_state_roundtrip_keeps_reference
 residue 代码仍可显式启用，但活跃人格默认关闭
 mood 是可开关的读出层
 尚未做 30 天真实拟合验证；6h 是标定值，不是论文值
+```
+
+## 9. I-05 执行结果：ALMA 对拍（2026-12-04）
+
+探针：
+
+```text
+D:\Live2D\probes\affect_layer_probe\probe_affect_layers.py
+```
+
+运行：
+
+```powershell
+D:\Live2D\probes\affect_layer_probe\.venv\Scripts\python.exe `
+  D:\Live2D\probes\affect_layer_probe\probe_affect_layers.py
+```
+
+输出：
+
+```text
+D:\Live2D\probes\affect_layer_probe\out\affect_layers_result.json
+D:\Live2D\probes\affect_layer_probe\out\affect_layers.png
+```
+
+### 9.1 结果
+
+| 实验 | 结果 |
+|---|---|
+| E1 residue 关 | 峰值 -0.385；24h 残余 -4e-6（0.001%）；回到基线 |
+| E1 residue 开 rate=0.02 | 24h 残余 -0.0607（峰值的 15.8%）；参照点不回基线 |
+| E2 ALMA 单事件 | 峰值偏差 -0.00828；0.317 分钟达峰；1 分钟内归零 |
+| E3 ALMA 事件间隔 5s | 峰值 -0.0243；事件前 floor -0.0221；会累积 |
+| E3 ALMA 事件间隔 60s | 峰值 -0.00828；事件前 floor 0；完全不累积 |
+| E6 引擎 residue 关 | lag1h 0.0047；半衰期测不到 |
+| E6 引擎 residue 开 | lag1h 0.979；拟合半衰期 6885 min |
+| E6 双时间常数 w=0.3，慢层 6h | lag1h 0.717；拟合半衰期 217.6 min（≈3.63h） |
+
+### 9.2 结论
+
+```text
+ALMA 不是缺的那一层
+residue 也不是
+6h 慢层 + w=0.3 的双时间常数
+观测拟合才接近 3.5h
+```
+
+### 9.3 I-04 诚实更正
+
+探针 E5 仍显示：
+
+```text
+dt=1 × 120 次   ref = -0.0607
+dt=120 × 1 次   ref = -0.9240
+```
+
+I-04 只把 `dt` 乘进 drift，解决的是“完全不乘 dt”；大步长仍用初始快层值做一次 Euler，
+所以没有达到 I-04 原本的 `< 1e-6` 验收。当前活跃人格已退役 residue，这条不阻塞 mood 层，
+但不能把 I-04 标成完全通过。
+
+### 9.4 边界
+
+```text
+探针只读加载 affect.py
+没有改项目文件
+没有进引擎主循环
+没有拿真人数据校准
+E6 是合成事件流，不是真人数据
 ```
