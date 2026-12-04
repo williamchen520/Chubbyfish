@@ -346,6 +346,16 @@ class PersonalityEngine:
             local_hour=inp.local_hour,
         )
         self.evidence.update(inp.events, dt=dt)
+        tag_cfg = cfg.memory_cfg.get("tagging", {})
+        if self.memory is not None and tag_cfg.get("enabled", False):
+            try:
+                self.memory.capture(
+                    self.run_id, inp.turn, float(self.affect_state.arousal),
+                    threshold=float(tag_cfg.get("arousal_threshold", 0.6)),
+                    boost=float(tag_cfg.get("boost", 1.0)),
+                )
+            except Exception:
+                pass
 
         reconsolidation = None
         recon_cfg = cfg.affect_cfg.get("echo", {}).get("reconsolidation", {})

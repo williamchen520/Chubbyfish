@@ -1,6 +1,6 @@
 # 神经科学记忆理论应用清单：按生命周期落点（预研）
 
-状态：预研计划（T-01 SHY、T-02 FTT、T-03 再巩固窗口已落地）  
+状态：预研计划（T-01 SHY、T-02 FTT、T-03 再巩固、T-04 标记捕获已落地）  
 日期：2026-12-04  
 代码冻结：Chubbyfish `b2bd3d1`（同 50/53 号文档冻结标记口径）
 
@@ -375,4 +375,60 @@ test_reconsolidation_requires_labile_second_recall
 当前 window_turns=4
 没有做真实对话的情绪再巩固评估
 漂移可回滚：只影响 affect_tag
+```
+
+## 12. T-04 执行结果（2026-12-04）
+
+已实现：
+
+```text
+memory.configure_tagging(cfg)
+memory.capture(session_id, turn, arousal)
+```
+
+规则：
+
+```text
+importance < weak_importance
+  → 写入 tagged_at / tagged_until
+
+高唤醒 arousal >= threshold
+  → 窗口内 tagged 且未 captured 的行 importance += boost
+  → 写入 captured_at / capture_arousal
+```
+
+配置：
+
+```json
+"tagging": {
+  "enabled": true,
+  "weak_importance": 6.0,
+  "window_turns": 4,
+  "arousal_threshold": 0.6,
+  "boost": 1.0
+}
+```
+
+证据：
+
+```text
+不改 text
+不改 text_hash
+只改 importance 和捕获字段
+audit 追加 capture 事件
+```
+
+测试：
+
+```text
+test_tagging_capture_boosts_weak_memory
+test_strong_memory_is_not_tagged
+```
+
+边界：
+
+```text
+窗口按 turn 计算
+高唤醒只捕获未 captured 的行
+不做真实对话的强化效果评估
 ```

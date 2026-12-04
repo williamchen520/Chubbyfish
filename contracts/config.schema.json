@@ -1327,6 +1327,17 @@
             "verbatim_ttl_turns": {"type": "integer", "minimum": 1, "maximum": 10000}
           }
         },
+        "tagging": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "weak_importance": {"type": "number", "minimum": 0, "maximum": 10},
+            "window_turns": {"type": "integer", "minimum": 1, "maximum": 100},
+            "arousal_threshold": {"type": "number", "minimum": 0, "maximum": 1},
+            "boost": {"type": "number", "minimum": 0, "maximum": 5}
+          }
+        },
         "shy": {
           "type": "object",
           "additionalProperties": false,

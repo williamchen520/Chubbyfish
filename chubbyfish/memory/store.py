@@ -101,6 +101,14 @@ class PersonalityMemory:
         self.ftt_enabled = bool(cfg.get("enabled", False))
         self.ftt_ttl_turns = max(1, int(cfg.get("verbatim_ttl_turns", 12)))
 
+    def configure_tagging(self, cfg: Optional[Dict]) -> None:
+        cfg = cfg or {}
+        self.tagging_enabled = bool(cfg.get("enabled", False))
+        self.tag_weak_importance = float(cfg.get("weak_importance", 6.0))
+        self.tag_window_turns = max(1, int(cfg.get("window_turns", 4)))
+        self.capture_arousal = max(0.0, min(1.0, float(cfg.get("arousal_threshold", 0.6))))
+        self.capture_boost = max(0.0, float(cfg.get("boost", 1.0)))
+
     def _ftt_view(self, rows: List[Dict], current_turn: Optional[int]) -> List[Dict]:
         if not getattr(self, "ftt_enabled", False):
             return list(rows)
@@ -131,6 +139,41 @@ class PersonalityMemory:
             encoding="utf-8",
         )
         self._stamp = self._current_stamp()
+
+    def capture(self, session_id: str, turn: int, arousal: float,
+                threshold: Optional[float] = None,
+                boost: Optional[float] = None) -> List[Dict]:
+        """Retroactively strengthen weak memories tagged inside the window."""
+        threshold = self.capture_arousal if threshold is None else float(threshold)
+        boost = self.capture_boost if boost is None else float(boost)
+        if float(arousal) < float(threshold):
+            return []
+        captured = []
+        with self._lock:
+            self._ensure_loaded()
+            for row in self._cache.get(session_id, []):
+                if not _active(row):
+                    continue
+                until = row.get("tagged_until")
+                if until is None or int(until) < int(turn) or row.get("captured_at") is not None:
+                    continue
+                before = float(row.get("importance", 5.0))
+                row["importance"] = round(min(10.0, before + boost), 4)
+                row["captured_at"] = int(turn)
+                row["capture_arousal"] = round(float(arousal), 4)
+                captured.append({
+                    "memory_id": row.get("memory_id"),
+                    "before": before,
+                    "after": row["importance"],
+                    "tagged_until": int(until),
+                })
+                try:
+                    self._audit.append("capture", row, extra={"arousal": round(float(arousal), 4)})
+                except Exception:
+                    pass
+            if captured:
+                self._flush()
+        return captured
 
     def sleep(self, decay: float = 0.97, min_offset: float = -10.0) -> Dict:
         """Apply one SHY down-scaling step to every row's activation offset."""
@@ -198,6 +241,9 @@ class PersonalityMemory:
                "memory_id": memory_id or _content_address(session_id, turn, text),
                "status": "active",
                "ts": stamp}
+        if getattr(self, "tagging_enabled", False) and float(row["importance"]) < float(getattr(self, "tag_weak_importance", 6.0)):
+            row["tagged_at"] = int(turn)
+            row["tagged_until"] = int(turn) + int(getattr(self, "tag_window_turns", 4))
         if getattr(self, "ftt_enabled", False):
             row["verbatim_until"] = int(turn) + int(getattr(self, "ftt_ttl_turns", 12))
         row["text_hash"] = _text_hash(text)

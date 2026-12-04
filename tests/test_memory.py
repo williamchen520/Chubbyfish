@@ -290,6 +290,31 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(row["text_hash"], digest)
         self.assertEqual(row["labile_until"], 5)
 
+    def test_tagging_capture_boosts_weak_memory(self):
+        memory = PersonalityMemory(Path(self.tmp.name) / "tag.jsonl")
+        memory.configure_tagging({
+            "enabled": True, "weak_importance": 6.0,
+            "window_turns": 4, "arousal_threshold": 0.6, "boost": 1.0,
+        })
+        row = memory.add("s1", 1, "顺便说一句", "probe", importance=3.0)
+        self.assertEqual(row["tagged_until"], 5)
+        before = row["importance"]
+        digest = row["text_hash"]
+        self.assertEqual(memory.capture("s1", 6, 0.8), [])
+        self.assertEqual(memory.capture("s1", 2, 0.2), [])
+        captured = memory.capture("s1", 2, 0.8)
+        self.assertEqual(len(captured), 1)
+        self.assertGreater(row["importance"], before)
+        self.assertEqual(row["text_hash"], digest)
+        self.assertEqual(memory.capture("s1", 3, 0.9), [])
+        self.assertTrue(memory.verify_audit()["ok"])
+
+    def test_strong_memory_is_not_tagged(self):
+        memory = PersonalityMemory(Path(self.tmp.name) / "tag-strong.jsonl")
+        memory.configure_tagging({"enabled": True, "weak_importance": 6.0})
+        row = memory.add("s1", 1, "重要边界", "set_boundary", importance=9.0)
+        self.assertNotIn("tagged_until", row)
+
 
 if __name__ == "__main__":
     unittest.main()

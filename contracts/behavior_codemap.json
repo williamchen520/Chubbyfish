@@ -1003,6 +1003,13 @@
     "ftt": {
       "enabled": true,
       "verbatim_ttl_turns": 12
+    },
+    "tagging": {
+      "enabled": true,
+      "weak_importance": 6.0,
+      "window_turns": 4,
+      "arousal_threshold": 0.6,
+      "boost": 1.0
     }
   },
   "goals": {
