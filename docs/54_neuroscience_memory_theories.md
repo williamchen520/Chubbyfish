@@ -1,6 +1,6 @@
 # 神经科学记忆理论应用清单：按生命周期落点（预研）
 
-状态：预研计划（T-01～T-06 已落地）  
+状态：预研计划（T-01～T-07 已落地）  
 日期：2026-12-04  
 代码冻结：Chubbyfish `b2bd3d1`（同 50/53 号文档冻结标记口径）
 
@@ -531,4 +531,49 @@ topic  0.4，词面 Jaccard
 不改 ACT-R 公式
 没有 context 的旧行 boost=0
 没有真实“深夜记忆”数据评估
+```
+
+## 15. T-07 执行结果（2026-12-04）
+
+已实现：
+
+```text
+memory.configure_rif(cfg)
+memory._mark_rif(session, selected, current_turn)
+```
+
+规则：
+
+```text
+召回 A
+  → 同主题竞争者 B
+  → B.rif_until = current_turn + 6
+  → B.rif_penalty = 0.3
+
+B 在窗口内被压制
+  → 发射概率降低
+
+窗口过期
+  → 自动恢复，无需显式清除
+```
+
+配置：
+
+```json
+"rif": {
+  "enabled": true,
+  "window_turns": 6,
+  "similarity": 0.25,
+  "penalty": 0.3
+}
+```
+
+边界：
+
+```text
+只压制未选中的同主题行
+不改文本
+不改 ACT-R 公式
+窗口过期自动恢复
+没有做真实对话的“扎堆弹出”评估
 ```

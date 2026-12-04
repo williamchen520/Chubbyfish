@@ -359,6 +359,7 @@ class ChubbyService:
         self.memory.configure_tagging(cfg.memory_cfg.get("tagging", {}))
         self.memory.configure_zeigarnik(cfg.memory_cfg.get("zeigarnik", {}))
         self.memory.configure_context(cfg.memory_cfg.get("context", {}))
+        self.memory.configure_rif(cfg.memory_cfg.get("rif", {}))
         self_record = self.store.get_self_model(personality)
         self_model = self_model_module.normalize(
             self_record, personality, cfg.display_name

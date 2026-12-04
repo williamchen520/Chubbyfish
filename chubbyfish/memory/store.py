@@ -106,6 +106,40 @@ class PersonalityMemory:
         self.context_enabled = bool(cfg.get("enabled", False))
         self.context_weight = max(0.0, float(cfg.get("weight", 0.2)))
 
+    def configure_rif(self, cfg: Optional[Dict]) -> None:
+        cfg = cfg or {}
+        self.rif_enabled = bool(cfg.get("enabled", False))
+        self.rif_window = max(1, int(cfg.get("window_turns", 6)))
+        self.rif_threshold = max(0.0, min(1.0, float(cfg.get("similarity", 0.25))))
+        self.rif_penalty = max(0.0, float(cfg.get("penalty", 0.3)))
+
+    def _mark_rif(self, session_id: str, selected: List[Dict],
+                  current_turn: Optional[int]) -> int:
+        if not getattr(self, "rif_enabled", False) or current_turn is None or not selected:
+            return 0
+        selected_ids = {str(row.get("memory_id")) for row in selected}
+        selected_tokens = [set(_tokens(row.get("text", ""))) for row in selected]
+        marked = 0
+        with self._lock:
+            self._ensure_loaded()
+            for row in self._cache.get(session_id, []):
+                if str(row.get("memory_id")) in selected_ids or not _active(row):
+                    continue
+                tokens = set(_tokens(row.get("text", "")))
+                best = max((len(tokens & other) / len(tokens | other)
+                            for other in selected_tokens if (tokens or other)), default=0.0)
+                if best >= getattr(self, "rif_threshold", 0.25):
+                    row["rif_until"] = int(current_turn) + int(getattr(self, "rif_window", 6))
+                    row["rif_penalty"] = round(float(getattr(self, "rif_penalty", 0.3)), 6)
+                    marked += 1
+                    try:
+                        self._audit.append("rif", row)
+                    except Exception:
+                        pass
+            if marked:
+                self._flush()
+        return marked
+
     def configure_zeigarnik(self, cfg: Optional[Dict]) -> None:
         cfg = cfg or {}
         self.zeigarnik_enabled = bool(cfg.get("enabled", False))
@@ -663,9 +697,13 @@ class PersonalityMemory:
             if getattr(self, "context_enabled", False):
                 score += context_module.boost(context, row.get("context"),
                                                getattr(self, "context_weight", 0.2))
+            if (getattr(self, "rif_enabled", False) and current_turn is not None
+                    and int(row.get("rif_until", -1) or -1) >= int(current_turn)):
+                score -= float(getattr(self, "rif_penalty", 0.3))
             scored.append((score, row.get("turn", 0), row))
         scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
         result = [row for _, _, row in scored[:k]]
+        self._mark_rif(session_id, result, current_turn)
         try:
             self._efficacy.record_recall(session_id, current_turn or 0, query, result)
         except Exception:

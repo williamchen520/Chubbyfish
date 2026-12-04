@@ -1018,6 +1018,12 @@
     "context": {
       "enabled": true,
       "weight": 0.2
+    },
+    "rif": {
+      "enabled": true,
+      "window_turns": 6,
+      "similarity": 0.25,
+      "penalty": 0.3
     }
   },
   "goals": {

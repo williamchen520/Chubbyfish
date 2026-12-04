@@ -92,6 +92,10 @@ def recall(memory, session_id: str, query: str, current_turn: int,
             sleep_offset=float(row.get("sleep_offset", 0.0) or 0.0),
             context_boost=(context_module.boost(context, row.get("context"))
                             if context else 0.0),
+            suppression=(float(row.get("rif_penalty", 0.0) or 0.0)
+                         if (current_turn is not None
+                             and int(row.get("rif_until", -1) or -1) >= int(current_turn))
+                         else 0.0),
             loop_boost=(float(row.get("loop_boost", 0.0) or 0.0)
                         if row.get("loop_status") == "open" else 0.0),
         )

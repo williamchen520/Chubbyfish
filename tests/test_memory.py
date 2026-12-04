@@ -329,6 +329,22 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(memory.list_open_loops("s1"), [])
         self.assertEqual(row["loop_status"], "closed")
 
+    def test_retrieval_induced_forgetting_marks_competitor(self):
+        memory = PersonalityMemory(Path(self.tmp.name) / "rif.jsonl")
+        memory.configure_rif({
+            "enabled": True, "window_turns": 6,
+            "similarity": 0.2, "penalty": 0.3,
+        })
+        a = memory.add("s1", 1, "项目A报告下载", "deliberate", importance=8)
+        b = memory.add("s1", 2, "项目A附件下载", "deliberate", importance=8)
+        selected = memory.recall("s1", "项目A报告", k=1, current_turn=3)
+        self.assertEqual(selected[0]["memory_id"], a["memory_id"])
+        self.assertEqual(b["rif_until"], 9)
+        self.assertGreater(b["rif_penalty"], 0)
+        # After the window it is no longer suppressed.
+        self.assertEqual(memory.recall("s1", "项目A附件", k=1, current_turn=10)[0]["memory_id"],
+                         b["memory_id"])
+
 
 if __name__ == "__main__":
     unittest.main()
