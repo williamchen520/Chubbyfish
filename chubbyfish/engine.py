@@ -907,6 +907,8 @@ class PersonalityEngine:
                 float(affect.get("t", 0.0)),
                 ref_valence=affect.get("ref_valence"),
                 ref_arousal=affect.get("ref_arousal"),
+                mood_valence=float(affect.get("mood_valence", 0.0)),
+                mood_arousal=float(affect.get("mood_arousal", 0.0)),
             )
         self.evidence.restore(state.get("hostile_evidence"))
         self.last_behavior = state.get("last_behavior")

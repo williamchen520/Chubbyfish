@@ -19,7 +19,8 @@ class ProfileGatingTest(unittest.TestCase):
         self.assertNotIn("residue", calm.raw.get("affect", {}))
         self.assertEqual(ab.raw["modulation"]["affect_gain"], 2.5)
         self.assertTrue(ab.raw["appraisal"]["enabled"])
-        self.assertTrue(ab.raw["affect"]["residue"]["enabled"])
+        self.assertFalse(ab.raw["affect"]["residue"]["enabled"])
+        self.assertTrue(ab.raw["affect"]["mood"]["enabled"])
         self.assertEqual(ab.raw["appraisal"]["evidence"]["release_half_life_turns"], 24.0)
 
     def test_mao_is_an_independent_explicit_profile(self):
@@ -27,7 +28,8 @@ class ProfileGatingTest(unittest.TestCase):
         self.assertEqual(mao.personality_id, "mao")
         self.assertEqual(mao.raw["modulation"]["affect_gain"], 2.5)
         self.assertTrue(mao.raw["appraisal"]["enabled"])
-        self.assertTrue(mao.raw["affect"]["residue"]["enabled"])
+        self.assertFalse(mao.raw["affect"]["residue"]["enabled"])
+        self.assertTrue(mao.raw["affect"]["mood"]["enabled"])
         self.assertEqual(mao.raw["appraisal"]["evidence"]["release_half_life_turns"], 24.0)
 
 

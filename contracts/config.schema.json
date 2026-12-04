@@ -246,6 +246,16 @@
           }
         },
         "soft_margin": {"type": "number", "minimum": 0, "maximum": 0.2},
+        "mood": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "half_life_minutes": {"type": "number", "minimum": 1, "maximum": 10000},
+            "gain": {"type": "number", "minimum": 0, "maximum": 1},
+            "readout": {"type": "boolean"}
+          }
+        },
         "body_bias": {
           "type": "object",
           "additionalProperties": false,

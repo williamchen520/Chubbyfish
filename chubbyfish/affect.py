@@ -34,9 +34,14 @@ class AffectState:
     # and hand-constructed states keep working unchanged.
     ref_valence: float | None = None
     ref_arousal: float | None = None
+    # Slow mood layer; independent of the fast affect readout.
+    mood_valence: float = 0.0
+    mood_arousal: float = 0.0
 
     def as_dict(self) -> Dict[str, float]:
-        out = {"valence": round(self.valence, 6), "arousal": round(self.arousal, 6), "t": self.t}
+        out = {"valence": round(self.valence, 6), "arousal": round(self.arousal, 6), "t": self.t,
+               "mood_valence": round(self.mood_valence, 6),
+               "mood_arousal": round(self.mood_arousal, 6)}
         if self.ref_valence is not None:
             out["ref_valence"] = round(self.ref_valence, 6)
         if self.ref_arousal is not None:
@@ -94,6 +99,11 @@ class AffectModel:
         self.noise_seed = int(noise.get("seed", 0))
         self.rng = random.Random(self.noise_seed)
         self.soft_margin = float(cfg.get("soft_margin", 0.0))
+        mood = cfg.get("mood") or {}
+        self.mood_enabled = bool(mood.get("enabled", False))
+        self.mood_half_life = max(1.0, float(mood.get("half_life_minutes", 360.0)))
+        self.mood_gain = max(0.0, min(1.0, float(mood.get("gain", 0.3))))
+        self.mood_readout = bool(mood.get("readout", True))
 
     # -- state -----------------------------------------------------------
     def initial(self) -> AffectState:
@@ -163,8 +173,10 @@ class AffectModel:
         v = v_ref + (state.valence - v_ref) * self.decay_factor("valence", dt)
         a = a_ref + (state.arousal - a_ref) * self.decay_factor("arousal", dt)
 
-        dv = sum(float(x[0]) for x in impulses) * float(self.gain["valence"])
-        da = sum(float(x[1]) for x in impulses) * float(self.gain["arousal"])
+        dv_event = sum(float(x[0]) for x in impulses) * float(self.gain["valence"])
+        da_event = sum(float(x[1]) for x in impulses) * float(self.gain["arousal"])
+        dv = dv_event
+        da = da_event
         if self.noise_enabled and dt > 0:
             scale = math.sqrt(min(1.0, max(0.0, float(dt))))
             dv += self.rng.gauss(0.0, self.noise_sigma_valence) * scale
@@ -179,9 +191,15 @@ class AffectModel:
         a = _clamp(a, a_ref - self.max_delta["arousal"], a_ref + self.max_delta["arousal"])
         v = _soft_clamp(v, *self.bounds["valence"], margin=self.soft_margin)
         a = _soft_clamp(a, *self.bounds["arousal"], margin=self.soft_margin)
+        mood_v = float(state.mood_valence)
+        mood_a = float(state.mood_arousal)
+        if self.mood_enabled and dt > 0:
+            decay = 0.5 ** (max(0.0, float(dt)) / self.mood_half_life)
+            mood_v = _clamp(mood_v * decay + dv_event * self.mood_gain, -1.0, 1.0)
+            mood_a = _clamp(mood_a * decay + da_event * self.mood_gain, -1.0, 1.0)
 
         if self.residue_enabled:
-            new_v_ref = base_v_ref + (v - v_ref) * self.residue_rate
+            new_v_ref = base_v_ref + (v - v_ref) * self.residue_rate * max(0.0, float(dt))
             new_v_ref = _clamp(
                 new_v_ref,
                 v_ref0 - self.residue_max_shift,
@@ -190,8 +208,11 @@ class AffectModel:
             return AffectState(
                 round(v, 6), round(a, 6), round(t, 6),
                 ref_valence=round(new_v_ref, 6), ref_arousal=a_ref,
+                mood_valence=round(mood_v, 6), mood_arousal=round(mood_a, 6),
             )
-        return AffectState(round(v, 6), round(a, 6), round(t, 6))
+        return AffectState(round(v, 6), round(a, 6), round(t, 6),
+                           mood_valence=round(mood_v, 6),
+                           mood_arousal=round(mood_a, 6))
 
     def apply_events(
         self,
@@ -210,8 +231,14 @@ class AffectModel:
         span = (1.0 - a_ref) if state.arousal >= a_ref else max(1e-6, a_ref)
         return (state.arousal - a_ref) / span
 
+    def _readout(self, state: AffectState) -> Tuple[float, float]:
+        if self.mood_enabled and self.mood_readout:
+            return (_clamp(state.valence + state.mood_valence, -1.0, 1.0),
+                    _clamp(state.arousal + state.mood_arousal, 0.0, 1.0))
+        return state.valence, state.arousal
+
     def features(self, state: AffectState, names: Sequence[str]) -> List[float]:
-        v, a = state.valence, state.arousal
+        v, a = self._readout(state)
         derived = {
             "valence": v,
             "arousal": a,
@@ -228,7 +255,7 @@ class AffectModel:
         caution); they never change the sampled behaviour or the trait vector.
         The coefficients themselves are externalised in ``affect.style``.
         """
-        v, a = state.valence, state.arousal
+        v, a = self._readout(state)
         terms = {
             "valence": v,
             "arousal_dev": self._arousal_dev(state),
@@ -259,7 +286,7 @@ class AffectModel:
         return {k: round(_clamp(x, 0.5, 1.8), 4) for k, x in mods.items()}
 
     def describe(self, state: AffectState) -> str:
-        v, a = state.valence, state.arousal
+        v, a = self._readout(state)
         if v >= 0.25 and a >= 0.55:
             return "excited"
         if v >= 0.25:

@@ -99,7 +99,9 @@ class AffectTest(unittest.TestCase):
 
     def test_residue_drifts_reference_down_after_hostility(self):
         # P6 is enabled only in the chubby_ab profile after the profile gate.
-        model = AffectModel(AB_CFG.affect_cfg)
+        cfg = dict(AB_CFG.affect_cfg)
+        cfg["residue"] = {"enabled": True, "rate": 0.02, "max_shift": 0.30}
+        model = AffectModel(cfg)
         state = model.initial()
         ref0 = float(model.ref["valence"])
         state = model.advance(state, [(-0.55, 0.35)], dt=1.0)
@@ -120,14 +122,41 @@ class AffectTest(unittest.TestCase):
         self.assertIsNone(state.ref_valence)
 
     def test_state_roundtrip_keeps_reference(self):
-        model = AffectModel(AB_CFG.affect_cfg)
+        cfg = dict(AB_CFG.affect_cfg)
+        cfg["residue"] = {"enabled": True, "rate": 0.02, "max_shift": 0.30}
+        model = AffectModel(cfg)
         state = model.advance(model.initial(), [(-0.55, 0.35)], dt=1.0)
         restored = AffectState(
             state.valence, state.arousal, state.t,
             ref_valence=state.ref_valence, ref_arousal=state.ref_arousal,
+            mood_valence=state.mood_valence, mood_arousal=state.mood_arousal,
         )
         self.assertEqual(restored.as_dict(), state.as_dict())
         self.assertIn("ref_valence", state.as_dict())
+
+    def test_mood_is_slower_than_fast_affect(self):
+        cfg = dict(CFG.affect_cfg)
+        cfg["mood"] = {"enabled": True, "half_life_minutes": 360,
+                       "gain": 0.3, "readout": True}
+        model = AffectModel(cfg)
+        state = model.advance(model.initial(), [(-0.55, 0.35)], dt=1.0)
+        self.assertLess(state.valence, 0)
+        self.assertLess(state.mood_valence, 0)
+        self.assertGreater(abs(state.mood_valence), 0)
+        first_mood = state.mood_valence
+        for _ in range(360):
+            state = model.advance(state, [], dt=1.0)
+        self.assertLess(abs(state.mood_valence), abs(first_mood))
+
+    def test_mood_readout_enters_features(self):
+        cfg = dict(CFG.affect_cfg)
+        cfg["mood"] = {"enabled": True, "half_life_minutes": 360,
+                       "gain": 0.3, "readout": True}
+        model = AffectModel(cfg)
+        state = AffectState(0.0, 0.25, mood_valence=0.4, mood_arousal=0.1)
+        values = model.features(state, ["valence", "arousal"])
+        self.assertAlmostEqual(values[0], 0.4, places=6)
+        self.assertAlmostEqual(values[1], 0.35, places=6)
 
 
 if __name__ == "__main__":

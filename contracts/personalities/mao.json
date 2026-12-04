@@ -116,7 +116,7 @@
     },
     "affect": {
       "residue": {
-        "enabled": true,
+        "enabled": false,
         "rate": 0.02,
         "max_shift": 0.3
       },
@@ -153,6 +153,12 @@
         "gain": 0.6,
         "max_abs": 0.15,
         "neutral_guard": true
+      },
+      "mood": {
+        "enabled": true,
+        "half_life_minutes": 360,
+        "gain": 0.3,
+        "readout": true
       }
     },
     "temporal": {
