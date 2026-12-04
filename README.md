@@ -52,6 +52,7 @@ ASR base/small/流式
 | 情绪 | I-03 residue 退役 | 活跃人格默认关闭 |
 | 社会/量尺 | I-07 DAM、I-08 中文 LSM | 仅模型/量尺，未接行为 |
 | 社会状态 | SL-01/03/04 最小实现 | 按 person 的 warmth + opinion trust；默认关闭 |
+| 社会表达 | SL-02 圆周互补 | 纯函数原型，未接 prompt/行为 |
 | 身份 | E-08/E-09 | 暂缓，见 39 号计划表 |
 
 > 诚实边界：T 系列通过结构测试，不等于真人化验证；I-04 大步长 residue 仍未过 1e-6。
@@ -143,7 +144,7 @@ Mao 的 8766 仍然跑 r6 冻结副本，不参与这次感知回路。
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
-- `tests/`：409 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
+- `tests/`：411 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
 
 ### 外部信息 observe 化
 
@@ -451,18 +452,18 @@ episode → session → emotion_objects → emotion_knot memory
 
 | 区域 | 文件 | 行数 |
 |---|---:|---:|
-| 核心运行时（`chubbyfish/` + `service/`） | 80 | 14,594 |
-| 测试（`tests/`） | 70 | 6,206 |
+| 核心运行时（`chubbyfish/` + `service/`） | 80 | 14,632 |
+| 测试（`tests/`） | 70 | 6,221 |
 | 桌宠/LLM 接入（`integrations/`） | 27 | 2,836 |
 | DSH 插件（`dsh-plugin/`） | 10 | 464 |
 | 研究 / 训练 / 实验（`research/` + `train/` + `harness/` + `experiments/`） | 40 | 5,439 |
 | 工具脚本（`scripts/`） | 19 | 2,823 |
 | 合约（`contracts/`） | 14 | 4,755 |
-| 文档（`docs/`） | 84 | 16,515 |
-| 其他（根目录 / CI / 资源） | 57 | 7,183 |
-| **合计** | **404** | **约 6.08 万行** |
+| 文档（`docs/`） | 84 | 16,560 |
+| 其他（根目录 / CI / 资源） | 57 | 7,184 |
+| **合计** | **404** | **约 6.09 万行** |
 
-仓库 tracked 文件 404 个（401 个文本 + 3 个二进制）。文本合计 60,815 行；其中 Python 29,418 行。测试：409 个 Python + 19 个 Node。
+仓库 tracked 文件 404 个（401 个文本 + 3 个二进制）。文本合计 60,914 行；其中 Python 29,473 行。测试：411 个 Python + 19 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 

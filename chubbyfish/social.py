@@ -14,6 +14,8 @@ Storage keeps all three; readout projects a scalar with the base rate.
 
 from __future__ import annotations
 
+import math
+import random
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Dict
@@ -132,6 +134,42 @@ def with_warmth(state: SocialState, warmth: float) -> SocialState:
         avoidance=state.avoidance, ambivalence=state.ambivalence,
         n_events=state.n_events, updated_at=_now(),
     )
+
+
+@dataclass(frozen=True)
+class Complement:
+    angle_deg: float
+    dominance: float
+    affiliation: float
+    sigma_deg: float
+
+
+def complement(dominance: float, affiliation: float,
+               agreeableness: float = 0.5,
+               sigma_deg: float = 17.0,
+               rng: random.Random | None = None) -> Complement:
+    """Interpersonal complement, expression-only.
+
+    ``theta' = -theta + noise`` mirrors dominance while keeping affiliation.
+    Dominance is complemented slightly more strongly than affiliation; the
+    noise is a primary term, not decoration (Sadler & Woody found the real
+    effect is weaker than the textbook rule).
+    """
+    d = _clamp(dominance, -1.0, 1.0)
+    a = _clamp(affiliation, -1.0, 1.0)
+    theta = math.atan2(d, a)
+    sigma = max(5.0, float(sigma_deg) - 4.0 * (float(agreeableness) - 0.5))
+    noise = math.radians(rng.gauss(0.0, sigma) if rng is not None else 0.0)
+    target = -theta + noise
+    target_d = _clamp(math.sin(target) * 0.85, -1.0, 1.0)
+    target_a = _clamp(math.cos(target) * 0.95, -1.0, 1.0)
+    angle = math.degrees(target)
+    if angle <= -180.0:
+        angle += 360.0
+    if angle > 180.0:
+        angle -= 360.0
+    return Complement(round(angle, 4), round(target_d, 6),
+                      round(target_a, 6), round(sigma, 4))
 
 
 def summary(state: SocialState) -> Dict[str, Any]:

@@ -1,6 +1,6 @@
 # 57. 社会层统计模型
 
-> 状态：调研完成；SL-01/SL-03/SL-04 最小状态层已实现（默认关闭）
+> 状态：调研完成；SL-01/SL-03/SL-04 最小状态层、SL-02 互补原型已实现（默认关闭）
 > 日期：2026-12-04
 > 范围：55 号导航图 ⑥ 社会层的可用模型；与 ④ 表达层（话风、节律）交叉的部分
 > 落地核查：§11（开源库 / 商业产品 / 论文应用领域，2026-12-04 补）
@@ -496,4 +496,49 @@ test_negative_event_lowers_trust_and_warmth
 test_warmth_is_bounded
 test_store_keeps_people_separate
 test_social_is_readable_but_disabled_by_default
+```
+
+## 13. SL-02 圆周互补原型（2026-12-04）
+
+已实现：
+
+```text
+chubbyfish/social.py
+  Complement
+  complement(dominance, affiliation, agreeableness, sigma_deg, rng)
+```
+
+规则：
+
+```text
+theta  = atan2(dominance, affiliation)
+theta' = -theta + N(0, sigma)
+sigma  = 17 - 4 × (agreeableness - 0.5)，下限 5
+dominance 轴按 0.85 缩放
+affiliation 轴按 0.95 缩放
+```
+
+语义：
+
+```text
+支配轴强互补
+亲和轴强对称
+sigma 默认 17°
+```
+
+边界：
+
+```text
+仅纯函数原型
+未接进 prompt / 行为选择
+不回写关系状态
+不根据一次强势发言永久改变关系
+所有输出有界 [-1, 1]
+```
+
+测试：
+
+```text
+test_complement_flips_dominance_keeps_affiliation
+test_complement_sigma_is_bounded_and_agreeable
 ```

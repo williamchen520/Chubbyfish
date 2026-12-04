@@ -1,3 +1,4 @@
+import random
 import tempfile
 import unittest
 from pathlib import Path
@@ -46,6 +47,20 @@ class SocialTest(unittest.TestCase):
     def test_disabled_is_not_a_state_write(self):
         # The model has no implicit global state; service gates writes.
         self.assertEqual(social.empty("person:a").n_events, 0)
+
+    def test_complement_flips_dominance_keeps_affiliation(self):
+        warm_dominant = social.complement(0.8, 0.6, rng=random.Random(1))
+        warm_submissive = social.complement(-0.8, 0.6, rng=random.Random(1))
+        self.assertLess(warm_dominant.dominance, 0)
+        self.assertGreater(warm_submissive.dominance, 0)
+        self.assertGreater(warm_dominant.affiliation, 0)
+        self.assertGreater(warm_submissive.affiliation, 0)
+
+    def test_complement_sigma_is_bounded_and_agreeable(self):
+        low = social.complement(0.5, 0.5, agreeableness=0.0, sigma_deg=17)
+        high = social.complement(0.5, 0.5, agreeableness=1.0, sigma_deg=17)
+        self.assertGreaterEqual(low.sigma_deg, 5.0)
+        self.assertLess(high.sigma_deg, low.sigma_deg)
 
 
 if __name__ == "__main__":
