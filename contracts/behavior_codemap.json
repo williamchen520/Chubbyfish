@@ -994,6 +994,11 @@
       "min_similarity": 0.35,
       "cache_dir": "models/embedding",
       "threads": 2
+    },
+    "shy": {
+      "enabled": true,
+      "decay": 0.97,
+      "min_offset": -10.0
     }
   },
   "goals": {

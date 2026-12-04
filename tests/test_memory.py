@@ -242,6 +242,15 @@ class MemoryTest(unittest.TestCase):
         self.assertTrue(self.memory.verify("s1")["ok"])
         self.assertTrue(self.memory.verify_audit()["ok"])
 
+    def test_sleep_applies_shy_offset(self):
+        self.memory.add("s1", 1, "记住：边界A", "set_boundary")
+        result = self.memory.sleep(decay=0.97)
+        self.assertEqual(result["rows"], 1)
+        row = self.memory._cache["s1"][0]
+        self.assertLess(row["sleep_offset"], 0)
+        self.assertTrue(self.memory.verify("s1")["ok"])
+        self.assertTrue(self.memory.verify_audit()["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

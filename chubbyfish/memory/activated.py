@@ -85,6 +85,7 @@ def recall(memory, session_id: str, query: str, current_turn: int,
             float(row.get("importance", 5.0)), cfg, rng,
             access_times=access_times, current_time=now,
             mood_dev=mood_dev, affect_tag=row.get("affect_tag"),
+            sleep_offset=float(row.get("sleep_offset", 0.0) or 0.0),
         )
         if row.get("consolidated_into"):
             info = activation.offset(

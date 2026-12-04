@@ -939,6 +939,16 @@ class ChubbyService:
         else:
             raise ServiceError("unknown body action")
         self.store.upsert_body_state(state, session_id)
+        if action == "sleep":
+            shy = self.config(personality).memory_cfg.get("shy", {})
+            if shy.get("enabled", False):
+                try:
+                    self.memory.sleep(
+                        decay=float(shy.get("decay", 0.97)),
+                        min_offset=float(shy.get("min_offset", -10.0)),
+                    )
+                except Exception:
+                    pass
         record = {
             "timestamp": datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds"),
             "personality": personality,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import os
 import random
 import threading
@@ -118,6 +119,26 @@ class PersonalityMemory:
             encoding="utf-8",
         )
         self._stamp = self._current_stamp()
+
+    def sleep(self, decay: float = 0.97, min_offset: float = -10.0) -> Dict:
+        """Apply one SHY down-scaling step to every row's activation offset."""
+        k = max(0.01, min(0.999, float(decay)))
+        delta = math.log(k)
+        count = 0
+        with self._lock:
+            self._ensure_loaded()
+            for sid, rows in (self._cache or {}).items():
+                for row in rows:
+                    current = float(row.get("sleep_offset", 0.0) or 0.0)
+                    row["sleep_offset"] = round(max(float(min_offset), current + delta), 6)
+                    count += 1
+                    try:
+                        self._audit.append("sleep", row, extra={"k": k})
+                    except Exception:
+                        pass
+            if count:
+                self._flush()
+        return {"rows": count, "k": k, "delta": round(delta, 6)}
 
     def _enforce_global_cap(self) -> int:
         total = sum(len(rows) for rows in (self._cache or {}).values())

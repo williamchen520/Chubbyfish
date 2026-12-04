@@ -67,6 +67,13 @@ class ActivationTest(unittest.TestCase):
         self.assertEqual(level(0.2), "archival")
         self.assertEqual(level(-1.0), "cold")
 
+    def test_sleep_offset_lowers_activation(self):
+        cfg = {"decay": 0.5, "threshold": 0.35, "scale": 0.25, "noise": 0.0}
+        base = activation_score([1], 1, 0.5, 5, cfg, rng=None)
+        slept = activation_score([1], 1, 0.5, 5, cfg, rng=None, sleep_offset=-1.0)
+        self.assertLess(slept["activation"], base["activation"])
+        self.assertEqual(slept["sleep_offset"], -1.0)
+
     def test_edge_weight_rewards_shared_tokens_and_recency(self):
         cfg = {"time_window": 10, "same_behavior_bonus": 0.1}
         close = edge_weight(["资料", "网站"], ["网站", "好用"], False, 1, cfg)
@@ -77,7 +84,7 @@ class ActivationTest(unittest.TestCase):
     def test_score_has_components(self):
         info = activation_score([5], 5, 1.0, 9.0, CFG, random.Random(1))
         self.assertGreater(info["probability"], 0.5)
-        self.assertEqual(set(info), {"activation", "base", "mood", "semantic", "importance", "noise", "probability", "level"})
+        self.assertEqual(set(info), {"activation", "base", "mood", "sleep_offset", "semantic", "importance", "noise", "probability", "level"})
 
 
 class ActivatedMemoryTest(unittest.TestCase):

@@ -1314,6 +1314,15 @@
             }
           }
         },
+        "shy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "decay": {"type": "number", "minimum": 0.5, "maximum": 0.999},
+            "min_offset": {"type": "number", "minimum": -20, "maximum": 0}
+          }
+        },
         "admission": {
           "type": "object",
           "additionalProperties": false,
