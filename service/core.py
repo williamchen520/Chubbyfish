@@ -355,6 +355,7 @@ class ChubbyService:
             )
         personality = existing["personality"] if existing else (requested or DEFAULT_PERSONALITY)
         cfg = self.config(personality)
+        self.memory.configure_ftt(cfg.memory_cfg.get("ftt", {}))
         self_record = self.store.get_self_model(personality)
         self_model = self_model_module.normalize(
             self_record, personality, cfg.display_name

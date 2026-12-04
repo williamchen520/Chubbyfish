@@ -1,6 +1,6 @@
 # 神经科学记忆理论应用清单：按生命周期落点（预研）
 
-状态：预研计划（T-01 SHY 已落地，默认开启）  
+状态：预研计划（T-01 SHY、T-02 FTT 已落地，默认开启）  
 日期：2026-12-04  
 代码冻结：Chubbyfish `b2bd3d1`（同 50/53 号文档冻结标记口径）
 
@@ -257,4 +257,68 @@ test_sleep_applies_shy_offset
 不改 text_hash
 sleep_offset 不参与内容完整性
 尚未跑 30 天 cold 层占比验收
+```
+
+## 10. T-02 执行结果（2026-12-04）
+
+已实现：
+
+```text
+chubbyfish/memory/ftt.py
+  apply_view(rows, current_turn)
+```
+
+规则：
+
+```text
+verbatim_until 过期
+  → 源行不再直接可召回
+
+consolidated gist 仍在
+  → 返回 gist，并标 reconstructed=True
+
+源行没有 gist
+  → 直接隐藏，不伪造原话
+```
+
+配置：
+
+```json
+"ftt": {
+  "enabled": true,
+  "verbatim_ttl_turns": 12
+}
+```
+
+接入：
+
+```text
+PersonalityMemory.recall
+PersonalityMemory.recall_activated
+```
+
+证据链：
+
+```text
+源行 text 不修改
+text_hash 不变
+reconstructed 只存在于返回副本
+不写回 verbatim 字段
+```
+
+测试：
+
+```text
+test_expired_verbatim_is_hidden_and_gist_marked
+test_unexpired_verbatim_remains_visible
+test_missing_gist_hides_expired_source
+test_ftt_recall_returns_reconstructed_gist
+```
+
+边界：
+
+```text
+当前 ttl=12 turn
+没有做真实对话的 FTT 双盲评估
+gist 由 consolidation 生成
 ```

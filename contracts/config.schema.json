@@ -1314,6 +1314,14 @@
             }
           }
         },
+        "ftt": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "verbatim_ttl_turns": {"type": "integer", "minimum": 1, "maximum": 10000}
+          }
+        },
         "shy": {
           "type": "object",
           "additionalProperties": false,

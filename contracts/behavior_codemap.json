@@ -999,6 +999,10 @@
       "enabled": true,
       "decay": 0.97,
       "min_offset": -10.0
+    },
+    "ftt": {
+      "enabled": true,
+      "verbatim_ttl_turns": 12
     }
   },
   "goals": {

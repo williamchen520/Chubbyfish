@@ -17,7 +17,7 @@ from typing import Dict, List, Optional
 
 from ..crypto import decrypt_text, encrypt_text, load_key
 from ..redact import redact_text
-from . import activated, consolidation
+from . import activated, consolidation, ftt
 from .audit import MemoryAuditLedger
 from .efficacy import MemoryEfficacyLedger
 from .tokens import RECALL_WEIGHTS, RECENCY_DECAY, _tokens, is_synthetic_prompt, memory_importance
@@ -74,7 +74,8 @@ class PersonalityMemory:
     def __init__(self, path: str | Path = "out/personality_memory.jsonl",
                  max_per_session: int = 200, max_total_rows: int = 5000,
                  audit_path: Optional[str | Path] = None,
-                 efficacy_path: Optional[str | Path] = None) -> None:
+                 efficacy_path: Optional[str | Path] = None,
+                 ftt_cfg: Optional[Dict] = None) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.max_per_session = max(1, int(max_per_session))
@@ -83,6 +84,7 @@ class PersonalityMemory:
         self._audit = MemoryAuditLedger(self.audit_path)
         self.efficacy_path = Path(efficacy_path) if efficacy_path else self.path.with_name("memory_efficacy.jsonl")
         self._efficacy = MemoryEfficacyLedger(self.efficacy_path)
+        self.configure_ftt(ftt_cfg or {})
         self._lock = threading.Lock()
         self._cache: Optional[Dict[str, List[Dict]]] = None
         self._stamp = None
@@ -93,6 +95,16 @@ class PersonalityMemory:
             return (stat.st_mtime_ns, stat.st_size)
         except FileNotFoundError:
             return (0, 0)
+
+    def configure_ftt(self, cfg: Optional[Dict]) -> None:
+        cfg = cfg or {}
+        self.ftt_enabled = bool(cfg.get("enabled", False))
+        self.ftt_ttl_turns = max(1, int(cfg.get("verbatim_ttl_turns", 12)))
+
+    def _ftt_view(self, rows: List[Dict], current_turn: Optional[int]) -> List[Dict]:
+        if not getattr(self, "ftt_enabled", False):
+            return list(rows)
+        return ftt.apply_view(rows, current_turn)
 
     def _ensure_loaded(self) -> None:
         stamp = self._current_stamp()
@@ -186,6 +198,8 @@ class PersonalityMemory:
                "memory_id": memory_id or _content_address(session_id, turn, text),
                "status": "active",
                "ts": stamp}
+        if getattr(self, "ftt_enabled", False):
+            row["verbatim_until"] = int(turn) + int(getattr(self, "ftt_ttl_turns", 12))
         row["text_hash"] = _text_hash(text)
         row["payload_mac"] = _payload_mac(
             str(row["memory_id"]), int(turn), stamp, row["text_hash"],
@@ -516,7 +530,7 @@ class PersonalityMemory:
             return []
         with self._lock:
             self._ensure_loaded()
-            rows = list(self._cache.get(session_id, []))
+            rows = self._ftt_view(list(self._cache.get(session_id, [])), current_turn)
         if not rows:
             return []
         q = set(_tokens(query))

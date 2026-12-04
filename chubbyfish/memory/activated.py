@@ -50,7 +50,9 @@ def recall(memory, session_id: str, query: str, current_turn: int,
                              person_id=person_id)
     with memory._lock:
         memory._ensure_loaded()
-        rows = list(memory._cache.get(session_id, []))
+        rows = memory._ftt_view(
+            list(memory._cache.get(session_id, [])), current_turn,
+        )
     if not rows:
         return []
     q = set(_tokens(query))

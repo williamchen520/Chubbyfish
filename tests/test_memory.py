@@ -251,6 +251,24 @@ class MemoryTest(unittest.TestCase):
         self.assertTrue(self.memory.verify("s1")["ok"])
         self.assertTrue(self.memory.verify_audit()["ok"])
 
+    def test_ftt_recall_returns_reconstructed_gist(self):
+        memory = PersonalityMemory(
+            Path(self.tmp.name) / "ftt.jsonl",
+            ftt_cfg={"enabled": True, "verbatim_ttl_turns": 2},
+        )
+        a = memory.add("s1", 1, "我答应帮你查资料", "deliberate")
+        b = memory.add("s1", 2, "资料已经找到了", "probe")
+        a["access_turns"] = [1, 2]
+        b["access_turns"] = [2, 3]
+        result = memory.consolidate(
+            "s1", 5, {"enabled": True, "min_group": 2, "min_access": 2}
+        )
+        self.assertGreaterEqual(result["created"], 1)
+        recalled = memory.recall("s1", "资料", k=5, current_turn=20)
+        self.assertTrue(recalled)
+        self.assertTrue(any(row.get("reconstructed") for row in recalled))
+        self.assertFalse(any(row.get("memory_id") == a["memory_id"] for row in recalled))
+
 
 if __name__ == "__main__":
     unittest.main()
