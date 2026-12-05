@@ -213,16 +213,10 @@ writer.
 
 ### 6.1 After a decision
 
-`service/core.py` records the original user text after `engine.step()`, inside
-the existing per-session lock:
-
-```python
-structmem_result = self._structmem_record(...)
-structmem_summary = self._maybe_structmem_summarize(...)
-```
-
-The decision has already been made.  The write cannot alter behaviour, traits,
-affect or relationship state.
+After a decision, the service records the original user text after `engine.step()`.
+When `memory.structmem.enabled` is true, the engine skips its own admission
+write so the structured event rows are the only copy; the service write cannot
+alter behaviour, traits, affect or relationship state.
 
 ### 6.2 Sleep / idle maintenance
 
