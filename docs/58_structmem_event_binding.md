@@ -242,7 +242,8 @@ policy calculation.
 ## 7. Config
 
 Added to `contracts/behavior_codemap.json` and `contracts/config.schema.json`;
-default is off.
+the base default is off. `contracts/personalities/mao.json` enables it for Mao
+only, so the other personalities keep the legacy memory path.
 
 ```json
 {
