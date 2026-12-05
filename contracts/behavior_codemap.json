@@ -926,6 +926,16 @@
     }
   },
   "memory": {
+    "structmem": {
+      "enabled": false,
+      "summary_window_seconds": 3600,
+      "summary_gap_seconds": 3600,
+      "max_events_per_window": 20,
+      "top_k_seeds": 8,
+      "summary_k": 3,
+      "min_events": 2,
+      "max_summary_chars": 320
+    },
     "activation": {
       "enabled": true,
       "decay": 0.5,

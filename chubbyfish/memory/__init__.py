@@ -5,7 +5,12 @@ PersonalityMemory, is_memorable, memory_importance`.
 """
 
 from .store import PersonalityMemory
-from .structmem import StructMem, SummaryStore
+from .structmem import (
+    StructMem,
+    SummaryStore,
+    heuristic_extract,
+    heuristic_summarizer,
+)
 from .tokens import (
     RECALL_WEIGHTS,
     RECENCY_DECAY,
@@ -18,6 +23,8 @@ __all__ = [
     "PersonalityMemory",
     "StructMem",
     "SummaryStore",
+    "heuristic_extract",
+    "heuristic_summarizer",
     "is_memorable",
     "memory_importance",
     "_tokens",

@@ -345,6 +345,7 @@ class StructMem:
         row = {
             "summary_id": summary_id,
             "session_id": session_id,
+            "turn": int(buffer[-1][1][-1].get("turn", 0) or 0),
             "text": summary_text,
             "event_ids": event_ids,
             "covered_event_ids": event_ids,
@@ -420,3 +421,56 @@ class StructMem:
                 if text:
                     lines.append(f"- {text}")
         return "\n".join(lines)
+
+
+_RELATION_CUES = (
+    (r"谢谢|感谢|谢啦|辛苦了", "用户表达了感谢"),
+    (r"对不起|抱歉|不好意思", "用户表达了歉意"),
+    (r"加油|别怕|我在|陪你|抱抱|安慰|辛苦", "用户给予了安慰或支持"),
+    (r"喜欢你|爱你|想你|舍不得", "用户表达了亲近"),
+    (r"不行|不可以|不要|别碰|停|边界", "用户设定了边界"),
+    (r"答应|承诺|保证|说好|约定", "用户作出了承诺"),
+    (r"对不起|抱歉", "用户表达了歉意"),
+)
+
+
+def heuristic_extract(text: str) -> Dict[str, Any]:
+    """Dependency-free fallback extractor.
+
+    It is intentionally conservative: one factual row for the cleaned text and
+    natural-language relation rows only when an explicit cue is present.  An
+    LLM extractor can replace it by passing another callable to StructMem.
+    """
+    import re
+
+    cleaned = re.sub(r"[（(][^）)]{1,80}[）)]", " ", str(text or ""))
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if not cleaned:
+        return {"factual": [], "relational": []}
+    clauses = [part.strip(" ，,、") for part in re.split(r"[。！？!?；;\n]+", cleaned)]
+    factual = [part for part in clauses if part][:6] or [cleaned]
+    relations = []
+    seen = set()
+    for pattern, phrase in _RELATION_CUES:
+        if re.search(pattern, cleaned) and phrase not in seen:
+            seen.add(phrase)
+            relations.append(phrase)
+    return {"factual": factual, "relational": relations}
+
+
+def heuristic_summarizer(buffer_events: Sequence[Dict[str, Any]],
+                         seed_events: Sequence[Dict[str, Any]]) -> str:
+    """Extractive fallback summary; no model call, no invented facts."""
+    def unique_texts(rows: Sequence[Dict[str, Any]]) -> List[str]:
+        out: List[str] = []
+        for row in rows:
+            text = str(row.get("text", "")).strip()
+            if text and text not in out:
+                out.append(text)
+        return out
+
+    parts = unique_texts(buffer_events)
+    seeds = unique_texts(seed_events)
+    if seeds:
+        parts.append("此前相关：" + "；".join(seeds[:3]))
+    return "；".join(parts)

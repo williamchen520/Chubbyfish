@@ -13,6 +13,7 @@ import threading
 import time
 import uuid
 from collections import deque
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -23,7 +24,13 @@ from chubbyfish.audit import AuditLogger
 from chubbyfish.config import Config, ConfigError, contracts_dir, load_config
 from chubbyfish.engine import PersonalityEngine
 from chubbyfish.explain import ExplainUnavailable, explain_table
-from chubbyfish.memory import PersonalityMemory, memory_importance
+from chubbyfish.memory import (
+    PersonalityMemory,
+    StructMem,
+    heuristic_extract,
+    heuristic_summarizer,
+    memory_importance,
+)
 from chubbyfish.memory.sync import append as append_memory_event
 from chubbyfish import intention as intention_module
 from chubbyfish import self_model as self_model_module
@@ -523,6 +530,8 @@ class ChubbyService:
                     if elapsed_seconds is not None:
                         engine.advance_elapsed(elapsed_seconds)
                 consolidation = None
+                structmem_result = None
+                structmem_summary = None
                 if existing:
                     consolidation = self._maybe_consolidate(
                         session_id, engine.turn, cfg, elapsed_seconds
@@ -588,6 +597,13 @@ class ChubbyService:
                     body = body_state_module.apply_regulation_cost(body, regulation_cost)
                     self.store.upsert_body_state(body, session_id)
                 decision_turn = engine.turn
+                user_text = str(text or "")
+                structmem_result = self._structmem_record(
+                    session_id, decision_turn, user_text, payload, cfg, out.behavior,
+                )
+                structmem_summary = self._maybe_structmem_summarize(
+                    session_id, cfg, elapsed_seconds,
+                )
                 for episode in out.emotion_episodes:
                     if episode.get("memory_id"):
                         continue
@@ -638,9 +654,21 @@ class ChubbyService:
                 engine.close()
 
         self.store.upsert(session_id, personality, state)
+        structmem_rows = self._structmem_prompt_rows(session_id, str(user_text or ""), cfg)
+        if structmem_rows:
+            out = replace(out, memories=list(out.memories) + structmem_rows)
         result = out.as_dict()
         result.update({
             "consolidation": consolidation,
+            "structmem": {
+                "event": {
+                    "event_id": structmem_result.get("event_id"),
+                    "counts": structmem_result.get("counts") or {},
+                    "entries": len(structmem_result.get("entries") or []),
+                    "reason": structmem_result.get("reason"),
+                } if structmem_result else None,
+                "summary": structmem_summary,
+            } if structmem_result or structmem_summary else None,
             "session_id": session_id,
             "personality": personality,
             "observations": observations,
@@ -675,6 +703,70 @@ class ChubbyService:
             lo, hi = (spec.get("bounds") or [0.0, 1.0])[:2]
             out[name] = round(max(float(lo), min(float(hi), value)), 6)
         return out
+
+    def _structmem(self, cfg: Config) -> Optional[StructMem]:
+        block = dict(cfg.memory_cfg.get("structmem") or {})
+        if not block.get("enabled", False):
+            return None
+        return StructMem(
+            self.memory,
+            extractor=heuristic_extract,
+            summarizer=heuristic_summarizer,
+            summary_window_seconds=float(block.get("summary_window_seconds", 3600)),
+            max_events_per_window=int(block.get("max_events_per_window", 20)),
+            top_k_seeds=int(block.get("top_k_seeds", 8)),
+            summary_k=int(block.get("summary_k", 3)),
+            min_events=int(block.get("min_events", 2)),
+            max_summary_chars=int(block.get("max_summary_chars", 320)),
+        )
+
+    def _structmem_record(self, session_id: str, turn: int, text: str,
+                          payload: Dict[str, Any], cfg: Config,
+                          behavior: str) -> Optional[Dict[str, Any]]:
+        struct = self._structmem(cfg)
+        if struct is None or not str(text or "").strip():
+            return None
+        return struct.record(
+            session_id,
+            turn,
+            str(text),
+            behavior=behavior,
+            occurred_at=payload.get("occurred_at"),
+            source_message_id=payload.get("message_id") or payload.get("source_message_id"),
+            person_id=(payload.get("person_identity") or {}).get("person_id")
+            if isinstance(payload.get("person_identity"), dict) else None,
+        )
+
+    def _maybe_structmem_summarize(self, session_id: str, cfg: Config,
+                                   elapsed_seconds: Optional[float]) -> Optional[Dict[str, Any]]:
+        struct = self._structmem(cfg)
+        if struct is None or elapsed_seconds is None:
+            return None
+        block = dict(cfg.memory_cfg.get("structmem") or {})
+        gap = float(block.get("summary_gap_seconds", 3600))
+        if elapsed_seconds < gap:
+            return None
+        result = struct.summarize_all(session_id)
+        return result if result.get("created") else None
+
+    def _structmem_prompt_rows(self, session_id: str, query: str,
+                               cfg: Config) -> List[Dict[str, Any]]:
+        struct = self._structmem(cfg)
+        if struct is None or not query:
+            return []
+        rows = struct.summary_store.search(
+            session_id, query, limit=max(0, struct.summary_k),
+        )
+        return [
+            {
+                "turn": row.get("turn", (row.get("time_range") or {}).get("end", "?")),
+                "text": str(row.get("text", "")),
+                "kind": "structmem_summary",
+                "summary_id": row.get("summary_id"),
+            }
+            for row in rows
+            if str(row.get("text", "")).strip()
+        ]
 
     def _maybe_consolidate(self, session_id: str, turn: int, cfg: Config,
                            elapsed_seconds: Optional[float]) -> Optional[Dict[str, Any]]:

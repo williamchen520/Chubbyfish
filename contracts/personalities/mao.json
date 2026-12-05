@@ -181,6 +181,11 @@
         "threads": 2,
         "batch_size": 16,
         "min_similarity": 0.5
+      },
+      "structmem": {
+        "enabled": true,
+        "summary_gap_seconds": 1800,
+        "min_events": 2
       }
     }
   },

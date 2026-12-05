@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from chubbyfish.memory import PersonalityMemory, StructMem
+from service.app import ChubbyService
 
 
 def extractor(text: str):
@@ -115,3 +116,45 @@ class StructMemTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StructMemServiceTest(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        root = Path(self.td.name)
+        self.service = ChubbyService(
+            db_path=root / "sessions.db",
+            audit_path=root / "audit.jsonl",
+            memory_path=root / "memory.jsonl",
+            auth_token="",
+        )
+        cfg = self.service.config("chubby_calm")
+        cfg.raw.setdefault("memory", {}).setdefault("structmem", {})["enabled"] = True
+        cfg.raw["memory"]["structmem"].update({
+            "summary_gap_seconds": 60,
+            "min_events": 2,
+            "summary_window_seconds": 3600,
+        })
+
+    def tearDown(self):
+        self.service.store.close()
+        self.td.cleanup()
+
+    def test_decide_records_event_and_consolidates(self):
+        first = self.service.decide({
+            "personality": "chubby_calm",
+            "text": "谢谢，你帮我查资料",
+            "message_id": "m1",
+        })
+        self.assertIsNotNone(first["structmem"])
+        self.assertTrue(first["structmem"]["event"]["event_id"].startswith("sm_"))
+        self.assertEqual(first["structmem"]["event"]["counts"]["relational"], 1)
+
+        second = self.service.decide({
+            "session_id": first["session_id"],
+            "text": "资料还没找到",
+            "elapsed_seconds": 120,
+            "message_id": "m2",
+        })
+        self.assertIsNotNone(second["structmem"]["summary"])
+        self.assertEqual(second["structmem"]["summary"]["created"], 1)

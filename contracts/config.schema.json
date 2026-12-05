@@ -1182,6 +1182,20 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "structmem": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "summary_window_seconds": {"type": "number", "minimum": 60, "maximum": 604800},
+            "summary_gap_seconds": {"type": "number", "minimum": 60, "maximum": 604800},
+            "max_events_per_window": {"type": "integer", "minimum": 1, "maximum": 100},
+            "top_k_seeds": {"type": "integer", "minimum": 0, "maximum": 50},
+            "summary_k": {"type": "integer", "minimum": 0, "maximum": 20},
+            "min_events": {"type": "integer", "minimum": 1, "maximum": 20},
+            "max_summary_chars": {"type": "integer", "minimum": 40, "maximum": 1000}
+          }
+        },
         "activation": {
           "type": "object",
           "additionalProperties": false,

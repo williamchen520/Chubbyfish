@@ -1,6 +1,7 @@
 # 58. StructMem-style event binding for Chubbyfish
 
-Status: optional layer implemented; not wired into `PersonalityEngine.step`.
+Status: optional layer implemented and wired into the HTTP service behind
+`memory.structmem.enabled=false`; `PersonalityEngine.step` is untouched.
 
 This document adapts the useful parts of StructMem / LightMem without copying
 its runtime dependency or its global state.  The decision engine remains the
@@ -208,58 +209,40 @@ The last point about invalidation is intentionally not automated in this
 layer.  Invalidation belongs to the reconsolidation policy, not to the summary
 writer.
 
-## 6. Wiring points (do not change step)
+## 6. Wiring points (implemented in the service; step unchanged)
 
 ### 6.1 After a decision
 
-The service already has the raw user text and the decision record:
+`service/core.py` records the original user text after `engine.step()`, inside
+the existing per-session lock:
 
 ```python
-# service/core.py, after engine.step(...)
-if struct_cfg.enabled and payload.get("text"):
-    struct.record(
-        session_id,
-        out.turn,
-        payload["text"],
-        behavior=out.behavior,
-        source_message_id=payload.get("message_id"),
-        occurred_at=payload.get("occurred_at"),
-    )
+structmem_result = self._structmem_record(...)
+structmem_summary = self._maybe_structmem_summarize(...)
 ```
 
-This is a side effect after the decision; it cannot alter behaviour.
+The decision has already been made.  The write cannot alter behaviour, traits,
+affect or relationship state.
 
 ### 6.2 Sleep / idle maintenance
 
-Call from the existing offline maintenance path, not from `step`:
-
-```python
-struct.summarize_all(session_id)
-```
-
-Recommended trigger:
-
-```text
-sleep action
-or idle gap > memory.consolidation.gap_seconds
-or after N new events
-```
+The same service path calls `StructMem.summarize_all(session_id)` after the
+configured `summary_gap_seconds`; it does not run on every turn.
 
 ### 6.3 Prompt assembly
 
-When a consumer needs long-horizon context:
+After the decision, the service searches the session's summaries with the
+current text and appends matches to the realisation prompt's memory rows as
+`kind="structmem_summary"`.  Fine-grained event rows already enter the normal
+ACT-R recall path on the next turn.
 
-```python
-recalled = struct.recall(session_id, query, k=3)
-context = struct.format_context(recalled)
-```
+The summary row is a realisation-layer input.  It is never fed back into the
+policy calculation.
 
-Keep this text separate from the decision prompt.  It is a realisation-layer
-input, not a policy input.
+## 7. Config
 
-## 7. Suggested config
-
-Not yet added to `contracts/config.schema.json`; add only when wiring starts.
+Added to `contracts/behavior_codemap.json` and `contracts/config.schema.json`;
+default is off.
 
 ```json
 {
@@ -300,12 +283,12 @@ recall expands event neighbours
 
 ## 9. Rollout
 
-1. Keep the layer disabled; run tests only.
-2. Add extraction/summarisation callables in the service, still disabled.
-3. Enable recording for one session; verify row shape and audit.
-4. Enable sleep consolidation; verify summaries against source events.
-5. Enable recall in the realisation layer only.
-6. Compare on a small Chinese temporal/multi-hop set before defaulting on.
+1. Keep `memory.structmem.enabled=false`; the service path is inert.
+2. Enable it for one personality / one session; verify event rows and MAC.
+3. Raise `summary_gap_seconds` initially, then lower it to the desired window.
+4. Compare summary text against source events before exposing it in prompts.
+5. Run a small Chinese temporal/multi-hop set.
+6. Only then default it on for that personality.
 
 ## 10. Rollback
 
@@ -313,7 +296,7 @@ Because the layer is additive:
 
 ```text
 delete out/memory_summaries.jsonl
-stop calling struct.record()
+set memory.structmem.enabled=false
 legacy rows remain valid
 ```
 
