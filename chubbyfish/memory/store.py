@@ -65,9 +65,15 @@ def _integrity_key(create: bool = False) -> bytes:
 
 
 def _payload_mac(memory_id: str, turn: int, ts: str, text_hash: str,
-                 key: Optional[bytes] = None) -> str:
-    message = f"{memory_id}|{int(turn)}|{ts}|{text_hash}".encode("utf-8")
-    return hmac.new(key or b"", message, hashlib.sha256).hexdigest()
+                 key: Optional[bytes] = None,
+                 event_id: str = "", entry_type: str = "",
+                 occurred_at: str = "", source_message_id: str = "") -> str:
+    message = f"{memory_id}|{int(turn)}|{ts}|{text_hash}"
+    # Only new StructMem rows append this segment.  Legacy rows have no extra
+    # fields and therefore keep the original MAC preimage.
+    if any((event_id, entry_type, occurred_at, source_message_id)):
+        message += "|" + "|".join((event_id, entry_type, occurred_at, source_message_id))
+    return hmac.new(key or b"", message.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 class PersonalityMemory:
@@ -294,7 +300,11 @@ class PersonalityMemory:
             embedding: Optional[List[float]] = None,
             embedding_model: Optional[str] = None,
             person_id: Optional[str] = None,
-            context: Optional[Dict] = None) -> Optional[Dict]:
+            context: Optional[Dict] = None,
+            event_id: Optional[str] = None,
+            entry_type: Optional[str] = None,
+            occurred_at: Optional[str] = None,
+            source_message_id: Optional[str] = None) -> Optional[Dict]:
         if not text or is_synthetic_prompt(text):
             return None
         text = redact_text(text)
@@ -320,15 +330,30 @@ class PersonalityMemory:
             row["tagged_until"] = int(turn) + int(getattr(self, "tag_window_turns", 4))
         if getattr(self, "ftt_enabled", False):
             row["verbatim_until"] = int(turn) + int(getattr(self, "ftt_ttl_turns", 12))
+        # Event fields are part of the HMAC preimage for new rows.  Set them
+        # before computing the integrity values.
+        if event_id:
+            row["event_id"] = str(event_id)
+        if entry_type:
+            row["entry_type"] = str(entry_type)
+        if occurred_at:
+            row["occurred_at"] = str(occurred_at)
+        if source_message_id:
+            row["source_message_id"] = str(source_message_id)
         row["text_hash"] = _text_hash(text)
         row["payload_mac"] = _payload_mac(
             str(row["memory_id"]), int(turn), stamp, row["text_hash"],
             _integrity_key(create=True),
+            event_id=str(row.get("event_id") or ""),
+            entry_type=str(row.get("entry_type") or ""),
+            occurred_at=str(row.get("occurred_at") or ""),
+            source_message_id=str(row.get("source_message_id") or ""),
         )
         if person_id:
             row["person_id"] = str(person_id)
         if context:
             row["context"] = dict(context)
+
         if memory_key:
             row["memory_key"] = str(memory_key)
         if admission:
@@ -408,6 +433,10 @@ class PersonalityMemory:
             row["payload_mac"] = _payload_mac(
                 str(row["memory_id"]), int(row.get("turn", 0)), str(row.get("ts", "")),
                 row["text_hash"], _integrity_key(create=True),
+                event_id=str(row.get("event_id") or ""),
+                entry_type=str(row.get("entry_type") or ""),
+                occurred_at=str(row.get("occurred_at") or ""),
+                source_message_id=str(row.get("source_message_id") or ""),
             )
 
     def backfill_integrity(self, session_id: Optional[str] = None) -> Dict:
@@ -435,6 +464,10 @@ class PersonalityMemory:
                     row["payload_mac"] = _payload_mac(
                         str(row["memory_id"]), int(row.get("turn", 0)), ts,
                         row["text_hash"], key,
+                        event_id=str(row.get("event_id") or ""),
+                        entry_type=str(row.get("entry_type") or ""),
+                        occurred_at=str(row.get("occurred_at") or ""),
+                        source_message_id=str(row.get("source_message_id") or ""),
                     )
                     row["legacy"] = True
                     filled += 1
@@ -480,7 +513,13 @@ class PersonalityMemory:
                 if not hmac.compare_digest(str(row.get("text_hash", "")), digest):
                     content_changed += 1
                     errors.append({"memory_id": mid, "kind": "content_changed"})
-                expected = _payload_mac(mid, turn, ts, str(row.get("text_hash", "")), key)
+                expected = _payload_mac(
+                    mid, turn, ts, str(row.get("text_hash", "")), key,
+                    event_id=str(row.get("event_id") or ""),
+                    entry_type=str(row.get("entry_type") or ""),
+                    occurred_at=str(row.get("occurred_at") or ""),
+                    source_message_id=str(row.get("source_message_id") or ""),
+                )
                 if not hmac.compare_digest(str(row.get("payload_mac", "")), expected):
                     mac_invalid += 1
                     errors.append({"memory_id": mid, "kind": "mac_invalid"})

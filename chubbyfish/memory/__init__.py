@@ -5,6 +5,7 @@ PersonalityMemory, is_memorable, memory_importance`.
 """
 
 from .store import PersonalityMemory
+from .structmem import StructMem, SummaryStore
 from .tokens import (
     RECALL_WEIGHTS,
     RECENCY_DECAY,
@@ -15,6 +16,8 @@ from .tokens import (
 
 __all__ = [
     "PersonalityMemory",
+    "StructMem",
+    "SummaryStore",
     "is_memorable",
     "memory_importance",
     "_tokens",
