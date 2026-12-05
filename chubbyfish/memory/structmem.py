@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence
 
 from .store import PersonalityMemory
-from .tokens import _tokens
+from .tokens import _tokens, is_synthetic_prompt
 
 
 def _utc_iso() -> str:
@@ -198,6 +198,8 @@ class StructMem:
         text = str(text or "").strip()
         if not text:
             return {"event_id": "", "entries": [], "reason": "empty_text"}
+        if is_synthetic_prompt(text):
+            return {"event_id": "", "entries": [], "reason": "synthetic_prompt"}
         event_id = _event_id(session_id, turn, text)
         existing = self.event_rows(session_id, event_id)
         if existing:
