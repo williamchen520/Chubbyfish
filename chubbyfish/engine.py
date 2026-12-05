@@ -707,7 +707,10 @@ class PersonalityEngine:
         }
         self.audit.write(record)
 
-        if store_memory and memory_text:
+        structmem_owns_writes = bool(
+            (cfg.memory_cfg.get("structmem") or {}).get("enabled", False)
+        )
+        if store_memory and memory_text and not structmem_owns_writes:
             if duplicate is not None:
                 self.memory.reinforce(self.run_id, duplicate, inp.turn)
             else:

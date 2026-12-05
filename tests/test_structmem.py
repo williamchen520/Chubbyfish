@@ -144,6 +144,7 @@ class StructMemServiceTest(unittest.TestCase):
         first = self.service.decide({
             "personality": "chubby_calm",
             "text": "谢谢，你帮我查资料",
+            "context_summary": "谢谢，你帮我查资料",
             "message_id": "m1",
         })
         self.assertIsNotNone(first["structmem"])
@@ -153,8 +154,10 @@ class StructMemServiceTest(unittest.TestCase):
         second = self.service.decide({
             "session_id": first["session_id"],
             "text": "资料还没找到",
+            "context_summary": "资料还没找到",
             "elapsed_seconds": 120,
             "message_id": "m2",
         })
         self.assertIsNotNone(second["structmem"]["summary"])
         self.assertEqual(second["structmem"]["summary"]["created"], 1)
+        self.assertEqual(self.service.memory.size(first["session_id"]), 3)
