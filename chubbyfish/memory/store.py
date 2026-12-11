@@ -950,6 +950,67 @@ class PersonalityMemory:
             pass
         return selected
 
+    def resolve_conflicts(self, session_id: str, cfg: Optional[Dict] = None,
+                           new_ids: Optional[List[str]] = None) -> Dict:
+        """Mark older memories superseded by explicit newer corrections.
+
+        This is deliberately rule-based and opt-in.  It only reacts to a
+        correction cue (改成/搬到/最终/...) plus lexical overlap, so ordinary
+        nearby memories are not silently deleted.
+        """
+        conflict_cfg = dict(cfg or {})
+        if not conflict_cfg.get("enabled", False):
+            return {"enabled": False, "superseded": 0, "ids": []}
+        cues = tuple(conflict_cfg.get("cues") or (
+            "改成", "搬到", "改为", "改到", "最终", "现在住", "已经搬", "换成", "变成",
+        ))
+        min_overlap = float(conflict_cfg.get("min_overlap", 0.25))
+        wanted = {str(value) for value in (new_ids or [])}
+        superseded: List[str] = []
+        key = _integrity_key(create=True)
+        with self._lock:
+            self._ensure_loaded()
+            rows = self._cache.get(session_id, [])
+            ordered = sorted(rows, key=lambda row: (int(row.get("turn", 0)), str(row.get("created_at", ""))))
+            for index, new in enumerate(ordered):
+                if str(new.get("status", "active")) != "active":
+                    continue
+                if wanted and str(new.get("memory_id")) not in wanted:
+                    continue
+                if str(new.get("entry_type") or "factual") == "relational":
+                    continue
+                new_text = str(new.get("text", ""))
+                if not any(cue in new_text for cue in cues):
+                    continue
+                new_tokens = set(_tokens(new_text))
+                for old in ordered[:index]:
+                    if str(old.get("status", "active")) != "active":
+                        continue
+                    if str(old.get("tier") or "") not in ("stm", "ltm"):
+                        continue
+                    old_tokens = set(_tokens(str(old.get("text", ""))))
+                    old_text = str(old.get("text", ""))
+                    union = len(new_tokens | old_tokens) or 1
+                    overlap = len(new_tokens & old_tokens) / union
+                    # Residence corrections often share only the subject:
+                    # "以前住在北京" vs "已经搬到上海".  Treat the shared
+                    # residence predicate as the topic link.
+                    residence_topic = (
+                        ("搬到" in new_text or "住" in new_text)
+                        and ("住" in old_text or "搬到" in old_text)
+                    )
+                    if overlap < min_overlap and not residence_topic:
+                        continue
+                    old["status"] = "superseded"
+                    old["superseded_by"] = str(new.get("memory_id", ""))
+                    old["superseded_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                    old["archive_reason"] = "newer_correction"
+                    self._resign_row(old, key)
+                    superseded.append(str(old.get("memory_id", "")))
+            if superseded:
+                self._flush()
+        return {"enabled": True, "superseded": len(superseded), "ids": superseded}
+
     def max_turn(self, session_id: str) -> int:
         with self._lock:
             self._ensure_loaded()

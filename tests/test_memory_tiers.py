@@ -112,6 +112,20 @@ class MemoryTierTest(unittest.TestCase):
             self.assertEqual(len(texts), 3)
             self.assertIn(steady["memory_id"], {row["memory_id"] for row in memory._cache["s1"]})
 
+
+    def test_explicit_correction_supersedes_old_fact(self):
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl")
+            old = memory.add("s1", 0, "用户的电话是 123", "probe", tier="ltm")
+            new = memory.add("s1", 1, "用户的电话改成 456", "probe", tier="ltm")
+            result = memory.resolve_conflicts(
+                "s1", {"enabled": True, "min_overlap": 0.15}, [new["memory_id"]]
+            )
+            self.assertEqual(result["superseded"], 1)
+            self.assertEqual(old["status"], "superseded")
+            self.assertEqual(old["superseded_by"], new["memory_id"])
+            self.assertTrue(memory.verify("s1")["ok"])
+
     def test_summary_is_invalidated_when_source_event_archives(self):
         with tempfile.TemporaryDirectory() as td:
             memory = PersonalityMemory(Path(td) / "memory.jsonl")

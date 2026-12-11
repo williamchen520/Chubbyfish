@@ -745,6 +745,20 @@ class ChubbyService:
             archived = tier_result.get("archived_event_ids") or []
             if archived:
                 struct.invalidate_summaries(session_id, archived, "stm_expired")
+        conflicts = dict(cfg.memory_cfg.get("conflicts") or {})
+        if conflicts.get("enabled", False):
+            new_ids = [str(row.get("memory_id")) for row in result.get("entries") or []] if isinstance(result, dict) else []
+            conflict_result = self.memory.resolve_conflicts(session_id, conflicts, new_ids)
+            superseded_ids = conflict_result.get("ids") or []
+            if superseded_ids:
+                event_ids = []
+                with self.memory._lock:
+                    self.memory._ensure_loaded()
+                    for row in self.memory._cache.get(session_id, []):
+                        if str(row.get("memory_id")) in set(superseded_ids) and row.get("event_id"):
+                            event_ids.append(str(row["event_id"]))
+                if event_ids:
+                    struct.invalidate_summaries(session_id, event_ids, "superseded")
         return result
 
     def _maybe_structmem_summarize(self, session_id: str, cfg: Config,

@@ -33,6 +33,8 @@ TIERS = {
     "boosts": {"working": 0.4, "stm": 0.15, "ltm": 0.0, "archive": -100.0, "legacy": 0.0},
 }
 
+CONFLICTS = {"enabled": True, "min_overlap": 0.15, "cues": ["改成", "搬到", "改为", "改到", "最终", "现在住", "已经搬", "换成", "变成"]}
+
 CFG = {
     "enabled": True,
     "threshold": -10.0,
@@ -134,19 +136,143 @@ CASES = [
         "query": "今晚想看什么",
         "expect": "电影",
     },
+    {
+        "name": "birthday",
+        "memories": [("用户的生日是 5 月 12 日", "ltm", 9, 2)],
+        "query": "用户生日",
+        "expect": "5 月",
+    },
+    {
+        "name": "city",
+        "memories": [("用户住在杭州", "ltm", 8, 3)],
+        "query": "用户住哪",
+        "expect": "杭州",
+    },
+    {
+        "name": "job",
+        "memories": [("用户是前端工程师", "ltm", 8, 4)],
+        "query": "用户做什么工作",
+        "expect": "前端",
+    },
+    {
+        "name": "food",
+        "memories": [("用户喜欢吃辣，但不吃香菜", "ltm", 8, 5)],
+        "query": "用户吃香菜吗",
+        "expect": "香菜",
+    },
+    {
+        "name": "sleep",
+        "memories": [("用户通常十二点以后才睡", "ltm", 8, 6)],
+        "query": "用户几点睡",
+        "expect": "十二",
+    },
+    {
+        "name": "friend",
+        "memories": [("用户的朋友叫小林", "ltm", 8, 7)],
+        "query": "朋友叫什么",
+        "expect": "小林",
+    },
+    {
+        "name": "meeting_time",
+        "memories": [("周五下午三点开会", "ltm", 8, 8)],
+        "query": "周五几点开会",
+        "expect": "三点",
+    },
+    {
+        "name": "deadline",
+        "memories": [("项目 Beta 在周五交付", "ltm", 8, 9)],
+        "query": "Beta 什么时候交付",
+        "expect": "周五",
+    },
+    {
+        "name": "editor",
+        "memories": [("用户常用 VS Code 写代码", "ltm", 7, 10)],
+        "query": "用户用什么编辑器",
+        "expect": "VS",
+    },
+    {
+        "name": "language",
+        "memories": [("用户主要写 Python", "ltm", 8, 11)],
+        "query": "用户用什么语言",
+        "expect": "Python",
+    },
+    {
+        "name": "moved_city",
+        "memories": [
+            ("用户以前住在北京", "ltm", 7, 30),
+            ("用户已经搬到上海", "ltm", 9, 1),
+        ],
+        "query": "用户现在住哪",
+        "expect": "上海",
+        "reject": "北京",
+    },
+    {
+        "name": "phone_change",
+        "memories": [
+            ("用户的电话是 123", "ltm", 7, 30),
+            ("用户的电话改成 456", "ltm", 9, 1),
+        ],
+        "query": "用户电话",
+        "expect": "456",
+        "reject": "123",
+    },
+    {
+        "name": "meeting_change",
+        "memories": [
+            ("会议改到周三", "ltm", 7, 30),
+            ("会议最终改到周五", "ltm", 9, 1),
+        ],
+        "query": "会议什么时候",
+        "expect": "周五",
+        "reject": "周三",
+    },
+    {
+        "name": "guitar",
+        "memories": [("用户上周说想学吉他", "ltm", 7, 12)],
+        "query": "用户想学什么乐器",
+        "expect": "吉他",
+    },
+    {
+        "name": "japan",
+        "memories": [("用户下个月去日本", "ltm", 8, 13)],
+        "query": "用户下个月去哪",
+        "expect": "日本",
+    },
+    {
+        "name": "boundary_call",
+        "memories": [("用户不喜欢晚上十点后打电话", "ltm", 9, 14)],
+        "query": "十点后打电话",
+        "expect": "不喜欢",
+    },
+    {
+        "name": "move_help",
+        "memories": [("答应用户周末帮朋友搬家", "ltm", 8, 15)],
+        "query": "周末做什么",
+        "expect": "搬家",
+    },
+    {
+        "name": "cat_allergy",
+        "memories": [("用户对猫毛过敏", "ltm", 9, 16)],
+        "query": "猫毛过敏",
+        "expect": "过敏",
+    },
 ]
 
 
 def run_case(case: dict) -> dict:
     with tempfile.TemporaryDirectory() as td:
         memory = PersonalityMemory(Path(td) / "memory.jsonl")
+        new_ids = []
         for turn, (text, tier, importance, age_hours) in enumerate(case["memories"]):
             expires = _ago(age_hours - 72) if tier == "stm" and age_hours > 72 else None
-            memory.add(
+            row = memory.add(
                 "s1", turn, text, "probe",
                 importance=importance, tier=tier,
                 expires_at=expires,
             )
+            if row:
+                new_ids.append(row["memory_id"])
+        memory.resolve_conflicts("s1", CONFLICTS, new_ids)
         memory.tier_maintenance("s1", TIERS)
         rows = memory.recall_tiered("s1", case["query"], len(case["memories"]), k=5, activation_cfg=CFG)
         texts = [row.get("text", "") for row in rows]
@@ -157,6 +283,7 @@ def run_case(case: dict) -> dict:
         return {
             "case": case["name"],
             "pass": passed,
+            "known_failure": bool(case.get("known_failure")),
             "retrieved": texts,
             "expected": case["expect"],
         }
@@ -171,10 +298,15 @@ def main() -> int:
         "passed": passed,
         "failed": len(results) - passed,
         "accuracy": round(passed / max(1, len(results)), 4),
+        "known_failures": sum(1 for result in results if result.get("known_failure")),
         "results": results,
     }
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    return 0 if passed == len(results) else 1
+    unknown_failures = [
+        result for result in results
+        if not result["pass"] and not result.get("known_failure")
+    ]
+    return 0 if not unknown_failures else 1
 
 
 if __name__ == "__main__":

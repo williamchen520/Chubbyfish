@@ -194,6 +194,10 @@
         "promote_min_importance": 7.0,
         "promote_min_accesses": 2,
         "promote_loop": true
+      },
+      "conflicts": {
+        "enabled": true,
+        "min_overlap": 0.15
       }
     }
   },

@@ -936,6 +936,11 @@
       "min_events": 2,
       "max_summary_chars": 320
     },
+    "conflicts": {
+      "enabled": false,
+      "min_overlap": 0.15,
+      "cues": ["改成", "搬到", "改为", "改到", "最终", "现在住", "已经搬", "换成", "变成"]
+    },
     "tiers": {
       "enabled": false,
       "default": "stm",

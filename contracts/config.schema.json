@@ -1196,6 +1196,15 @@
             "max_summary_chars": {"type": "integer", "minimum": 40, "maximum": 1000}
           }
         },
+        "conflicts": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "min_overlap": {"type": "number", "minimum": 0, "maximum": 1},
+            "cues": {"type": "array", "items": {"type": "string"}}
+          }
+        },
         "tiers": {
           "type": "object",
           "additionalProperties": false,
