@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-from chubbyfish.code_sources import get_json, parse_tree, safe_extract
+from chubbyfish.code_sources import RateLimitError, download, get_json, parse_tree, safe_extract
 from service.code_curator import CodeCurator
 
 
@@ -113,6 +113,96 @@ class CodeCuratorTest(unittest.TestCase):
                 self.assertEqual(seen, ["new"])
                 self.assertEqual(result["ingested"], 1)
                 self.assertEqual(curator.index.cursor_get("github", "HBV"), "2026-12-11T00:00:00Z")
+            finally:
+                curator.close()
+
+
+    def test_download_retries_503(self):
+        calls = {"count": 0}
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                return
+
+            def do_GET(self):
+                calls["count"] += 1
+                if calls["count"] == 1:
+                    self.send_response(503)
+                    self.end_headers()
+                    return
+                body = b"artifact"
+                self.send_response(200)
+                self.send_header("content-length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        with tempfile.TemporaryDirectory() as td:
+            target = Path(td) / "artifact.bin"
+            try:
+                size = download(
+                    f"http://127.0.0.1:{server.server_address[1]}/artifact",
+                    target, 1024, retry_base=0,
+                )
+                self.assertEqual(size, 8)
+                self.assertEqual(target.read_bytes(), b"artifact")
+                self.assertEqual(calls["count"], 2)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=2)
+
+
+    def test_github_rate_limit_headers(self):
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                return
+
+            def do_GET(self):
+                self.send_response(403)
+                self.send_header("x-ratelimit-remaining", "0")
+                self.send_header("x-ratelimit-reset", "1700000000")
+                self.end_headers()
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with self.assertRaises(RateLimitError):
+                get_json(f"http://127.0.0.1:{server.server_address[1]}/")
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+    def test_curator_records_rate_limit_and_stops_source(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            curator = CodeCurator({
+                "topics": [{"name": "HBV"}],
+                "db": str(root / "code.db"),
+                "work_dir": str(root / "work"),
+                "request_interval_seconds": 0,
+            })
+            try:
+                with mock.patch("service.code_curator.github_search", side_effect=RateLimitError("budget")),                         mock.patch("service.code_curator.zenodo_search", return_value=[]):
+                    result = curator.curate_topic({"name": "HBV"})
+                self.assertTrue(any("budget" in error for error in result["errors"]))
+                self.assertEqual(result["ingested"], 0)
+                self.assertEqual(curator.index.stats()["code_ingest_failures"], 1)
+            finally:
+                curator.close()
+
+    def test_zenodo_406_falls_back_to_simple_query(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            curator = CodeCurator({"db": str(root / "code.db"), "work_dir": str(root / "work")})
+            try:
+                with mock.patch("service.code_curator.zenodo_search", side_effect=[Exception("HTTP 406"), []]) as search:
+                    curator._zenodo_search("bioinformatics language:python", 1)
+                self.assertEqual(search.call_args_list[1].args[0], "bioinformatics")
             finally:
                 curator.close()
 

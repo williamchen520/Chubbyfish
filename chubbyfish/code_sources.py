@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import shutil
 import tarfile
 import tempfile
@@ -23,6 +24,10 @@ from .code_structure import parse_structure
 from .code_versions import classify, parse_file
 
 USER_AGENT = "ChubbyfishCurator/0.1"
+
+
+class RateLimitError(RuntimeError):
+    """GitHub API budget is exhausted; do not retry this source now."""
 MAX_FILE_MB = 5
 MAX_FILES = 300
 
@@ -44,19 +49,25 @@ def get_json(url: str, token: str = "", timeout: float = 20.0,
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             last_error = exc
+            if exc.code == 403 and str(exc.headers.get("x-ratelimit-remaining", "")) == "0":
+                raise RateLimitError(
+                    f"github rate limit reset={exc.headers.get('x-ratelimit-reset', '')}"
+                ) from exc
             if exc.code in (429, 500, 502, 503, 504) and attempt + 1 < attempts:
                 retry_after = 0.0
                 try:
                     retry_after = float(exc.headers.get("Retry-After", "0") or 0)
                 except (TypeError, ValueError):
                     pass
-                time.sleep(max(float(retry_base), min(30.0, retry_after)))
+                delay = max(float(retry_base) * (2 ** attempt), min(30.0, retry_after))
+                time.sleep(delay + random.uniform(0.0, max(0.0, float(retry_base))))
                 continue
             raise
         except (urllib.error.URLError, TimeoutError) as exc:
             last_error = exc
             if attempt + 1 < attempts:
-                time.sleep(max(float(retry_base), 0.0))
+                delay = max(float(retry_base), 0.0) * (2 ** attempt)
+                time.sleep(delay + random.uniform(0.0, max(0.0, float(retry_base))))
                 continue
             raise
     if last_error:
@@ -65,24 +76,56 @@ def get_json(url: str, token: str = "", timeout: float = 20.0,
 
 
 def download(url: str, destination: Path, max_bytes: int,
-             token: str = "", accept: str = "application/octet-stream") -> int:
-    request = urllib.request.Request(url, headers=_headers(token, accept))
+             token: str = "", accept: str = "application/octet-stream",
+             attempts: int = 3, retry_base: float = 0.5) -> int:
     destination.parent.mkdir(parents=True, exist_ok=True)
-    total = 0
-    with urllib.request.urlopen(request, timeout=60) as response:
-        length = response.headers.get("content-length")
-        if length and int(length) > max_bytes:
-            raise ValueError(f"artifact exceeds max size: {length}")
-        with destination.open("wb") as handle:
-            while True:
-                chunk = response.read(65536)
-                if not chunk:
-                    break
-                total += len(chunk)
-                if total > max_bytes:
-                    raise ValueError("artifact exceeds max size")
-                handle.write(chunk)
-    return total
+    last_error: Optional[Exception] = None
+    for attempt in range(max(1, int(attempts))):
+        request = urllib.request.Request(url, headers=_headers(token, accept))
+        try:
+            total = 0
+            with urllib.request.urlopen(request, timeout=60) as response:
+                length = response.headers.get("content-length")
+                if length and int(length) > max_bytes:
+                    raise ValueError(f"artifact exceeds max size: {length}")
+                with destination.open("wb") as handle:
+                    while True:
+                        chunk = response.read(65536)
+                        if not chunk:
+                            break
+                        total += len(chunk)
+                        if total > max_bytes:
+                            raise ValueError("artifact exceeds max size")
+                        handle.write(chunk)
+            return total
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            destination.unlink(missing_ok=True)
+            if exc.code == 403 and str(exc.headers.get("x-ratelimit-remaining", "")) == "0":
+                raise RateLimitError(
+                    f"github rate limit reset={exc.headers.get('x-ratelimit-reset', '')}"
+                ) from exc
+            if exc.code in (429, 500, 502, 503, 504) and attempt + 1 < attempts:
+                retry_after = 0.0
+                try:
+                    retry_after = float(exc.headers.get("Retry-After", "0") or 0)
+                except (TypeError, ValueError):
+                    pass
+                delay = max(float(retry_base) * (2 ** attempt), min(30.0, retry_after))
+                time.sleep(delay + random.uniform(0.0, max(0.0, float(retry_base))))
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError) as exc:
+            last_error = exc
+            destination.unlink(missing_ok=True)
+            if attempt + 1 < attempts:
+                delay = max(float(retry_base), 0.0) * (2 ** attempt)
+                time.sleep(delay + random.uniform(0.0, max(0.0, float(retry_base))))
+                continue
+            raise
+    if last_error:
+        raise last_error
+    raise RuntimeError("download failed")
 
 
 def github_search(query: str, limit: int = 10, token: str = "",

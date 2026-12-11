@@ -20,7 +20,7 @@ from typing import Any, Dict, List, Optional
 
 from chubbyfish.code_index import CodeIndex
 from chubbyfish.code_sources import (
-    download, download_zenodo_file, github_archive, github_commit,
+    RateLimitError, download, download_zenodo_file, github_archive, github_commit,
     github_search, parse_tree, safe_extract, zenodo_search,
 )
 from chubbyfish.tool_planner import OllamaPlanner, plan
@@ -52,6 +52,21 @@ class CodeCurator:
 
     def close(self) -> None:
         self.index.close()
+
+    def _pause(self) -> None:
+        delay = float(self.config.get("request_interval_seconds", 0.5))
+        if delay > 0:
+            time.sleep(delay)
+
+    def _zenodo_search(self, query: str, limit: int) -> List[Dict[str, Any]]:
+        try:
+            return zenodo_search(query, limit)
+        except Exception as exc:
+            # Zenodo sometimes rejects complex/qualified queries with 406.
+            if "406" in str(exc) and " " in query:
+                time.sleep(1.0)
+                return zenodo_search(query.split()[0], limit)
+            raise
 
     def _github_repo(self, item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         identifier = str(item.get("identifier") or "")
@@ -138,6 +153,7 @@ class CodeCurator:
             args = call.get("args") or {}
             try:
                 if tool == "github_search":
+                    self._pause()
                     results = github_search(
                         str(args.get("query") or query),
                         limit=int(args.get("max_results", self.config.get("max_results", 3))),
@@ -147,6 +163,7 @@ class CodeCurator:
                         pushed = str(item.get("pushed_at") or "")
                         if github_cursor and pushed and pushed <= github_cursor:
                             continue
+                        self._pause()
                         result = self._github_repo(item)
                         if result and not result.get("duplicate"):
                             ingested += 1
@@ -158,9 +175,10 @@ class CodeCurator:
                     zenodo_query = re.sub(
                         r"\blanguage:[A-Za-z0-9+#._-]+", "", str(args.get("query") or query)
                     ).strip()
-                    results = zenodo_search(
+                    self._pause()
+                    results = self._zenodo_search(
                         zenodo_query or query,
-                        limit=int(args.get("max_results", self.config.get("max_results", 3))),
+                        int(args.get("max_results", self.config.get("max_results", 3))),
                     )
                     for item in results[:int(self.config.get("max_results", 3))]:
                         published = str(item.get("published") or "")
@@ -171,6 +189,10 @@ class CodeCurator:
                             ingested += 1
                         if published > zenodo_max:
                             zenodo_max = published
+            except RateLimitError as exc:
+                errors.append(f"{tool}: {str(exc)[:200]}")
+                self.index.record_failure("github", str(topic.get("name") or query), "", str(exc))
+                break
             except Exception as exc:
                 errors.append(f"{tool}: {str(exc)[:200]}")
                 self.index.record_failure(
