@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import random
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Optional, Sequence
 
 from .. import activation
@@ -63,9 +63,25 @@ def recall(memory, session_id: str, query: str, current_turn: int,
     if embedding_module.enabled(embedding_cfg or {}):
         vectors = embedding_module.embed_texts(embedding_cfg or {}, [query])
         query_embedding = vectors[0] if vectors else None
+    tier_cfg = dict(cfg.get("tiers") or {})
+    tier_boosts = dict(tier_cfg.get("boosts") or {})
     candidates = []
     for row in rows:
         if str(row.get("status", "active")) != "active":
+            continue
+        row_tier = str(row.get("tier") or "legacy")
+        if row_tier in ("stm", "working"):
+            expires = str(row.get("expires_at") or "")
+            if expires:
+                try:
+                    when = datetime.fromisoformat(expires)
+                    if when.tzinfo is None:
+                        when = when.replace(tzinfo=timezone.utc)
+                    if when.timestamp() <= now:
+                        continue
+                except ValueError:
+                    pass
+        if row_tier == "archive":
             continue
         if is_synthetic_prompt(row.get("text", "")):
             continue
@@ -99,12 +115,17 @@ def recall(memory, session_id: str, query: str, current_turn: int,
             loop_boost=(float(row.get("loop_boost", 0.0) or 0.0)
                         if row.get("loop_status") == "open" else 0.0),
         )
+        tier_boost = float(tier_boosts.get(row_tier, 0.0))
+        if tier_boost:
+            info = activation.offset(info, tier_boost, cfg)
         if row.get("consolidated_into"):
             info = activation.offset(
                 info,
                 -float(cfg.get("consolidation", {}).get("penalty", 0.75)),
                 cfg,
             )
+        info["tier"] = row_tier
+        info["tier_boost"] = round(tier_boost, 4)
         candidates.append({
             "row": row, "tokens": tokens, "info": info,
             "relevance": relevance, "embedding_similarity": embedding_similarity,

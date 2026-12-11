@@ -67,12 +67,14 @@ def _integrity_key(create: bool = False) -> bytes:
 def _payload_mac(memory_id: str, turn: int, ts: str, text_hash: str,
                  key: Optional[bytes] = None,
                  event_id: str = "", entry_type: str = "",
-                 occurred_at: str = "", source_message_id: str = "") -> str:
+                 occurred_at: str = "", source_message_id: str = "",
+                 tier: str = "", expires_at: str = "") -> str:
     message = f"{memory_id}|{int(turn)}|{ts}|{text_hash}"
     # Only new StructMem rows append this segment.  Legacy rows have no extra
     # fields and therefore keep the original MAC preimage.
-    if any((event_id, entry_type, occurred_at, source_message_id)):
-        message += "|" + "|".join((event_id, entry_type, occurred_at, source_message_id))
+    extras = (event_id, entry_type, occurred_at, source_message_id, tier, expires_at)
+    if any(extras):
+        message += "|" + "|".join(extras)
     return hmac.new(key or b"", message.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
@@ -268,6 +270,86 @@ class PersonalityMemory:
                 self._flush()
         return {"rows": count, "k": k, "delta": round(delta, 6)}
 
+    def _resign_row(self, row: Dict, key: bytes) -> None:
+        row["text_hash"] = _text_hash(str(row.get("text", "")))
+        row["payload_mac"] = _payload_mac(
+            str(row.get("memory_id", "")), int(row.get("turn", 0)),
+            str(row.get("ts", "")), row["text_hash"], key,
+            event_id=str(row.get("event_id") or ""),
+            entry_type=str(row.get("entry_type") or ""),
+            occurred_at=str(row.get("occurred_at") or ""),
+            source_message_id=str(row.get("source_message_id") or ""),
+            tier=str(row.get("tier") or ""),
+            expires_at=str(row.get("expires_at") or ""),
+        )
+
+    def tier_maintenance(self, session_id: Optional[str] = None,
+                         cfg: Optional[Dict] = None) -> Dict:
+        """Expire STM rows and promote eligible STM to LTM.
+
+        The operation is deterministic and idempotent.  Archived rows are kept
+        for audit; normal recall skips them through ``status``.
+        """
+        tier_cfg = dict(cfg or {})
+        if not tier_cfg.get("enabled", False):
+            return {"enabled": False, "promoted": 0, "archived": 0}
+        now = time.time()
+        min_importance = float(tier_cfg.get("promote_min_importance", 7.0))
+        min_accesses = int(tier_cfg.get("promote_min_accesses", 2))
+        promote_loop = bool(tier_cfg.get("promote_loop", True))
+        key = _integrity_key(create=True)
+        promoted = 0
+        archived = 0
+        with self._lock:
+            self._ensure_loaded()
+            for sid, rows in (self._cache or {}).items():
+                if session_id is not None and sid != session_id:
+                    continue
+                for row in rows:
+                    tier = str(row.get("tier") or "")
+                    if tier not in ("stm", "working"):
+                        continue
+                    expires = str(row.get("expires_at") or "")
+                    expired = False
+                    if expires:
+                        try:
+                            when = datetime.fromisoformat(expires)
+                            if when.tzinfo is None:
+                                when = when.replace(tzinfo=timezone.utc)
+                            expired = when.timestamp() <= now
+                        except ValueError:
+                            expired = False
+                    if expired:
+                        row["tier"] = "archive"
+                        row["status"] = "archived"
+                        row["archived_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                        row["archive_reason"] = "stm_expired"
+                        self._resign_row(row, key)
+                        archived += 1
+                        continue
+                    accesses = len(row.get("access_turns") or [])
+                    eligible = (
+                        float(row.get("importance", 0.0) or 0.0) >= min_importance
+                        or accesses >= min_accesses
+                        or (promote_loop and row.get("loop_status") == "open")
+                    )
+                    if eligible:
+                        row["tier"] = "ltm"
+                        row.pop("expires_at", None)
+                        row["promoted_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                        row["promoted_from"] = "stm"
+                        self._resign_row(row, key)
+                        promoted += 1
+            if promoted or archived:
+                self._flush()
+        return {
+            "enabled": True,
+            "promoted": promoted,
+            "archived": archived,
+            "min_importance": min_importance,
+            "min_accesses": min_accesses,
+        }
+
     def _enforce_global_cap(self) -> int:
         total = sum(len(rows) for rows in (self._cache or {}).values())
         if total <= self.max_total_rows:
@@ -304,7 +386,9 @@ class PersonalityMemory:
             event_id: Optional[str] = None,
             entry_type: Optional[str] = None,
             occurred_at: Optional[str] = None,
-            source_message_id: Optional[str] = None) -> Optional[Dict]:
+            source_message_id: Optional[str] = None,
+            tier: Optional[str] = None,
+            expires_at: Optional[str] = None) -> Optional[Dict]:
         if not text or is_synthetic_prompt(text):
             return None
         text = redact_text(text)
@@ -340,6 +424,10 @@ class PersonalityMemory:
             row["occurred_at"] = str(occurred_at)
         if source_message_id:
             row["source_message_id"] = str(source_message_id)
+        if tier:
+            row["tier"] = str(tier)
+        if expires_at:
+            row["expires_at"] = str(expires_at)
         row["text_hash"] = _text_hash(text)
         row["payload_mac"] = _payload_mac(
             str(row["memory_id"]), int(turn), stamp, row["text_hash"],
@@ -348,6 +436,8 @@ class PersonalityMemory:
             entry_type=str(row.get("entry_type") or ""),
             occurred_at=str(row.get("occurred_at") or ""),
             source_message_id=str(row.get("source_message_id") or ""),
+            tier=str(row.get("tier") or ""),
+            expires_at=str(row.get("expires_at") or ""),
         )
         if person_id:
             row["person_id"] = str(person_id)
@@ -437,6 +527,8 @@ class PersonalityMemory:
                 entry_type=str(row.get("entry_type") or ""),
                 occurred_at=str(row.get("occurred_at") or ""),
                 source_message_id=str(row.get("source_message_id") or ""),
+                tier=str(row.get("tier") or ""),
+                expires_at=str(row.get("expires_at") or ""),
             )
 
     def backfill_integrity(self, session_id: Optional[str] = None) -> Dict:
@@ -468,6 +560,8 @@ class PersonalityMemory:
                         entry_type=str(row.get("entry_type") or ""),
                         occurred_at=str(row.get("occurred_at") or ""),
                         source_message_id=str(row.get("source_message_id") or ""),
+                        tier=str(row.get("tier") or ""),
+                        expires_at=str(row.get("expires_at") or ""),
                     )
                     row["legacy"] = True
                     filled += 1
@@ -519,6 +613,8 @@ class PersonalityMemory:
                     entry_type=str(row.get("entry_type") or ""),
                     occurred_at=str(row.get("occurred_at") or ""),
                     source_message_id=str(row.get("source_message_id") or ""),
+                    tier=str(row.get("tier") or ""),
+                    expires_at=str(row.get("expires_at") or ""),
                 )
                 if not hmac.compare_digest(str(row.get("payload_mac", "")), expected):
                     mac_invalid += 1

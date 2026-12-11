@@ -1196,6 +1196,22 @@
             "max_summary_chars": {"type": "integer", "minimum": 40, "maximum": 1000}
           }
         },
+        "tiers": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "default": {"type": "string", "enum": ["working", "stm", "ltm"]},
+            "stm_ttl_seconds": {"type": "number", "minimum": 60, "maximum": 2592000},
+            "promote_min_importance": {"type": "number", "minimum": 0, "maximum": 10},
+            "promote_min_accesses": {"type": "integer", "minimum": 1, "maximum": 100},
+            "promote_loop": {"type": "boolean"},
+            "boosts": {
+              "type": "object",
+              "additionalProperties": {"type": "number", "minimum": -100, "maximum": 100}
+            }
+          }
+        },
         "activation": {
           "type": "object",
           "additionalProperties": false,

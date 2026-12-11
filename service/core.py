@@ -708,6 +708,7 @@ class ChubbyService:
         block = dict(cfg.memory_cfg.get("structmem") or {})
         if not block.get("enabled", False):
             return None
+        tiers = dict(cfg.memory_cfg.get("tiers") or {})
         return StructMem(
             self.memory,
             extractor=heuristic_extract,
@@ -718,6 +719,8 @@ class ChubbyService:
             summary_k=int(block.get("summary_k", 3)),
             min_events=int(block.get("min_events", 2)),
             max_summary_chars=int(block.get("max_summary_chars", 320)),
+            default_tier=(str(tiers.get("default", "stm")) if tiers.get("enabled", False) else None),
+            stm_ttl_seconds=float(tiers.get("stm_ttl_seconds", 259200)),
         )
 
     def _structmem_record(self, session_id: str, turn: int, text: str,
@@ -726,7 +729,7 @@ class ChubbyService:
         struct = self._structmem(cfg)
         if struct is None or not str(text or "").strip():
             return None
-        return struct.record(
+        result = struct.record(
             session_id,
             turn,
             str(text),
@@ -736,6 +739,10 @@ class ChubbyService:
             person_id=(payload.get("person_identity") or {}).get("person_id")
             if isinstance(payload.get("person_identity"), dict) else None,
         )
+        tiers = dict(cfg.memory_cfg.get("tiers") or {})
+        if tiers.get("enabled", False):
+            self.memory.tier_maintenance(session_id, tiers)
+        return result
 
     def _maybe_structmem_summarize(self, session_id: str, cfg: Config,
                                    elapsed_seconds: Optional[float]) -> Optional[Dict[str, Any]]:
@@ -1047,6 +1054,12 @@ class ChubbyService:
                     )
                 except Exception:
                     pass
+        tiers = dict(self.config(personality).memory_cfg.get("tiers") or {})
+        if tiers.get("enabled", False):
+            try:
+                self.memory.tier_maintenance(session_id, tiers)
+            except Exception:
+                pass
         record = {
             "timestamp": datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds"),
             "personality": personality,
@@ -1321,6 +1334,7 @@ class ChubbyService:
         block = cfg.memory_cfg
         activation = dict(block.get("activation", {}))
         activation["spread"] = block.get("spread", {})
+        activation["tiers"] = block.get("tiers", {})
         activation["consolidation"] = block.get("consolidation", {})
         turn = int(payload.get("turn", self.memory.max_turn(session_id) + 1))
         limit = max(1, min(20, int(payload.get("k", 5))))

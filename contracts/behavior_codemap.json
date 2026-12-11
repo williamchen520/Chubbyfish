@@ -936,6 +936,21 @@
       "min_events": 2,
       "max_summary_chars": 320
     },
+    "tiers": {
+      "enabled": false,
+      "default": "stm",
+      "stm_ttl_seconds": 259200,
+      "promote_min_importance": 7.0,
+      "promote_min_accesses": 2,
+      "promote_loop": true,
+      "boosts": {
+        "working": 0.4,
+        "stm": 0.15,
+        "ltm": 0.0,
+        "archive": -100.0,
+        "legacy": 0.0
+      }
+    },
     "activation": {
       "enabled": true,
       "decay": 0.5,

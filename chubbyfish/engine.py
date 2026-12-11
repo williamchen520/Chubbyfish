@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -289,6 +289,7 @@ class PersonalityEngine:
             memory_cfg = dict(memory_block.get("activation", {}))
             memory_cfg["spread"] = memory_block.get("spread", {})
             memory_cfg["consolidation"] = memory_block.get("consolidation", {})
+            memory_cfg["tiers"] = memory_block.get("tiers", {})
             if memory_cfg.get("enabled", False):
                 recalled = self.memory.recall_activated(
                     self.run_id, inp.context_summary, current_turn=inp.turn,
@@ -722,12 +723,24 @@ class PersonalityEngine:
                 if embedding_module.enabled(embedding_cfg):
                     vectors = embedding_module.embed_texts(embedding_cfg, [memory_text])
                     embedding_vec = vectors[0] if vectors else None
+                tier_cfg = dict(cfg.memory_cfg.get("tiers") or {})
+                tier = None
+                expires_at = None
+                if tier_cfg.get("enabled", False):
+                    tier = str(tier_cfg.get("default", "stm"))
+                    if tier == "stm":
+                        ttl = float(tier_cfg.get("stm_ttl_seconds", 259200))
+                        expires_at = (
+                            datetime.now(timezone.utc) + timedelta(seconds=max(60.0, ttl))
+                        ).isoformat(timespec="seconds")
                 self.memory.add(
                     self.run_id, inp.turn, memory_text, behavior,
                     importance=importance,
                     admission=admission_record,
                     affect_tag=self.affect_model.tag(self.affect_state),
                     person_id=(inp.person_identity or {}).get("person_id"),
+                    tier=tier,
+                    expires_at=expires_at,
                     embedding=embedding_vec,
                     embedding_model=str(embedding_cfg.get("model", "")),
                     context=recall_ctx,

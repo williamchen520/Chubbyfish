@@ -186,6 +186,14 @@
         "enabled": true,
         "summary_gap_seconds": 1800,
         "min_events": 2
+      },
+      "tiers": {
+        "enabled": true,
+        "default": "stm",
+        "stm_ttl_seconds": 259200,
+        "promote_min_importance": 7.0,
+        "promote_min_accesses": 2,
+        "promote_loop": true
       }
     }
   },

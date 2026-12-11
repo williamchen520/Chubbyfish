@@ -19,7 +19,7 @@ import hashlib
 import json
 import threading
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence
 
@@ -174,6 +174,8 @@ class StructMem:
     summary_k: int = 3
     min_events: int = 2
     max_summary_chars: int = 320
+    default_tier: Optional[str] = None
+    stm_ttl_seconds: float = 259200.0
     _lock: threading.RLock = field(default_factory=threading.RLock, init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -212,6 +214,13 @@ class StructMem:
         if not extracted:
             extracted = [{"text": text, "entry_type": "factual", "occurred_at": occurred_at or ""}]
 
+        tier = self.default_tier
+        expires_at = ""
+        if tier == "stm":
+            ttl = max(60.0, float(self.stm_ttl_seconds))
+            expires_at = (
+                datetime.now(timezone.utc) + timedelta(seconds=ttl)
+            ).isoformat(timespec="seconds")
         entries = []
         for index, item in enumerate(extracted):
             entry_type = str(item.get("entry_type") or "factual")
@@ -230,6 +239,8 @@ class StructMem:
                 entry_type=entry_type,
                 occurred_at=str(item.get("occurred_at") or occurred_at or ""),
                 source_message_id=source_message_id,
+                tier=tier,
+                expires_at=expires_at,
             )
             if row:
                 entries.append(row)

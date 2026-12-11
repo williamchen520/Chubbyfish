@@ -30,7 +30,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               422 个 Python 测试 + 19 个 Node 测试
+tests/               427 个 Python 测试 + 19 个 Node 测试
 ```
 
 ## 快速开始
@@ -93,6 +93,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 
 - [社会层统计模型](57_social_layer_statistical_models.md)：依恋 / 社会基线 / 关系更新的可计算层。
 - [StructMem 事件绑定](58_structmem_event_binding.md)：event_id、双视角抽取、跨事件摘要与不污染引擎的接线点。
+- [记忆分层计划](59_memory_tiers_plan.md)：working / STM / LTM / archive 的规则、阶段和验收。
 - [架构图（2026-12-04）](assets/architecture-2026-12-04.svg)：六层架构与可拆神经调制器。
 - [路由与决策流（2026-12-04）](assets/routing-decision-2026-12-04.svg)：`/v1/decide` 的真实执行次序。
 - [社会层盲评协议](experiments/social_blind_eval.md)：A/B 匿名化、三维评分与 Kill 判据。
