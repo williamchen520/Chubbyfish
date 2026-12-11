@@ -26,6 +26,7 @@ from chubbyfish.engine import PersonalityEngine
 from chubbyfish.explain import ExplainUnavailable, explain_table
 from chubbyfish.formulation import FormulationStore
 from chubbyfish import safety
+from chubbyfish.alliance import AllianceStore
 from chubbyfish.memory import (
     PersonalityMemory,
     StructMem,
@@ -201,6 +202,7 @@ class ChubbyService:
         )
         self.formulation = FormulationStore(self.audit_path.parent / "formulations.jsonl")
         self.safety_plan = safety.SafetyPlanStore(self.audit_path.parent / "safety_plans.jsonl")
+        self.alliance = AllianceStore(self.audit_path.parent / "alliances.jsonl")
         self.plugins = PluginRegistry()
         plugin_dir = self.contracts / "plugins"
         if plugin_dir.is_dir():
@@ -1351,6 +1353,47 @@ class ChubbyService:
         }
 
     # -- memory broker ---------------------------------------------------
+    def alliance_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        session_id = str(payload.get("session_id") or "")
+        return {
+            "personality": personality,
+            "session_id": session_id,
+            "alliance": self.alliance.latest(personality, session_id),
+            "history": self.alliance.history(personality, session_id),
+            "not_a_diagnosis": True,
+        }
+
+    def alliance_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        session_id = str(payload.get("session_id") or "")
+        patch = payload.get("patch")
+        if not isinstance(patch, dict) or not patch:
+            raise ServiceError("alliance update requires a non-empty 'patch' object")
+        try:
+            return self.alliance.update(
+                personality, session_id, patch,
+                source=str(payload.get("source") or "user"),
+            )
+        except (TypeError, ValueError) as exc:
+            raise ServiceError(str(exc)) from exc
+
+    def alliance_event(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        session_id = str(payload.get("session_id") or "")
+        try:
+            return self.alliance.event(
+                personality, session_id,
+                str(payload.get("action") or ""),
+                note=str(payload.get("note") or ""),
+                rupture_id=str(payload.get("rupture_id") or ""),
+            )
+        except (TypeError, ValueError) as exc:
+            raise ServiceError(str(exc)) from exc
+
     def safety_assess(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         return safety.assess(str(payload.get("text") or ""))
 

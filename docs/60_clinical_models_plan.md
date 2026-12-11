@@ -1,6 +1,6 @@
 # 60. Clinical memory and personality models: implementation plan
 
-Status: plan; Phase 1–4 implemented, Phase 5–8 pending.
+Status: plan; Phase 1–5 implemented, Phase 6–8 pending.
 
 ## Goal
 
@@ -38,7 +38,7 @@ Risk handling escalates to humans; it does not counsel alone.
 | 2 | Add `Formulation` store + API | 5Ps/core beliefs/maintaining cycles, versioned, audited | done |
 | 3 | Map tiers to Conway autobiographical levels | working / lifetime / general / specific queryable | done |
 | 4 | Risk screening + safety-plan boundary | conservative cues, supportive escalation, no diagnosis | done |
-| 5 | Attachment / alliance memory | bond, goals, tasks, rupture and repair events | later |
+| 5 | Attachment / alliance memory | bond, goals, tasks, rupture and repair events | done |
 | 6 | Session memory | agenda, homework, capsule summary | later |
 | 7 | Schema / narrative layer | triggers, modes, life-story summaries | later |
 | 8 | Clinical simulation evaluation | daily simulation + provenance/formulation checks | later |
