@@ -354,6 +354,32 @@ class PersonalityMemory:
             "min_accesses": min_accesses,
         }
 
+    @staticmethod
+    def _trim_rows(rows: List[Dict], limit: int) -> List[Dict]:
+        """Trim rows while protecting long-term/working entries.
+
+        The old cap simply kept the newest rows, which could evict a durable
+        commitment in favour of recent chatter.  Protected tiers are dropped
+        only when no unprotected row remains.
+        """
+        limit = max(1, int(limit))
+        if len(rows) <= limit:
+            return rows
+        protected = {"ltm", "working"}
+
+        def is_protected(row: Dict) -> bool:
+            return str(row.get("tier") or "") in protected
+
+        keep = list(rows)
+        while len(keep) > limit:
+            candidates = [index for index, row in enumerate(keep) if not is_protected(row)]
+            if not candidates:
+                candidates = list(range(len(keep)))
+            candidates.sort(key=lambda index: (str(keep[index].get("ts", "")),
+                                               int(keep[index].get("turn", 0))))
+            del keep[candidates[0]]
+        return keep
+
     def _enforce_global_cap(self) -> int:
         total = sum(len(rows) for rows in (self._cache or {}).values())
         if total <= self.max_total_rows:
@@ -361,10 +387,11 @@ class PersonalityMemory:
         entries = []
         for session_id, rows in (self._cache or {}).items():
             for index, row in enumerate(rows):
-                entries.append((str(row.get("ts", "")), session_id, index))
+                protected = str(row.get("tier") or "") in {"ltm", "working"}
+                entries.append((1 if protected else 0, str(row.get("ts", "")), session_id, index))
         entries.sort()
         drop = total - self.max_total_rows
-        doomed = {(session_id, index) for _, session_id, index in entries[:drop]}
+        doomed = {(session_id, index) for _, _, session_id, index in entries[:drop]}
         removed = 0
         for session_id, rows in list(self._cache.items()):
             keep = [row for index, row in enumerate(rows) if (session_id, index) not in doomed]
@@ -469,7 +496,7 @@ class PersonalityMemory:
             rows = self._cache.setdefault(session_id, [])
             rows.append(row)
             if len(rows) > self.max_per_session:
-                self._cache[session_id] = rows[-self.max_per_session:]
+                self._cache[session_id] = self._trim_rows(rows, self.max_per_session)
                 self._flush()
             elif self._enforce_global_cap():
                 self._flush()

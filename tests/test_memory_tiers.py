@@ -100,6 +100,18 @@ class MemoryTierTest(unittest.TestCase):
             self.assertEqual(len(rows), 3)
             self.assertEqual({row.get("tier") for row in rows}, {"stm", "ltm", None})
 
+
+    def test_ltm_survives_session_cap(self):
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl", max_per_session=3)
+            steady = memory.add("s1", 0, "长期承诺", "deliberate", tier="ltm")
+            for turn in range(1, 7):
+                memory.add("s1", turn, f"短期闲聊 {turn}", "probe", tier="stm")
+            texts = [row["text"] for row in memory._cache["s1"]]
+            self.assertIn("长期承诺", texts)
+            self.assertEqual(len(texts), 3)
+            self.assertIn(steady["memory_id"], {row["memory_id"] for row in memory._cache["s1"]})
+
     def test_summary_is_invalidated_when_source_event_archives(self):
         with tempfile.TemporaryDirectory() as td:
             memory = PersonalityMemory(Path(td) / "memory.jsonl")

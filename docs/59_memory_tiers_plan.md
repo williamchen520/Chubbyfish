@@ -56,7 +56,7 @@ summary invalidation is missing
 | 1 | Add `tier` + `expires_at` to rows | old rows still valid; new rows carry tier | done |
 | 2 | Tier-aware recall | STM expiry excluded; LTM boost applied | done |
 | 3 | STM promotion | deterministic criteria promote eligible rows | done |
-| 4 | TTL/archive maintenance | expired STM archived, not deleted | done |
+| 4 | TTL/archive maintenance | expired STM archived, not deleted; LTM protected from caps | done |
 | 5 | Tier recall quota | per-tier caps applied before prompt | done |
 | 6 | Summary invalidation | source change marks summary stale | done |
 | 7 | SQLite/FTS index | JSONL kept as audit, SQLite for query | later |
