@@ -31,6 +31,7 @@ from chubbyfish.session_memory import SessionMemoryStore
 from chubbyfish.schema_memory import SchemaMemoryStore
 from chubbyfish import clinical_context as clinical_context_module
 from chubbyfish import multimodal as multimodal_module
+from integrations.sensory_multimodal import observations_from_sensory
 from chubbyfish.memory import (
     PersonalityMemory,
     StructMem,
@@ -1527,6 +1528,13 @@ class ChubbyService:
         except (TypeError, ValueError) as exc:
             raise ServiceError(str(exc)) from exc
         return row
+
+    def perception_sensory(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        observation = payload.get("observation") if isinstance(payload.get("observation"), dict) else payload
+        rows = observations_from_sensory(observation)
+        result = multimodal_module.fuse(rows)
+        result["sensory_observations"] = len(rows)
+        return result
 
     def perception_fuse(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         observations = payload.get("observations")

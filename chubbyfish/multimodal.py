@@ -21,6 +21,8 @@ SPECS: Dict[str, Dict[str, Tuple[float, float, str]]] = {
         "face_present": (0.0, 1.0, "ratio"),
         "gaze_on_screen": (0.0, 1.0, "ratio"),
         "blink_rate": (0.0, 60.0, "per_min"),
+        "smile_hint": (0.0, 1.0, "ratio"),
+        "eye_blink": (0.0, 1.0, "ratio"),
     },
     "audio": {
         "speech_rate": (0.0, 10.0, "syllables_per_s"),
@@ -29,6 +31,8 @@ SPECS: Dict[str, Dict[str, Tuple[float, float, str]]] = {
         "noise_db": (0.0, 120.0, "db"),
         "laughter": (0.0, 1.0, "ratio"),
         "sigh": (0.0, 1.0, "ratio"),
+        "arousal_hint": (0.0, 1.0, "ratio"),
+        "tension_hint": (0.0, 1.0, "ratio"),
     },
     "self_report": {
         "temperature_c": (-20.0, 50.0, "celsius"),
@@ -115,6 +119,10 @@ def fuse(raw: Iterable[Dict[str, Any]], *, now: Optional[str] = None) -> Dict[st
     noise_db = get("audio", "noise_db")
     laughter = get("audio", "laughter") or 0.0
     sigh = get("audio", "sigh") or 0.0
+    arousal_hint = get("audio", "arousal_hint")
+    tension_hint = get("audio", "tension_hint")
+    smile_hint = get("visual", "smile_hint")
+    eye_blink = get("visual", "eye_blink")
 
     visual_warmth = None
     if cct is not None:
@@ -124,7 +132,10 @@ def fuse(raw: Iterable[Dict[str, Any]], *, now: Optional[str] = None) -> Dict[st
     noise_level = None if noise_db is None else round(_clamp((noise_db - 30.0) / 50.0, 0.0, 1.0), 4)
     speech_norm = norm(speech, 6.0)
     blink_norm = norm(blink, 30.0)
-    vocal_arousal = round(_clamp(0.55 * energy + 0.45 * speech_norm, 0.0, 1.0), 4)
+    vocal_arousal = round(_clamp(
+        0.45 * energy + 0.35 * speech_norm + 0.2 * (arousal_hint or 0.0),
+        0.0, 1.0,
+    ), 4)
     engagement = round(_clamp(
         0.4 * gaze + 0.2 * (1.0 if get("visual", "face_present") else 0.0)
         + 0.2 * energy + 0.2 * (1.0 - pause) - 0.2 * (noise_level or 0.0),
@@ -132,12 +143,12 @@ def fuse(raw: Iterable[Dict[str, Any]], *, now: Optional[str] = None) -> Dict[st
     ), 4)
     fatigue = round(_clamp(
         0.4 * blink_norm + 0.3 * pause + 0.3 * (1.0 - energy)
-        + 0.1 * sigh,
+        + 0.1 * sigh + 0.1 * (eye_blink or 0.0),
         0.0, 1.0,
     ), 4)
     overload = round(_clamp(
         0.4 * (noise_level or 0.0) + 0.3 * speech_norm
-        + 0.2 * motion + 0.1 * (1.0 - pause),
+        + 0.2 * motion + 0.1 * (1.0 - pause) + 0.1 * (tension_hint or 0.0),
         0.0, 1.0,
     ), 4)
 
@@ -191,6 +202,8 @@ def fuse(raw: Iterable[Dict[str, Any]], *, now: Optional[str] = None) -> Dict[st
         appraisal["comfort"] = comfort
     if has_audio and laughter:
         appraisal["laughter"] = round(laughter, 4)
+    if smile_hint is not None:
+        appraisal["smile_hint"] = round(smile_hint, 4)
     self_view = {
         "temperature_c": self_temp,
         "comfort": self_comfort,

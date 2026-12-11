@@ -30,7 +30,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               474 个 Python 测试 + 19 个 Node 测试
+tests/               478 个 Python 测试 + 19 个 Node 测试
 ```
 
 ## 快速开始

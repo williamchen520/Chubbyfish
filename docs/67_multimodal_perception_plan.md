@@ -1,6 +1,6 @@
 # 67. Multimodal perception plan
 
-Status: A–F implemented with simulated video/audio/self-report; hardware adapters out of scope.
+Status: A–G implemented; Sensory face/voice adapter included; real thermal/tactile hardware out of scope.
 
 ## Goal
 
@@ -25,7 +25,9 @@ pressure without a sensor.
 | D | Self-report path | temperature/touch/comfort from user text | done |
 | E | Fusion + appraisal | comfort / overload / engagement / fatigue | done |
 | F | Simulation harness | warm room vs noisy focus vs cold self-report | done |
-| G | Hardware adapters | real thermal / touch / humidity sensors | later |
+| G | Sensory face/voice adapter | expression/prosody -> multimodal rows | done |
+| H | Real thermal/tactile hardware | later |
+| H | Hardware adapters | real thermal / touch / humidity sensors | later |
 
 ## Boundaries
 
