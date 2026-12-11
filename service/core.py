@@ -28,6 +28,7 @@ from chubbyfish.formulation import FormulationStore
 from chubbyfish import safety
 from chubbyfish.alliance import AllianceStore
 from chubbyfish.session_memory import SessionMemoryStore
+from chubbyfish.schema_memory import SchemaMemoryStore
 from chubbyfish.memory import (
     PersonalityMemory,
     StructMem,
@@ -205,6 +206,7 @@ class ChubbyService:
         self.safety_plan = safety.SafetyPlanStore(self.audit_path.parent / "safety_plans.jsonl")
         self.alliance = AllianceStore(self.audit_path.parent / "alliances.jsonl")
         self.session_memory = SessionMemoryStore(self.audit_path.parent / "session_memory.jsonl")
+        self.schema_memory = SchemaMemoryStore(self.audit_path.parent / "schemas.jsonl")
         self.plugins = PluginRegistry()
         plugin_dir = self.contracts / "plugins"
         if plugin_dir.is_dir():
@@ -1355,6 +1357,33 @@ class ChubbyService:
         }
 
     # -- memory broker ---------------------------------------------------
+    def schema_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        session_id = str(payload.get("session_id") or "")
+        return {
+            "personality": personality,
+            "session_id": session_id,
+            "schema_memory": self.schema_memory.latest(personality, session_id),
+            "history": self.schema_memory.history(personality, session_id),
+            "not_a_diagnosis": True,
+        }
+
+    def schema_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        session_id = str(payload.get("session_id") or "")
+        patch = payload.get("patch")
+        if not isinstance(patch, dict) or not patch:
+            raise ServiceError("schema update requires a non-empty 'patch' object")
+        try:
+            return self.schema_memory.update(
+                personality, session_id, patch,
+                source=str(payload.get("source") or "user"),
+            )
+        except (TypeError, ValueError) as exc:
+            raise ServiceError(str(exc)) from exc
+
     def session_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
         self.config(personality)
