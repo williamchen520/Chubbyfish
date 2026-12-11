@@ -699,7 +699,79 @@ class ChubbyService:
         result["chat_directive"] = render_chat_anchor(
             out, cfg, str(payload.get("context_summary", "")), out.memories
         )
+        safety_view = result.get("safety") or {}
+        clinical = "" if safety_view.get("requires_human") else self._clinical_context(personality, session_id)
+        if clinical:
+            result["directive"] = result["directive"].rstrip() + "\n\n" + clinical
+            result["chat_directive"] = result["chat_directive"].rstrip() + "\n\n" + clinical
+        result["clinical"] = {
+            "summary": clinical,
+            "injected": bool(clinical),
+            "assumption_not_diagnosis": True,
+        }
         return result
+
+    @staticmethod
+    def _clip(value: Any, limit: int = 80) -> str:
+        text = " ".join(str(value or "").split())
+        return text[:limit]
+
+    def _clinical_context(self, personality: str, session_id: str) -> str:
+        """Compact hypothesis context; never a diagnosis or a transcript."""
+        lines: List[str] = []
+        formulation = self.formulation.latest(personality, session_id)
+        if formulation:
+            bits = []
+            if formulation.get("presenting"):
+                bits.append("主诉：" + self._clip(formulation["presenting"]))
+            beliefs = formulation.get("core_beliefs") or []
+            if beliefs:
+                bits.append("核心信念：" + self._clip(beliefs[0], 60))
+            if formulation.get("protective"):
+                bits.append("保护：" + self._clip(formulation["protective"], 60))
+            cycles = formulation.get("maintaining_cycles") or []
+            if cycles:
+                bits.append("循环：" + self._clip(cycles[0], 70))
+            if bits:
+                lines.append("- 个案：" + "；".join(bits))
+        schema = self.schema_memory.latest(personality, session_id)
+        if schema:
+            active = [item for item in schema.get("schemas") or [] if item.get("active", True)]
+            if active:
+                item = active[0]
+                text = (
+                    "触发：" + self._clip(item.get("trigger"), 40)
+                    + "→信念：" + self._clip(item.get("belief"), 50)
+                    + "→应对：" + self._clip(item.get("coping"), 40)
+                )
+                lines.append(f"- 图式：{text}（{float(item.get('confidence', 0.5)):.2f}）")
+        session = self.session_memory.latest(personality, session_id)
+        if session:
+            bits = []
+            agenda = session.get("agenda") or []
+            if agenda:
+                bits.append("议程：" + self._clip("；".join(str(x) for x in agenda[:2]), 80))
+            capsule = session.get("capsule")
+            if capsule:
+                bits.append("摘要：" + self._clip(capsule, 80))
+            next_steps = session.get("next_steps") or []
+            if next_steps:
+                bits.append("下一步：" + self._clip("；".join(str(x) for x in next_steps[:1]), 50))
+            if bits:
+                lines.append("- 本次：" + "；".join(bits))
+        alliance = self.alliance.latest(personality, session_id)
+        if alliance:
+            unrepaired = sum(
+                1 for item in alliance.get("ruptures") or []
+                if not item.get("repaired")
+            )
+            lines.append(
+                f"- 联盟：bond {float(alliance.get('bond', 0.5)):.2f}；"
+                f"未修复破裂 {unrepaired}"
+            )
+        if not lines:
+            return ""
+        return "【临床摘要】（假设，不是诊断）\n" + "\n".join(lines)
 
     def _decay_relationship(self, state: Dict[str, Any], cfg: Config, dt: float) -> Dict[str, float]:
         """Slow fallback drift used when the adaptive layer is disabled."""
