@@ -72,6 +72,9 @@ vocal_warmth 不是社会温暖
 POST /v1/perception/fuse     标准化 observation
 POST /v1/perception/sensory  Sensory face/voice observation
 POST /v1/decide              observations 自动融合并注入【感知摘要】
+
+Observation Host 8767 支持自动 drain：
+service.app --observation-host http://127.0.0.1:8767
 ```
 
 模拟：4/4 场景通过。文档：[多模态感知计划](docs/67_multimodal_perception_plan.md)。
