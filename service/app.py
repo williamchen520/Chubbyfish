@@ -26,6 +26,9 @@ Endpoints (all JSON, bind 127.0.0.1 by default):
     POST /v1/self        {"personality"?, "patch": {...}, "source"?, "confidence"?}
     GET  /v1/formulation?personality=<id>&session_id=<id>
     POST /v1/formulation {"personality"?, "session_id"?, "patch": {...}}
+    POST /v1/safety/assess {"text"}
+    GET  /v1/safety/plan?personality=<id>&session_id=<id>
+    POST /v1/safety/plan {"personality"?, "session_id"?, "patch": {...}}
     POST /v1/decide      {"session_id"?, "personality"?, "text"|"scenario",
                           "events"?, "tool_available"?, "tool_result"?}
     POST /v1/explain     same inputs as /decide; exact decomposition (table only)
@@ -191,6 +194,12 @@ class Handler(BaseHTTPRequestHandler):
                     "personality": (query.get("personality") or [DEFAULT_PERSONALITY])[0],
                     "session_id": (query.get("session_id") or [""])[0],
                 }))
+            elif parsed.path == "/v1/safety/plan":
+                query = parse_qs(parsed.query)
+                self._send(200, self.service.safety_plan_get({
+                    "personality": (query.get("personality") or [DEFAULT_PERSONALITY])[0],
+                    "session_id": (query.get("session_id") or [""])[0],
+                }))
             elif parsed.path == "/v1/personalities":
                 self._send(200, {"personalities": self.service.personalities()})
             elif parsed.path == "/v1/weights":
@@ -242,6 +251,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.self_update(payload))
             elif self.path == "/v1/formulation":
                 self._send(200, self.service.formulation_update(payload))
+            elif self.path == "/v1/safety/assess":
+                self._send(200, self.service.safety_assess(payload))
+            elif self.path == "/v1/safety/plan":
+                self._send(200, self.service.safety_plan_update(payload))
             elif self.path == "/v1/decide":
                 self._send(200, self.service.decide(payload))
             elif self.path == "/v1/explain":

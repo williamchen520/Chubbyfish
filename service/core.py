@@ -25,6 +25,7 @@ from chubbyfish.config import Config, ConfigError, contracts_dir, load_config
 from chubbyfish.engine import PersonalityEngine
 from chubbyfish.explain import ExplainUnavailable, explain_table
 from chubbyfish.formulation import FormulationStore
+from chubbyfish import safety
 from chubbyfish.memory import (
     PersonalityMemory,
     StructMem,
@@ -199,6 +200,7 @@ class ChubbyService:
             max_total_rows=memory_max_rows,
         )
         self.formulation = FormulationStore(self.audit_path.parent / "formulations.jsonl")
+        self.safety_plan = safety.SafetyPlanStore(self.audit_path.parent / "safety_plans.jsonl")
         self.plugins = PluginRegistry()
         plugin_dir = self.contracts / "plugins"
         if plugin_dir.is_dir():
@@ -682,6 +684,7 @@ class ChubbyService:
             "local_hour": local_hour,
             "body_state": body,
             "user_stance": user_model.get("emotional_stance"),
+            "safety": safety.assess(str(payload.get("text") or "")),
         })
         result["behavior_label"] = cfg.raw["behaviors"]["definitions"][out.behavior].get("label", out.behavior)
         result["directive"] = render_directive(
@@ -1348,6 +1351,35 @@ class ChubbyService:
         }
 
     # -- memory broker ---------------------------------------------------
+    def safety_assess(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        return safety.assess(str(payload.get("text") or ""))
+
+    def safety_plan_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        session_id = str(payload.get("session_id") or "")
+        return {
+            "personality": personality,
+            "session_id": session_id,
+            "plan": self.safety_plan.latest(personality, session_id),
+            "history": self.safety_plan.history(personality, session_id),
+            "user_owned": True,
+            "not_a_diagnosis": True,
+        }
+
+    def safety_plan_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        session_id = str(payload.get("session_id") or "")
+        patch = payload.get("patch")
+        if not isinstance(patch, dict) or not patch:
+            raise ServiceError("safety plan update requires a non-empty 'patch' object")
+        try:
+            row = self.safety_plan.update(personality, session_id, patch)
+        except (TypeError, ValueError) as exc:
+            raise ServiceError(str(exc)) from exc
+        return row
+
     def formulation_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
         self.config(personality)
