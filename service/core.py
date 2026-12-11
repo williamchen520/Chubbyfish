@@ -31,7 +31,9 @@ from chubbyfish.session_memory import SessionMemoryStore
 from chubbyfish.schema_memory import SchemaMemoryStore
 from chubbyfish import clinical_context as clinical_context_module
 from chubbyfish import multimodal as multimodal_module
+from chubbyfish import network_observation
 from integrations.sensory_multimodal import observations_from_sensory
+from service import web_search_worker
 from chubbyfish.memory import (
     PersonalityMemory,
     StructMem,
@@ -1545,6 +1547,47 @@ class ChubbyService:
         except (TypeError, ValueError) as exc:
             raise ServiceError(str(exc)) from exc
         return row
+
+    def web_search(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        query = str(payload.get("query") or "").strip()
+        if not query:
+            raise ServiceError("web search requires 'query'")
+        provider = str(payload.get("provider") or "brave").lower()
+        count = max(1, min(10, int(payload.get("count", 5))))
+        key_env = str(payload.get("api_key_env") or web_search_worker.PROVIDERS.get(provider, {}).get("key_env", ""))
+        key = os.environ.get(key_env, "") if key_env else ""
+        if not key:
+            key_file = Path(
+                payload.get("api_key_file")
+                or os.environ.get("WEB_SEARCH_KEY_FILE")
+                or Path.home() / ".dsh" / "chubbyfish" / "search.key"
+            ).expanduser()
+            try:
+                raw = key_file.read_text(encoding="utf-8").strip()
+                if raw.startswith("{"):
+                    data = json.loads(raw)
+                    key = str(data.get(provider) or data.get("api_key") or "")
+                else:
+                    key = raw
+            except (OSError, ValueError):
+                key = ""
+        if not key:
+            raise ServiceError(f"{key_env or provider} is not set", 503)
+        try:
+            rows = web_search_worker.search(provider, query, key, count)
+        except (TypeError, ValueError) as exc:
+            raise ServiceError(str(exc)) from exc
+        observation = network_observation.build(
+            "search", {"query": query, "provider": provider, "results": rows},
+            confidence=0.55,
+        )
+        return {
+            "ok": True,
+            "query": query,
+            "provider": provider,
+            "count": len(rows),
+            "observation": observation,
+        }
 
     def perception_sensory(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         observation = payload.get("observation") if isinstance(payload.get("observation"), dict) else payload

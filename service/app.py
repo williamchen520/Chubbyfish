@@ -39,6 +39,7 @@ Endpoints (all JSON, bind 127.0.0.1 by default):
     POST /v1/schema {"personality"?, "session_id"?, "patch": {...}}
     POST /v1/perception/fuse {"observations": [{modality, channel, value, ...}]}
     POST /v1/perception/sensory {"observation": {chubbyfish.observation.v1}}
+    POST /v1/web-search {"query", "provider"?, "count"?}
     POST /v1/decide      {"session_id"?, "personality"?, "text"|"scenario",
                           "events"?, "tool_available"?, "tool_result"?}
     POST /v1/explain     same inputs as /decide; exact decomposition (table only)
@@ -297,6 +298,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.perception_fuse(payload))
             elif self.path == "/v1/perception/sensory":
                 self._send(200, self.service.perception_sensory(payload))
+            elif self.path == "/v1/web-search":
+                self._send(200, self.service.web_search(payload))
             elif self.path == "/v1/decide":
                 self._send(200, self.service.decide(payload))
             elif self.path == "/v1/explain":

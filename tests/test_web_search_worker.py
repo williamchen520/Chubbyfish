@@ -1,11 +1,16 @@
 import json
+import os
+import tempfile
 import threading
 import unittest
+import unittest.mock
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from chubbyfish.network_observation import build
 from chubbyfish.plugin_api import validate_observation
 from service import web_search_worker
+from service.core import ChubbyService
 
 
 class _SearchHost(BaseHTTPRequestHandler):
@@ -63,6 +68,57 @@ class WebSearchWorkerTest(unittest.TestCase):
     def test_missing_key_rejected(self):
         with self.assertRaises(ValueError):
             web_search_worker.search("brave", "deepseek", "", 1)
+
+    def test_service_web_search_with_fake_key(self):
+        old = os.environ.get("TEST_SEARCH_KEY")
+        os.environ["TEST_SEARCH_KEY"] = "fake"
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                service = ChubbyService(
+                    db_path=root / "sessions.db",
+                    audit_path=root / "audit.jsonl",
+                    memory_path=root / "memory.jsonl",
+                    auth_token="",
+                )
+                with unittest.mock.patch.object(web_search_worker, "search", return_value=[
+                    {"title": "DeepSeek", "url": "https://example.test", "snippet": "official"},
+                ]):
+                    result = service.web_search({
+                        "query": "DeepSeek", "provider": "brave",
+                        "api_key_env": "TEST_SEARCH_KEY",
+                    })
+                self.assertTrue(result["ok"])
+                self.assertEqual(result["observation"]["source"], "network.search")
+                self.assertEqual(result["count"], 1)
+                service.store.close()
+        finally:
+            if old is None:
+                os.environ.pop("TEST_SEARCH_KEY", None)
+            else:
+                os.environ["TEST_SEARCH_KEY"] = old
+
+
+    def test_service_web_search_key_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            key_file = root / "search.key"
+            key_file.write_text("fake-from-file\n", encoding="utf-8")
+            service = ChubbyService(
+                db_path=root / "sessions.db",
+                audit_path=root / "audit.jsonl",
+                memory_path=root / "memory.jsonl",
+                auth_token="",
+            )
+            with unittest.mock.patch.object(web_search_worker, "search", return_value=[]) as search:
+                result = service.web_search({
+                    "query": "DeepSeek", "provider": "brave",
+                    "api_key_file": str(key_file),
+                })
+            self.assertTrue(result["ok"])
+            self.assertEqual(search.call_args.args[2], "fake-from-file")
+            service.store.close()
+
 
 
 if __name__ == "__main__":
