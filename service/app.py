@@ -32,6 +32,9 @@ Endpoints (all JSON, bind 127.0.0.1 by default):
     GET  /v1/alliance?personality=<id>&session_id=<id>
     POST /v1/alliance {"personality"?, "session_id"?, "patch": {...}}
     POST /v1/alliance/event {"action": "rupture|repair", ...}
+    GET  /v1/session?personality=<id>&session_id=<id>
+    POST /v1/session {"personality"?, "session_id"?, "patch": {...}}
+    POST /v1/session/close {"capsule": "...", "next_steps": [...]}
     POST /v1/decide      {"session_id"?, "personality"?, "text"|"scenario",
                           "events"?, "tool_available"?, "tool_result"?}
     POST /v1/explain     same inputs as /decide; exact decomposition (table only)
@@ -209,6 +212,12 @@ class Handler(BaseHTTPRequestHandler):
                     "personality": (query.get("personality") or [DEFAULT_PERSONALITY])[0],
                     "session_id": (query.get("session_id") or [""])[0],
                 }))
+            elif parsed.path == "/v1/session":
+                query = parse_qs(parsed.query)
+                self._send(200, self.service.session_get({
+                    "personality": (query.get("personality") or [DEFAULT_PERSONALITY])[0],
+                    "session_id": (query.get("session_id") or [""])[0],
+                }))
             elif parsed.path == "/v1/personalities":
                 self._send(200, {"personalities": self.service.personalities()})
             elif parsed.path == "/v1/weights":
@@ -268,6 +277,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.alliance_update(payload))
             elif self.path == "/v1/alliance/event":
                 self._send(200, self.service.alliance_event(payload))
+            elif self.path == "/v1/session":
+                self._send(200, self.service.session_update(payload))
+            elif self.path == "/v1/session/close":
+                self._send(200, self.service.session_close(payload))
             elif self.path == "/v1/decide":
                 self._send(200, self.service.decide(payload))
             elif self.path == "/v1/explain":

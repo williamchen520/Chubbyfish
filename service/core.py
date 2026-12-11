@@ -27,6 +27,7 @@ from chubbyfish.explain import ExplainUnavailable, explain_table
 from chubbyfish.formulation import FormulationStore
 from chubbyfish import safety
 from chubbyfish.alliance import AllianceStore
+from chubbyfish.session_memory import SessionMemoryStore
 from chubbyfish.memory import (
     PersonalityMemory,
     StructMem,
@@ -203,6 +204,7 @@ class ChubbyService:
         self.formulation = FormulationStore(self.audit_path.parent / "formulations.jsonl")
         self.safety_plan = safety.SafetyPlanStore(self.audit_path.parent / "safety_plans.jsonl")
         self.alliance = AllianceStore(self.audit_path.parent / "alliances.jsonl")
+        self.session_memory = SessionMemoryStore(self.audit_path.parent / "session_memory.jsonl")
         self.plugins = PluginRegistry()
         plugin_dir = self.contracts / "plugins"
         if plugin_dir.is_dir():
@@ -1353,6 +1355,46 @@ class ChubbyService:
         }
 
     # -- memory broker ---------------------------------------------------
+    def session_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        session_id = str(payload.get("session_id") or "")
+        return {
+            "personality": personality,
+            "session_id": session_id,
+            "session_memory": self.session_memory.latest(personality, session_id),
+            "history": self.session_memory.history(personality, session_id),
+            "not_a_diagnosis": True,
+        }
+
+    def session_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        session_id = str(payload.get("session_id") or "")
+        patch = payload.get("patch")
+        if not isinstance(patch, dict) or not patch:
+            raise ServiceError("session update requires a non-empty 'patch' object")
+        try:
+            return self.session_memory.update(
+                personality, session_id, patch,
+                source=str(payload.get("source") or "user"),
+            )
+        except (TypeError, ValueError) as exc:
+            raise ServiceError(str(exc)) from exc
+
+    def session_close(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        session_id = str(payload.get("session_id") or "")
+        try:
+            return self.session_memory.close(
+                personality, session_id,
+                str(payload.get("capsule") or ""),
+                next_steps=payload.get("next_steps") if isinstance(payload.get("next_steps"), list) else None,
+            )
+        except (TypeError, ValueError) as exc:
+            raise ServiceError(str(exc)) from exc
+
     def alliance_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
         self.config(personality)
