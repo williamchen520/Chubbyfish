@@ -1,6 +1,6 @@
 # 69. Code version parsing: R / Python / Shell
 
-Status: Phase 1–5 implemented (version facts + imports/symbols + SQLite ingest + real fixtures).
+Status: Phase 1–6 implemented (parsers, SQLite ingest, real fixtures, small-model tool planner).
 
 ## Scope
 
@@ -165,8 +165,14 @@ Result:
 0 parse errors
 ```
 
+## Tool planner
+
+`chubbyfish/tool_planner.py` accepts only allowlisted tool calls and falls back
+to deterministic discovery when the model output is invalid.  See
+`70_tool_planner.md`.
+
 ## Next
 
 ```text
-Phase 6  small-model tool selection + deterministic fallback
+Phase 7  GitHub / Zenodo fetch and execution
 ```
