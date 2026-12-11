@@ -12,6 +12,34 @@
 >
 > 项目总览：[`docs/PROJECT_INTRODUCTION.md`](docs/PROJECT_INTRODUCTION.md)，重点介绍心智引擎、感知层与所用理论。
 
+## 2026-12-11 临床记忆层（已落地）
+
+| 阶段 | 能力 | 状态 |
+|---|---|---|
+| 1 | 记忆 provenance / confidence / autobio level | 完成 |
+| 2 | Formulation 5Ps / 核心信念 / 维持循环 | 完成 |
+| 3 | Conway 自传体层级 | 完成 |
+| 4 | 风险筛查 + 安全计划 + 回复接管 | 完成 |
+| 5 | 联盟 / 依恋 / 破裂修复 | 完成 |
+| 6 | 会话议程 / 作业 / capsule | 完成 |
+| 7 | 图式 / 叙事 / 章节 | 完成 |
+| 8 | 临床结构模拟评测 | 30/30 |
+| 9 | 临床结构进入 prompt | 完成 |
+| 10 | 相关性 / 时效 / 预算闸门 | 完成 |
+
+边界：
+
+```text
+记忆分层：STM / LTM / archive + tier quota
+临床结构：假设，不是诊断
+风险：筛查与升级建议，不是危机干预
+高风险：固定安全回复，不交给角色扮演模型
+```
+
+当前测试：467 个 Python + 19 个 Node；临床结构模拟 30/30。
+
+细节文档：[记忆分层](docs/59_memory_tiers_plan.md) · [临床模型计划](docs/60_clinical_models_plan.md) · [联盟与依恋](docs/61_alliance.md) · [会话记忆](docs/62_session_memory.md) · [图式与叙事](docs/63_schema_narrative.md) · [临床模拟评测](docs/64_clinical_simulation_eval.md) · [临床 prompt](docs/65_clinical_prompt_integration.md) · [上下文相关性](docs/66_clinical_context_relevance.md)。
+
 ## 预研计划
 
 尚未实现或只完成弱版本的能力，统一记录在：
@@ -61,10 +89,10 @@ ASR base/small/流式
 ## 当前状态（已解冻，开发中）
 
 ```text
-当前开发点：social-state-2026-12-04
+当前开发点：clinical-memory-2026-12-11
 开发/感知实例：D:\Chubbyfish · 8765 · schema 12
 Observation Host：8767
-Mao 冻结实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 8
+Mao 运行实例：D:\GHOST\chubbyfish-r6 · 8766 · schema 12 · clinical memory
 ```
 
 当前已经打通：
@@ -137,7 +165,12 @@ Sensory 插件不会直接改 trait/affect/memory；它只产生 `chubbyfish.obs
 
 Mao 的 8766 仍然跑 r6 冻结副本，不参与这次感知回路。
 
-架构图与路由图已在 2026-12-04 更新，见 [`docs/assets/architecture-2026-12-04.svg`](docs/assets/architecture-2026-12-04.svg) 与 [`docs/assets/routing-decision-2026-12-04.svg`](docs/assets/routing-decision-2026-12-04.svg)。
+架构图与路由图已在 2026-12-11 更新，增加临床结构、风险优先、分层记忆与 prompt 闸门：
+
+- [架构图（2026-12-11）](docs/assets/architecture-2026-12-11.svg)：输入 / 记忆 / 临床结构 / 风险 / 采样 / 写回。
+- [路由与决策流（2026-12-11）](docs/assets/routing-decision-2026-12-11.svg)：`/v1/decide` 的安全优先执行次序。
+
+旧的 2026-12-04 图保留在 `docs/assets/`，用于历史对照。
 
 本仓库是提交给 DSH / DSH Nest 的**调研 + 可运行原型**。它同时包含：
 
@@ -378,13 +411,13 @@ CI 在 `.github/workflows/ci.yml`，与本地脚本同一组检查，不安装�
 
 ## 架构
 
-![Chubbyfish 架构](docs/assets/architecture-2026-12-04.svg)
+![Chubbyfish 架构](docs/assets/architecture-2026-12-11.svg)
 
-> 当前架构分六层：输入/宿主 → 路由与状态 → 记忆（ACT-R + T-01…T-07 + 神经调制器）→ 情绪（fast affect + 6h slow mood）→ 决策（logit / softmax / guards）→ 输出与证据链。神经层全部可拆；关闭后退回纯 ACT-R。
+> 当前架构分六层：输入/宿主 → 路由与状态 → 记忆（ACT-R + T-01…T-07 + tier quota + provenance）→ 临床结构（formulation / schema / session / alliance）→ 风险筛查与安全接管 → 决策（logit / softmax / guards）→ 输出与证据链。临床结构只提供可审计假设；高风险时固定安全回复优先于角色扮演。
 
 ### 路由与决策流
 
-![路由与决策流](docs/assets/routing-decision-2026-12-04.svg)
+![路由与决策流](docs/assets/routing-decision-2026-12-11.svg)
 
 ### 一次决策的真实顺序
 
@@ -396,6 +429,7 @@ CI 在 `.github/workflows/ci.yml`，与本地脚本同一组检查，不安装�
        + SHY offset（T-01）+ loop_boost（T-05）
        + context_boost（T-06）− RIF（T-07）
   → P(recall)=sigmoid((A−τ)/s)，加噪声后概率命中
+  → tier quota（STM / LTM / legacy）与 provenance 返回
   → echo / knot relief
   → ambient affect（body / future / episode carryover / rumination）
   → apply_events + fast affect；slow mood（I-02）独立推进
@@ -404,6 +438,9 @@ CI 在 `.github/workflows/ci.yml`，与本地脚本同一组检查，不安装�
   → emotion episode merge / repair
   → T-03 首次召回只写 labile；窗口内二次才漂移 affect_tag
   → logits → EBA mask → softmax → sample
+  → safety.assess（返回 none / elevated / high / imminent）
+  → 若 requires_human：bridge 使用固定安全回复，跳过临床注入
+  → 否则：clinical context build（fresh / relevant / budget）
   → behavior / sequence / visual / style
   → morality → affect；action/regulation cost → body
   → memory admit（哈希 / person_id / context）+ FTT 标记
@@ -438,6 +475,11 @@ repair 在采样前关闭 unresolved
 | `session.state["emotion_episodes"]` | 跨轮离散情绪 |
 | `personality_memory.jsonl` | affect_tag / emotion_knot / ACT-R 访问 / FTT / SHY / context |
 | `audit.jsonl` / `memory_audit.jsonl` | 全链路审计 / 内容哈希链 |
+| `formulations.jsonl` | 5Ps / 核心信念 / 维持循环，版本化 |
+| `session_memory.jsonl` | 议程 / 作业 / capsule / next steps |
+| `schemas.jsonl` | 图式 / 章节 / 叙事，版本化 |
+| `alliances.jsonl` | bond / goals / tasks / rupture / repair |
+| `safety_plans.jsonl` | 用户拥有的安全计划，不自动编造 |
 
 情绪弧：
 

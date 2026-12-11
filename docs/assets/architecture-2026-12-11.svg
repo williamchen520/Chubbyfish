@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="900" viewBox="0 0 1280 900">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9fb0d0"/></marker>
+<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity="0.35"/></filter>
+</defs>
+<rect width="100%" height="100%" fill="#0b1020"/>
+<style>text{font-family:Microsoft YaHei, Noto Sans CJK SC, Segoe UI, sans-serif;fill:#e8eefc}.s{font-size:11px;fill:#9fb0d0}.m{font-size:12px}.h{font-size:13px;font-weight:700}</style>
+<text x="40" y="42" font-size="22" font-weight="700">Chubbyfish 架构 · 2026-12-11</text>
+<text x="40" y="66" font-size="12" fill="#9fb0d0">决策引擎 + 分层记忆 + 临床结构 + 风险优先</text>
+<rect x="40" y="92" width="290" height="100" rx="10" fill="#121a2e" stroke="#79c0ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="54" y="117" class="h" fill="#79c0ff">① 输入 / 感知</text>
+<text x="54" y="138" class="s">DSH 桌面 / Web GUI</text>
+<text x="54" y="155" class="s">Sensory 8770 · face/voice</text>
+<text x="54" y="172" class="s">Observation 8767 · TTL</text>
+<rect x="365" y="92" width="250" height="100" rx="10" fill="#121a2e" stroke="#d2a8ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="379" y="117" class="h" fill="#d2a8ff">② HTTP 契约</text>
+<text x="379" y="138" class="s">POST /v1/decide</text>
+<text x="379" y="155" class="s">bearer 可选 · 127.0.0.1</text>
+<text x="379" y="172" class="s">JSON / 限流 / 审计</text>
+<rect x="650" y="92" width="275" height="100" rx="10" fill="#121a2e" stroke="#79c0ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="664" y="117" class="h" fill="#79c0ff">③ 状态装载</text>
+<text x="664" y="138" class="s">self · user · intentions</text>
+<text x="664" y="155" class="s">body · future · emotion</text>
+<text x="664" y="172" class="s">development · relationship</text>
+<rect x="960" y="92" width="280" height="100" rx="10" fill="#121a2e" stroke="#f2cc60" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="974" y="117" class="h" fill="#f2cc60">④ 输出</text>
+<text x="974" y="138" class="s">directive / chat_directive</text>
+<text x="974" y="155" class="s">behavior · visual · style</text>
+<text x="974" y="172" class="s">audit · efficacy</text>
+<rect x="40" y="225" width="290" height="170" rx="10" fill="#121a2e" stroke="#7ee787" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="54" y="250" class="h" fill="#7ee787">⑤ 记忆召回</text>
+<text x="54" y="271" class="s">ACT-R 激活 + 语义向量</text>
+<text x="54" y="288" class="s">tier quota · STM/LTM/archive</text>
+<text x="54" y="305" class="s">provenance · confidence</text>
+<text x="54" y="322" class="s">CJK 单字 fallback</text>
+<rect x="365" y="225" width="250" height="170" rx="10" fill="#121a2e" stroke="#d2a8ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="379" y="250" class="h" fill="#d2a8ff">⑥ 临床结构</text>
+<text x="379" y="271" class="s">Formulation (5Ps)</text>
+<text x="379" y="288" class="s">Schema / chapter</text>
+<text x="379" y="305" class="s">Session agenda/capsule</text>
+<text x="379" y="322" class="s">Alliance rupture/repair</text>
+<rect x="650" y="225" width="275" height="170" rx="10" fill="#121a2e" stroke="#ff7b72" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="664" y="250" class="h" fill="#ff7b72">⑦ 风险筛查</text>
+<text x="664" y="271" class="s">explicit risk cues</text>
+<text x="664" y="288" class="s">none/elevated/high/imminent</text>
+<text x="664" y="305" class="s">requires_human</text>
+<text x="664" y="322" class="s">safety plan (user-owned)</text>
+<rect x="960" y="225" width="280" height="170" rx="10" fill="#121a2e" stroke="#79c0ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="974" y="250" class="h" fill="#79c0ff">⑧ 行为采样</text>
+<text x="974" y="271" class="s">conditional logit</text>
+<text x="974" y="288" class="s">EBA mask → softmax</text>
+<text x="974" y="305" class="s">guards · sequence</text>
+<text x="974" y="322" class="s">不可被临床结构替代</text>
+<rect x="40" y="440" width="290" height="165" rx="10" fill="#121a2e" stroke="#7ee787" stroke-width="1.5" stroke-dasharray="7 5" filter="url(#shadow)"/>
+<text x="54" y="465" class="h" fill="#7ee787">⑨ 临床上下文闸门</text>
+<text x="54" y="486" class="s">freshness / relevance</text>
+<text x="54" y="503" class="s">budget ≤ 700 chars</text>
+<text x="54" y="520" class="s">schema 只取相关一条</text>
+<text x="54" y="537" class="s">高风险时整体抑制</text>
+<rect x="365" y="440" width="250" height="165" rx="10" fill="#121a2e" stroke="#79c0ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="379" y="465" class="h" fill="#79c0ff">⑩ Prompt</text>
+<text x="379" y="486" class="s">render_directive</text>
+<text x="379" y="503" class="s">【临床摘要】假设</text>
+<text x="379" y="520" class="s">compact local keep</text>
+<text x="379" y="537" class="s">MAX 6000 / 1800</text>
+<rect x="650" y="440" width="275" height="165" rx="10" fill="#121a2e" stroke="#f2cc60" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="664" y="465" class="h" fill="#f2cc60">⑪ LLM / 表达</text>
+<text x="664" y="486" class="s">本地 7B / 云端 fallback</text>
+<text x="664" y="503" class="s">流式生成 + 按句 TTS</text>
+<text x="664" y="520" class="s">fixed safety reply</text>
+<text x="664" y="537" class="s">不诊断 · 不替代真人</text>
+<rect x="960" y="440" width="280" height="165" rx="10" fill="#121a2e" stroke="#d2a8ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="974" y="465" class="h" fill="#d2a8ff">⑫ 写回</text>
+<text x="974" y="486" class="s">memory.add + HMAC</text>
+<text x="974" y="503" class="s">StructMem event/summary</text>
+<text x="974" y="520" class="s">clinical store update</text>
+<text x="974" y="537" class="s">audit append-only</text>
+<rect x="40" y="650" width="600" height="150" rx="10" fill="#121a2e" stroke="#7ee787" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="54" y="675" class="h" fill="#7ee787">⑬ 记忆生命周期</text>
+<text x="54" y="696" class="s">STM 3d TTL → LTM promote</text>
+<text x="54" y="713" class="s">archive 不删除</text>
+<text x="54" y="730" class="s">conflict supersede</text>
+<text x="54" y="747" class="s">summary stale on source change</text>
+<rect x="680" y="650" width="560" height="150" rx="10" fill="#121a2e" stroke="#f2cc60" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="694" y="675" class="h" fill="#f2cc60">⑭ 边界</text>
+<text x="694" y="696" class="s">临床结构是假设，不是诊断</text>
+<text x="694" y="713" class="s">风险筛查是筛查，不是危机干预</text>
+<text x="694" y="730" class="s">高风险：固定回复 + 升级建议</text>
+<text x="694" y="747" class="s">不自动联系紧急联系人</text>
+<line x1="330" y1="142" x2="365" y2="142" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="615" y1="142" x2="650" y2="142" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="925" y1="142" x2="960" y2="142" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="185" y1="192" x2="185" y2="225" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/><text x="189" y="203" font-size="10" fill="#9fb0d0">输入</text>
+<line x1="490" y1="192" x2="490" y2="225" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/><text x="494" y="203" font-size="10" fill="#9fb0d0">状态</text>
+<line x1="787" y1="192" x2="787" y2="225" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/><text x="791" y="203" font-size="10" fill="#9fb0d0">风险前置</text>
+<line x1="1100" y1="192" x2="1100" y2="225" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/><text x="1104" y="203" font-size="10" fill="#9fb0d0">输出</text>
+<line x1="330" y1="310" x2="365" y2="310" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/><text x="351" y="305" font-size="10" fill="#9fb0d0">召回</text>
+<line x1="615" y1="310" x2="650" y2="310" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/><text x="636" y="305" font-size="10" fill="#9fb0d0">结构</text>
+<line x1="925" y1="310" x2="960" y2="310" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/><text x="946" y="305" font-size="10" fill="#9fb0d0">采样</text>
+<line x1="185" y1="395" x2="185" y2="440" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="490" y1="395" x2="490" y2="440" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="787" y1="395" x2="787" y2="440" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/><text x="791" y="412" font-size="10" fill="#9fb0d0">安全抑制</text>
+<line x1="1100" y1="395" x2="1100" y2="440" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="330" y1="522" x2="365" y2="522" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="615" y1="522" x2="650" y2="522" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="925" y1="522" x2="960" y2="522" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="185" y1="605" x2="185" y2="650" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="1100" y1="605" x2="1100" y2="650" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="40" y="850" font-size="11" fill="#9fb0d0">原则：决策引擎负责姿势；临床结构只提供可审计假设；安全信号优先于角色扮演。</text>
+<text x="40" y="872" font-size="11" fill="#9fb0d0">2026-12-11 · provenance / formulation / Conway / risk / alliance / session / schema / clinical context gate</text>
+</svg>

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="910" viewBox="0 0 1280 910">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9fb0d0"/></marker><filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity="0.35"/></filter></defs>
+<rect width="100%" height="100%" fill="#0b1020"/>
+<style>text{font-family:Microsoft YaHei, Noto Sans CJK SC, Segoe UI, sans-serif;fill:#e8eefc}.s{font-size:11px;fill:#9fb0d0}.h{font-size:13px;font-weight:700}</style>
+<text x="40" y="42" font-size="22" font-weight="700">Chubbyfish 路由与决策流 · 2026-12-11</text>
+<text x="40" y="66" font-size="12" fill="#9fb0d0">/v1/decide 的真实执行次序；安全优先于临床结构与角色扮演</text>
+<rect x="40" y="92" width="520" height="75" rx="10" fill="#121a2e" stroke="#79c0ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="54" y="117" class="h" fill="#79c0ff">POST /v1/decide</text>
+<text x="54" y="138" class="s">session_id · personality · text/scenario · events</text>
+<rect x="620" y="92" width="300" height="75" rx="10" fill="#121a2e" stroke="#d2a8ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="634" y="117" class="h" fill="#d2a8ff">鉴权 / 校验</text>
+<text x="634" y="138" class="s">bearer · schema · rate limit</text>
+<rect x="980" y="92" width="260" height="75" rx="10" fill="#121a2e" stroke="#79c0ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="994" y="117" class="h" fill="#79c0ff">装载状态</text>
+<text x="994" y="138" class="s">sessions · self · user · body</text>
+<rect x="40" y="215" width="520" height="85" rx="10" fill="#121a2e" stroke="#ff7b72" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="54" y="240" class="h" fill="#ff7b72">安全筛查 safety.assess</text>
+<text x="54" y="261" class="s">explicit cue → level / requires_human</text>
+<rect x="620" y="215" width="300" height="85" rx="10" fill="#121a2e" stroke="#f2cc60" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="634" y="240" class="h" fill="#f2cc60">requires_human?</text>
+<text x="634" y="261" class="s">是 → 固定安全回复；否 → 继续</text>
+<rect x="980" y="215" width="260" height="85" rx="10" fill="#121a2e" stroke="#7ee787" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="994" y="240" class="h" fill="#7ee787">安全分支</text>
+<text x="994" y="261" class="s">不注入临床摘要；不交给 LLM</text>
+<rect x="40" y="355" width="520" height="105" rx="10" fill="#121a2e" stroke="#7ee787" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="54" y="380" class="h" fill="#7ee787">记忆召回</text>
+<text x="54" y="401" class="s">ACT-R + embedding · tier quota · expiry</text>
+<rect x="620" y="355" width="300" height="105" rx="10" fill="#121a2e" stroke="#d2a8ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="634" y="380" class="h" fill="#d2a8ff">临床结构读取</text>
+<text x="634" y="401" class="s">formulation · schema · session · alliance</text>
+<rect x="980" y="355" width="260" height="105" rx="10" fill="#121a2e" stroke="#f2cc60" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="994" y="380" class="h" fill="#f2cc60">context.build</text>
+<text x="994" y="401" class="s">fresh · relevant · budget</text>
+<rect x="40" y="515" width="520" height="100" rx="10" fill="#121a2e" stroke="#79c0ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="54" y="540" class="h" fill="#79c0ff">行为采样</text>
+<text x="54" y="561" class="s">conditional logit → EBA → softmax</text>
+<rect x="620" y="515" width="300" height="100" rx="10" fill="#121a2e" stroke="#f2cc60" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="634" y="540" class="h" fill="#f2cc60">directive / chat_directive</text>
+<text x="634" y="561" class="s">【临床摘要】假设，不是诊断</text>
+<rect x="980" y="515" width="260" height="100" rx="10" fill="#121a2e" stroke="#d2a8ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="994" y="540" class="h" fill="#d2a8ff">LLM / TTS</text>
+<text x="994" y="561" class="s">本地 7B / 云端 · 按句流式</text>
+<rect x="40" y="670" width="520" height="105" rx="10" fill="#121a2e" stroke="#7ee787" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="54" y="695" class="h" fill="#7ee787">写回 / 审计</text>
+<text x="54" y="716" class="s">memory · StructMem · clinical stores · audit</text>
+<rect x="620" y="670" width="300" height="105" rx="10" fill="#121a2e" stroke="#f2cc60" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="634" y="695" class="h" fill="#f2cc60">响应</text>
+<text x="634" y="716" class="s">behavior · reply · safety · clinical.sources</text>
+<rect x="980" y="670" width="260" height="105" rx="10" fill="#121a2e" stroke="#d2a8ff" stroke-width="1.5" filter="url(#shadow)"/>
+<text x="994" y="695" class="h" fill="#d2a8ff">观测</text>
+<text x="994" y="716" class="s">audit / telemetry / efficacy</text>
+<line x1="300" y1="167" x2="300" y2="215" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="770" y1="167" x2="770" y2="215" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="1110" y1="167" x2="1110" y2="215" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="300" y1="300" x2="300" y2="355" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="770" y1="300" x2="770" y2="355" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="1110" y1="300" x2="1110" y2="355" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="300" y1="460" x2="300" y2="515" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="770" y1="460" x2="770" y2="515" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="1110" y1="460" x2="1110" y2="515" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="300" y1="615" x2="300" y2="670" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="770" y1="615" x2="770" y2="670" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="1110" y1="615" x2="1110" y2="670" stroke="#9fb0d0" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="40" y="835" font-size="11" fill="#9fb0d0">关键次序：安全筛查在临床摘要之前；临床摘要在 LLM 之前；写回在所有分支之后。</text>
+<text x="40" y="857" font-size="11" fill="#9fb0d0">高风险：bridge 使用固定支持性回复 + 120/110/12356 指引；不进行角色扮演。</text>
+<text x="40" y="879" font-size="11" fill="#9fb0d0">临床上下文：只注入新鲜、相关、预算内的假设；来源写入 clinical.sources。</text></svg>

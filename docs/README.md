@@ -101,6 +101,11 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [临床结构模拟评测](64_clinical_simulation_eval.md)：30/30 结构往返检查。
 - [临床结构进入 prompt](65_clinical_prompt_integration.md)：紧凑假设段、风险抑制与本地保留。
 - [临床上下文相关性](66_clinical_context_relevance.md)：预算、时效与话题筛选。
-- [架构图（2026-12-04）](assets/architecture-2026-12-04.svg)：六层架构与可拆神经调制器。
-- [路由与决策流（2026-12-04）](assets/routing-decision-2026-12-04.svg)：`/v1/decide` 的真实执行次序。
+- [临床结构模拟评测](64_clinical_simulation_eval.md)：30/30 结构往返检查。
+- [临床结构进入 prompt](65_clinical_prompt_integration.md)：紧凑假设段、风险抑制与本地保留。
+- [临床上下文相关性](66_clinical_context_relevance.md)：预算、时效与话题筛选。
+- [架构图（2026-12-11）](assets/architecture-2026-12-11.svg)：分层记忆、临床结构、风险优先与写回。
+- [路由与决策流（2026-12-11）](assets/routing-decision-2026-12-11.svg)：`/v1/decide` 的安全优先执行次序。
+- [架构图（2026-12-04，历史）](assets/architecture-2026-12-04.svg)：六层架构与可拆神经调制器。
+- [路由与决策流（2026-12-04，历史）](assets/routing-decision-2026-12-04.svg)：旧版执行次序。
 - [社会层盲评协议](experiments/social_blind_eval.md)：A/B 匿名化、三维评分与 Kill 判据。
