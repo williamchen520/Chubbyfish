@@ -1206,6 +1206,10 @@
             "promote_min_importance": {"type": "number", "minimum": 0, "maximum": 10},
             "promote_min_accesses": {"type": "integer", "minimum": 1, "maximum": 100},
             "promote_loop": {"type": "boolean"},
+            "quota": {
+              "type": "object",
+              "additionalProperties": {"type": "integer", "minimum": 0, "maximum": 20}
+            },
             "boosts": {
               "type": "object",
               "additionalProperties": {"type": "number", "minimum": -100, "maximum": 100}

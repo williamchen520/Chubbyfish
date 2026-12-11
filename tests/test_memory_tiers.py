@@ -80,6 +80,26 @@ class MemoryTierTest(unittest.TestCase):
             self.assertIn("资料在桌面", texts)
             self.assertNotIn("资料放在邮箱", texts)
 
+
+    def test_tiered_recall_honours_quota(self):
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl")
+            memory.add("s1", 0, "资料旧记忆", "probe")
+            memory.add("s1", 1, "资料短期", "probe", tier="stm")
+            memory.add("s1", 2, "资料长期", "probe", tier="ltm")
+            cfg = {
+                "enabled": True, "threshold": -10.0, "scale": 0.25,
+                "decay": 0.5, "noise": 0.0, "semantic_weight": 1.0,
+                "importance_weight": 0.15, "max_accesses": 20,
+                "tiers": {
+                    **TIERS,
+                    "quota": {"stm": 1, "ltm": 1, "legacy": 1},
+                },
+            }
+            rows = memory.recall_tiered("s1", "资料", 3, k=3, activation_cfg=cfg)
+            self.assertEqual(len(rows), 3)
+            self.assertEqual({row.get("tier") for row in rows}, {"stm", "ltm", None})
+
     def test_summary_is_invalidated_when_source_event_archives(self):
         with tempfile.TemporaryDirectory() as td:
             memory = PersonalityMemory(Path(td) / "memory.jsonl")

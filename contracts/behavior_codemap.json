@@ -943,6 +943,12 @@
       "promote_min_importance": 7.0,
       "promote_min_accesses": 2,
       "promote_loop": true,
+      "quota": {
+        "working": 1,
+        "stm": 2,
+        "ltm": 2,
+        "legacy": 1
+      },
       "boosts": {
         "working": 0.4,
         "stm": 0.15,

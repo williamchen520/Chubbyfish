@@ -291,7 +291,13 @@ class PersonalityEngine:
             memory_cfg["consolidation"] = memory_block.get("consolidation", {})
             memory_cfg["tiers"] = memory_block.get("tiers", {})
             if memory_cfg.get("enabled", False):
-                recalled = self.memory.recall_activated(
+                tier_cfg = dict(memory_cfg.get("tiers") or {})
+                recall_fn = (
+                    self.memory.recall_tiered
+                    if tier_cfg.get("enabled", False) and tier_cfg.get("quota")
+                    else self.memory.recall_activated
+                )
+                recalled = recall_fn(
                     self.run_id, inp.context_summary, current_turn=inp.turn,
                     k=3, activation_cfg=memory_cfg, rng=self.rng,
                     mood_dev=self.affect_model.tag(affect_before),

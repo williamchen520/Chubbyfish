@@ -1347,9 +1347,15 @@ class ChubbyService:
         turn = int(payload.get("turn", self.memory.max_turn(session_id) + 1))
         limit = max(1, min(20, int(payload.get("k", 5))))
         if activation.get("enabled", False):
-            rows = self.memory.recall_activated(
-                session_id, text, turn, k=limit, activation_cfg=activation
-            )
+            tiers = dict(activation.get("tiers") or {})
+            if tiers.get("enabled", False) and tiers.get("quota"):
+                rows = self.memory.recall_tiered(
+                    session_id, text, turn, k=limit, activation_cfg=activation
+                )
+            else:
+                rows = self.memory.recall_activated(
+                    session_id, text, turn, k=limit, activation_cfg=activation
+                )
         else:
             rows = self.memory.recall(session_id, text, k=limit, current_turn=turn)
         return {

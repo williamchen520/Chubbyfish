@@ -868,6 +868,61 @@ class PersonalityMemory:
             pass
         return result
 
+    def recall_tiered(self, session_id: str, query: str, current_turn: int,
+                      k: int = 3, activation_cfg: Optional[Dict] = None,
+                      rng: Optional[random.Random] = None,
+                      now: Optional[float] = None,
+                      mood_dev: Optional[List[float]] = None,
+                      embedding_cfg: Optional[Dict] = None,
+                      person_id: Optional[str] = None,
+                      context: Optional[Dict] = None) -> List[Dict]:
+        """Recall with a per-tier quota while preserving activation order."""
+        cfg = dict(activation_cfg or {})
+        tiers = dict(cfg.get("tiers") or {})
+        quota = {str(key): max(0, int(value)) for key, value in (tiers.get("quota") or {}).items()}
+        if not tiers.get("enabled", False) or not quota:
+            return self.recall_activated(
+                session_id, query, current_turn, k=k, activation_cfg=cfg,
+                rng=rng, now=now, mood_dev=mood_dev, embedding_cfg=embedding_cfg,
+                person_id=person_id, context=context,
+            )
+        quota_total = sum(quota.values())
+        if quota_total <= 0:
+            return self.recall_activated(
+                session_id, query, current_turn, k=k, activation_cfg=cfg,
+                rng=rng, now=now, mood_dev=mood_dev, embedding_cfg=embedding_cfg,
+                person_id=person_id, context=context,
+            )
+        candidates = activated.recall(
+            self, session_id, query, current_turn, max(k, quota_total),
+            cfg, rng, now, mood_dev, embedding_cfg, person_id=person_id,
+            context=context,
+        )
+        selected: List[Dict] = []
+        used = {key: 0 for key in quota}
+        for row in candidates:
+            tier = str(row.get("tier") or "legacy")
+            limit = quota.get(tier, quota.get("legacy", 0))
+            if used.get(tier, 0) >= limit:
+                continue
+            used[tier] = used.get(tier, 0) + 1
+            selected.append(row)
+            if len(selected) >= max(1, int(k)):
+                break
+        if len(selected) < max(1, int(k)):
+            chosen = {id(row) for row in selected}
+            for row in candidates:
+                if id(row) in chosen:
+                    continue
+                selected.append(row)
+                if len(selected) >= max(1, int(k)):
+                    break
+        try:
+            self._efficacy.record_recall(session_id, current_turn, query, selected)
+        except Exception:
+            pass
+        return selected
+
     def max_turn(self, session_id: str) -> int:
         with self._lock:
             self._ensure_loaded()
