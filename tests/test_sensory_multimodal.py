@@ -53,6 +53,30 @@ class SensoryMultimodalTest(unittest.TestCase):
         self.assertNotIn(("self_report", "temperature_c"), channels)
         self.assertNotIn(("visual", "temperature_c"), channels)
 
+
+    def test_silent_prosody_is_not_high_arousal(self):
+        payload = {
+            "modality": "voice",
+            "source": "sensory.voice",
+            "started_at": "2026-12-11T20:00:00+08:00",
+            "ended_at": "2026-12-11T20:00:01+08:00",
+            "confidence": 0.2,
+            "consent": "explicit",
+            "retention": "ephemeral",
+            "untrusted": True,
+            "content": {"prosody": {
+                "available": True,
+                "confidence": 0.25,
+                "speech_ratio": 0.12,
+                "segments": 0,
+                "arousal_hint": 1.0,
+                "tension_hint": 1.0,
+                "features": {"energy_mean": 0.0, "rate_proxy": 0.0},
+            }},
+        }
+        rows = observations_from_sensory(payload)
+        self.assertEqual([row for row in rows if row["modality"] == "audio"], [])
+
     def test_adapter_does_not_invent_absent_modalities(self):
         payload = {"modality": "voice", "content": {}, "confidence": 0.5}
         self.assertEqual(observations_from_sensory(payload), [])

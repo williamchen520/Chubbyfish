@@ -58,9 +58,20 @@ def observations_from_sensory(payload: Dict[str, Any], *,
     if isinstance(prosody, dict) and prosody.get("available"):
         pros_conf = _num(prosody.get("confidence")) or confidence
         features = prosody.get("features") if isinstance(prosody.get("features"), dict) else {}
-        add("audio", "speech_rate", features.get("rate_proxy"), "sensory.prosody", pros_conf)
-        add("audio", "energy", features.get("energy_mean"), "sensory.prosody", pros_conf)
-        add("audio", "arousal_hint", prosody.get("arousal_hint"), "sensory.prosody", pros_conf)
-        add("audio", "tension_hint", prosody.get("tension_hint"), "sensory.prosody", pros_conf)
+        speech_ratio = _num(prosody.get("speech_ratio"))
+        segments = _num(prosody.get("segments"))
+        energy_mean = _num(features.get("energy_mean"))
+        # An empty/silent clip can produce arousal=1.0 / tension=1.0 hints.
+        # Do not forward those as if they were speech evidence.
+        silent = (
+            (speech_ratio is not None and speech_ratio < 0.15)
+            or (segments is not None and segments <= 0)
+            or (energy_mean is not None and energy_mean < 0.001)
+        )
+        if not silent:
+            add("audio", "speech_rate", features.get("rate_proxy"), "sensory.prosody", pros_conf)
+            add("audio", "energy", energy_mean, "sensory.prosody", pros_conf)
+            add("audio", "arousal_hint", prosody.get("arousal_hint"), "sensory.prosody", pros_conf)
+            add("audio", "tension_hint", prosody.get("tension_hint"), "sensory.prosody", pros_conf)
 
     return rows
