@@ -37,6 +37,7 @@ Endpoints (all JSON, bind 127.0.0.1 by default):
     POST /v1/session/close {"capsule": "...", "next_steps": [...]}
     GET  /v1/schema?personality=<id>&session_id=<id>
     POST /v1/schema {"personality"?, "session_id"?, "patch": {...}}
+    POST /v1/perception/fuse {"observations": [{modality, channel, value, ...}]}
     POST /v1/decide      {"session_id"?, "personality"?, "text"|"scenario",
                           "events"?, "tool_available"?, "tool_result"?}
     POST /v1/explain     same inputs as /decide; exact decomposition (table only)
@@ -291,6 +292,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.session_close(payload))
             elif self.path == "/v1/schema":
                 self._send(200, self.service.schema_update(payload))
+            elif self.path == "/v1/perception/fuse":
+                self._send(200, self.service.perception_fuse(payload))
             elif self.path == "/v1/decide":
                 self._send(200, self.service.decide(payload))
             elif self.path == "/v1/explain":

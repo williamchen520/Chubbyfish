@@ -36,7 +36,43 @@
 高风险：固定安全回复，不交给角色扮演模型
 ```
 
-当前测试：467 个 Python + 19 个 Node；临床结构模拟 30/30。
+当前测试：474 个 Python + 19 个 Node；临床结构模拟 30/30。
+
+## 2026-12-11 多模态感知（模拟）
+
+当前没有温度、触觉、湿度或压力传感器；只处理视频、声音和用户自述。
+
+```text
+video   → 亮度 / 视觉暖感 / 运动 / 注视 / 眨眼
+audio   → 语速 / 能量 / 噪声 / 停顿 / 笑声 / 叹气
+text    → 温度 / 触觉 / 疼痛 / 舒适（用户自述）
+```
+
+融合输出：
+
+```text
+visual_warmth / light_level / noise_level
+vocal_arousal / engagement / fatigue / overload / comfort
+self_report.temperature_c（仅自述时存在）
+```
+
+边界：
+
+```text
+visual_warmth 不是温度
+颜色冷暖不是室温
+vocal_warmth 不是社会温暖
+自述优先于推断
+不保留原始视频/音频
+```
+
+接口：
+
+```text
+POST /v1/perception/fuse
+```
+
+模拟：4/4 场景通过。文档：[多模态感知计划](docs/67_multimodal_perception_plan.md)。
 
 细节文档：[记忆分层](docs/59_memory_tiers_plan.md) · [临床模型计划](docs/60_clinical_models_plan.md) · [联盟与依恋](docs/61_alliance.md) · [会话记忆](docs/62_session_memory.md) · [图式与叙事](docs/63_schema_narrative.md) · [临床模拟评测](docs/64_clinical_simulation_eval.md) · [临床 prompt](docs/65_clinical_prompt_integration.md) · [上下文相关性](docs/66_clinical_context_relevance.md)。
 
@@ -178,7 +214,7 @@ Mao 的 8766 仍然跑 r6 冻结副本，不参与这次感知回路。
 - `chubbyfish/`：路线 A（查表+公式）与路线 B（微型 MLP）的完整实现，共用同一对外契约；
 - `contracts/`：契约文件（`personality_spec.md`、`behavior_codemap.json`、`config.schema.json`）与三个人格示例；
 - `harness/`：无 LLM 依赖的对照实验脚本，输出 Markdown 报告与 SVG 图；
-- `tests/`：467 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
+- `tests/`：474 个 Python 单元测试，覆盖边界钳位、概率采样、情绪半衰期、审计日志、路由、解释分解、会话持久化、HTTP 服务、证据累积与 MLP/查表一致性。
 
 ### 外部信息 observe 化
 
@@ -506,7 +542,7 @@ episode → session → emotion_objects → emotion_knot memory
 | 其他（根目录 / CI / 资源） | 57 | 7,185 |
 | **合计** | **407** | **约 6.14 万行** |
 
-仓库 tracked 文件 404 个（401 个文本 + 3 个二进制）。文本合计 60,914 行；其中 Python 29,473 行。测试：467 个 Python + 19 个 Node。
+仓库 tracked 文件 404 个（401 个文本 + 3 个二进制）。文本合计 60,914 行；其中 Python 29,473 行。测试：474 个 Python + 19 个 Node。
 
 > Live2D 鲸鱼娘适配器已独立到 [williamsucas/dsh-pet-live2-d](https://gitee.com/williamsucas/dsh-pet-live2-d)。
 

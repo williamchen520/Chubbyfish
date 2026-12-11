@@ -30,6 +30,7 @@ from chubbyfish.alliance import AllianceStore
 from chubbyfish.session_memory import SessionMemoryStore
 from chubbyfish.schema_memory import SchemaMemoryStore
 from chubbyfish import clinical_context as clinical_context_module
+from chubbyfish import multimodal as multimodal_module
 from chubbyfish.memory import (
     PersonalityMemory,
     StructMem,
@@ -1526,6 +1527,15 @@ class ChubbyService:
         except (TypeError, ValueError) as exc:
             raise ServiceError(str(exc)) from exc
         return row
+
+    def perception_fuse(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        observations = payload.get("observations")
+        if not isinstance(observations, list):
+            raise ServiceError("perception fuse requires an 'observations' list")
+        try:
+            return multimodal_module.fuse(observations)
+        except (TypeError, ValueError) as exc:
+            raise ServiceError(str(exc)) from exc
 
     def formulation_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
