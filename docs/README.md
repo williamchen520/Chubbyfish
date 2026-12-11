@@ -111,6 +111,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [巡览质量评估](74_code_curator_quality.md)：真实 fixture、live 限额与失败分类。
 - [源预算与 Zenodo 兜底](75_source_budget.md)：GitHub 429/403、限速与 406 降级。
 - [Token 与任务包装](76_token_and_task_wrapper.md)：token 文件、计划任务包装器。
+- [Live 巡览验证](77_live_curator_validation.md)：带 token 的 GitHub/Zenodo 实跑结果。
 - [临床结构模拟评测](64_clinical_simulation_eval.md)：30/30 结构往返检查。
 - [临床结构进入 prompt](65_clinical_prompt_integration.md)：紧凑假设段、风险抑制与本地保留。
 - [临床上下文相关性](66_clinical_context_relevance.md)：预算、时效与话题筛选。

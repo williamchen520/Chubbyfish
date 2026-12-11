@@ -6,6 +6,7 @@ no execution and no dependency installation.
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import random
@@ -115,7 +116,7 @@ def download(url: str, destination: Path, max_bytes: int,
                 time.sleep(delay + random.uniform(0.0, max(0.0, float(retry_base))))
                 continue
             raise
-        except (urllib.error.URLError, TimeoutError) as exc:
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.IncompleteRead) as exc:
             last_error = exc
             destination.unlink(missing_ok=True)
             if attempt + 1 < attempts:
@@ -269,5 +270,5 @@ def download_zenodo_file(item: Dict[str, Any], destination: Path,
     )
     suffix = Path(preferred[0]).suffix or ".bin"
     target = destination / ("zenodo" + suffix)
-    download(preferred[1], target, max_bytes)
+    download(preferred[1], target, max_bytes, accept="*/*")
     return target
