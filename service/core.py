@@ -24,6 +24,7 @@ from chubbyfish.audit import AuditLogger
 from chubbyfish.config import Config, ConfigError, contracts_dir, load_config
 from chubbyfish.engine import PersonalityEngine
 from chubbyfish.explain import ExplainUnavailable, explain_table
+from chubbyfish.formulation import FormulationStore
 from chubbyfish.memory import (
     PersonalityMemory,
     StructMem,
@@ -197,6 +198,7 @@ class ChubbyService:
             memory_path or self.contracts.parent / "out" / "personality_memory.jsonl",
             max_total_rows=memory_max_rows,
         )
+        self.formulation = FormulationStore(self.audit_path.parent / "formulations.jsonl")
         self.plugins = PluginRegistry()
         plugin_dir = self.contracts / "plugins"
         if plugin_dir.is_dir():
@@ -1346,6 +1348,45 @@ class ChubbyService:
         }
 
     # -- memory broker ---------------------------------------------------
+    def formulation_get(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        session_id = str(payload.get("session_id") or "")
+        return {
+            "personality": personality,
+            "session_id": session_id,
+            "formulation": self.formulation.latest(personality, session_id),
+            "history": self.formulation.history(personality, session_id),
+            "not_a_diagnosis": True,
+        }
+
+    def formulation_update(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        personality = str(payload.get("personality") or DEFAULT_PERSONALITY)
+        self.config(personality)
+        session_id = str(payload.get("session_id") or "")
+        patch = payload.get("patch")
+        if not isinstance(patch, dict) or not patch:
+            raise ServiceError("formulation update requires a non-empty 'patch' object")
+        try:
+            row = self.formulation.update(
+                personality, session_id, patch,
+                source=str(payload.get("source") or "user"),
+                confidence=float(payload.get("confidence", 0.8)),
+            )
+        except (TypeError, ValueError) as exc:
+            raise ServiceError(str(exc)) from exc
+        try:
+            self.audit_path.parent.mkdir(parents=True, exist_ok=True)
+            with self.audit_path.with_name("formulation_audit.jsonl").open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps({
+                    "timestamp": datetime.now(timezone.utc).astimezone().isoformat(timespec="milliseconds"),
+                    "action": "update",
+                    "formulation": row,
+                }, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+        return row
+
     def memory_recall(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         session_id = str(payload.get("session_id") or "")
         text = str(payload.get("text") or "")
@@ -1479,6 +1520,10 @@ class ChubbyService:
             importance=importance,
             admission=record,
             memory_key=memory_key,
+            source_kind=str(payload.get("source_kind") or "user"),
+            confidence=float(payload.get("confidence", 1.0)),
+            validated=bool(payload.get("validated", True)),
+            autobio_level=str(payload.get("autobio_level") or "specific"),
         )
         return {
             "decision": "STORE",

@@ -24,6 +24,8 @@ Endpoints (all JSON, bind 127.0.0.1 by default):
     POST /v1/intentions  {"personality"?, "action", "text"?, "id"?, "due_at"?}
     GET  /v1/self?personality=<id>
     POST /v1/self        {"personality"?, "patch": {...}, "source"?, "confidence"?}
+    GET  /v1/formulation?personality=<id>&session_id=<id>
+    POST /v1/formulation {"personality"?, "session_id"?, "patch": {...}}
     POST /v1/decide      {"session_id"?, "personality"?, "text"|"scenario",
                           "events"?, "tool_available"?, "tool_result"?}
     POST /v1/explain     same inputs as /decide; exact decomposition (table only)
@@ -183,6 +185,12 @@ class Handler(BaseHTTPRequestHandler):
                 query = parse_qs(parsed.query)
                 personality = (query.get("personality") or [DEFAULT_PERSONALITY])[0]
                 self._send(200, self.service.self_get({"personality": personality}))
+            elif parsed.path == "/v1/formulation":
+                query = parse_qs(parsed.query)
+                self._send(200, self.service.formulation_get({
+                    "personality": (query.get("personality") or [DEFAULT_PERSONALITY])[0],
+                    "session_id": (query.get("session_id") or [""])[0],
+                }))
             elif parsed.path == "/v1/personalities":
                 self._send(200, {"personalities": self.service.personalities()})
             elif parsed.path == "/v1/weights":

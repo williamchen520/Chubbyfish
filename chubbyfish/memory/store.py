@@ -68,13 +68,21 @@ def _payload_mac(memory_id: str, turn: int, ts: str, text_hash: str,
                  key: Optional[bytes] = None,
                  event_id: str = "", entry_type: str = "",
                  occurred_at: str = "", source_message_id: str = "",
-                 tier: str = "", expires_at: str = "") -> str:
+                 tier: str = "", expires_at: str = "",
+                 source_kind: str = "", confidence: str = "",
+                 validated: str = "", autobio_level: str = "") -> str:
     message = f"{memory_id}|{int(turn)}|{ts}|{text_hash}"
-    # Only new StructMem rows append this segment.  Legacy rows have no extra
-    # fields and therefore keep the original MAC preimage.
-    extras = (event_id, entry_type, occurred_at, source_message_id, tier, expires_at)
-    if any(extras):
-        message += "|" + "|".join(extras)
+    # Each optional group is appended only when present, so rows written by an
+    # older release keep their original HMAC preimage.
+    event_extras = (event_id, entry_type, occurred_at, source_message_id)
+    tier_extras = (tier, expires_at)
+    provenance = (source_kind, confidence, validated, autobio_level)
+    if any(event_extras):
+        message += "|" + "|".join(event_extras)
+    if any(tier_extras):
+        message += "|" + "|".join(tier_extras)
+    if any(provenance):
+        message += "|" + "|".join(provenance)
     return hmac.new(key or b"", message.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
@@ -281,6 +289,10 @@ class PersonalityMemory:
             source_message_id=str(row.get("source_message_id") or ""),
             tier=str(row.get("tier") or ""),
             expires_at=str(row.get("expires_at") or ""),
+            source_kind=str(row.get("source_kind") or ""),
+            confidence=str(row.get("confidence") or ""),
+            validated=str(row.get("validated") or ""),
+            autobio_level=str(row.get("autobio_level") or ""),
         )
 
     def tier_maintenance(self, session_id: Optional[str] = None,
@@ -419,7 +431,11 @@ class PersonalityMemory:
             occurred_at: Optional[str] = None,
             source_message_id: Optional[str] = None,
             tier: Optional[str] = None,
-            expires_at: Optional[str] = None) -> Optional[Dict]:
+            expires_at: Optional[str] = None,
+            source_kind: Optional[str] = None,
+            confidence: Optional[float] = None,
+            validated: Optional[bool] = None,
+            autobio_level: Optional[str] = None) -> Optional[Dict]:
         if not text or is_synthetic_prompt(text):
             return None
         text = redact_text(text)
@@ -459,6 +475,16 @@ class PersonalityMemory:
             row["tier"] = str(tier)
         if expires_at:
             row["expires_at"] = str(expires_at)
+        if source_kind:
+            value = str(source_kind)
+            row["source_kind"] = value if value in {"user", "inferred", "summary", "imported"} else "unknown"
+        if confidence is not None:
+            row["confidence"] = round(max(0.0, min(1.0, float(confidence))), 4)
+        if validated is not None:
+            row["validated"] = bool(validated)
+        if autobio_level:
+            value = str(autobio_level)
+            row["autobio_level"] = value if value in {"working", "lifetime", "general", "specific"} else "unknown"
         row["text_hash"] = _text_hash(text)
         row["payload_mac"] = _payload_mac(
             str(row["memory_id"]), int(turn), stamp, row["text_hash"],
@@ -469,6 +495,10 @@ class PersonalityMemory:
             source_message_id=str(row.get("source_message_id") or ""),
             tier=str(row.get("tier") or ""),
             expires_at=str(row.get("expires_at") or ""),
+            source_kind=str(row.get("source_kind") or ""),
+            confidence=str(row.get("confidence") or ""),
+            validated=str(row.get("validated") or ""),
+            autobio_level=str(row.get("autobio_level") or ""),
         )
         if person_id:
             row["person_id"] = str(person_id)
@@ -560,6 +590,10 @@ class PersonalityMemory:
                 source_message_id=str(row.get("source_message_id") or ""),
                 tier=str(row.get("tier") or ""),
                 expires_at=str(row.get("expires_at") or ""),
+                source_kind=str(row.get("source_kind") or ""),
+                confidence=str(row.get("confidence") or ""),
+                validated=str(row.get("validated") or ""),
+                autobio_level=str(row.get("autobio_level") or ""),
             )
 
     def backfill_integrity(self, session_id: Optional[str] = None) -> Dict:
@@ -593,6 +627,10 @@ class PersonalityMemory:
                         source_message_id=str(row.get("source_message_id") or ""),
                         tier=str(row.get("tier") or ""),
                         expires_at=str(row.get("expires_at") or ""),
+                        source_kind=str(row.get("source_kind") or ""),
+                        confidence=str(row.get("confidence") or ""),
+                        validated=str(row.get("validated") or ""),
+                        autobio_level=str(row.get("autobio_level") or ""),
                     )
                     row["legacy"] = True
                     filled += 1
@@ -646,6 +684,10 @@ class PersonalityMemory:
                     source_message_id=str(row.get("source_message_id") or ""),
                     tier=str(row.get("tier") or ""),
                     expires_at=str(row.get("expires_at") or ""),
+                    source_kind=str(row.get("source_kind") or ""),
+                    confidence=str(row.get("confidence") or ""),
+                    validated=str(row.get("validated") or ""),
+                    autobio_level=str(row.get("autobio_level") or ""),
                 )
                 if not hmac.compare_digest(str(row.get("payload_mac", "")), expected):
                     mac_invalid += 1

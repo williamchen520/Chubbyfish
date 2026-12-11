@@ -126,6 +126,28 @@ class MemoryTierTest(unittest.TestCase):
             self.assertEqual(old["superseded_by"], new["memory_id"])
             self.assertTrue(memory.verify("s1")["ok"])
 
+
+    def test_provenance_fields_round_trip_and_verify(self):
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl")
+            row = memory.add(
+                "s1", 0, "用户亲口说的偏好", "probe", tier="ltm",
+                source_kind="user", confidence=1.0, validated=True,
+                autobio_level="specific",
+            )
+            self.assertEqual(row["source_kind"], "user")
+            self.assertEqual(row["confidence"], 1.0)
+            self.assertTrue(row["validated"])
+            self.assertEqual(row["autobio_level"], "specific")
+            self.assertTrue(memory.verify("s1")["ok"])
+
+    def test_legacy_row_has_no_provenance(self):
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl")
+            row = memory.add("s1", 0, "旧记忆", "probe")
+            self.assertNotIn("source_kind", row)
+            self.assertTrue(memory.verify("s1")["ok"])
+
     def test_summary_is_invalidated_when_source_event_archives(self):
         with tempfile.TemporaryDirectory() as td:
             memory = PersonalityMemory(Path(td) / "memory.jsonl")

@@ -208,6 +208,9 @@ class StructMem:
     default_tier: Optional[str] = None
     stm_ttl_seconds: float = 259200.0
     embedding_cfg: Optional[Dict[str, Any]] = None
+    source_kind: str = "inferred"
+    confidence: float = 0.65
+    autobio_level: str = "specific"
     _lock: threading.RLock = field(default_factory=threading.RLock, init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -281,6 +284,10 @@ class StructMem:
                 source_message_id=source_message_id,
                 tier=tier,
                 expires_at=expires_at,
+                source_kind=self.source_kind,
+                confidence=self.confidence,
+                validated=False,
+                autobio_level=self.autobio_level,
                 embedding=vectors[index] if index < len(vectors) else None,
                 embedding_model=str((self.embedding_cfg or {}).get("model") or ""),
             )
@@ -402,6 +409,10 @@ class StructMem:
             "session_id": session_id,
             "turn": int(buffer[-1][1][-1].get("turn", 0) or 0),
             "text": summary_text,
+            "source_kind": "summary",
+            "confidence": 0.6,
+            "validated": False,
+            "autobio_level": "general",
             "event_ids": event_ids,
             "covered_event_ids": event_ids,
             "seed_event_ids": seed_ids,
