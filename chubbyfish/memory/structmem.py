@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence
 
 from .store import PersonalityMemory
+from .. import embedding as embedding_module
 from .tokens import _tokens, is_synthetic_prompt
 
 
@@ -206,6 +207,7 @@ class StructMem:
     max_summary_chars: int = 320
     default_tier: Optional[str] = None
     stm_ttl_seconds: float = 259200.0
+    embedding_cfg: Optional[Dict[str, Any]] = None
     _lock: threading.RLock = field(default_factory=threading.RLock, init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -255,6 +257,10 @@ class StructMem:
             expires_at = (
                 datetime.now(timezone.utc) + timedelta(seconds=ttl)
             ).isoformat(timespec="seconds")
+        vectors = embedding_module.embed_texts(
+            self.embedding_cfg or {},
+            [str(item["text"]) for item in extracted],
+        ) if self.embedding_cfg else [None] * len(extracted)
         entries = []
         for index, item in enumerate(extracted):
             entry_type = str(item.get("entry_type") or "factual")
@@ -275,6 +281,8 @@ class StructMem:
                 source_message_id=source_message_id,
                 tier=tier,
                 expires_at=expires_at,
+                embedding=vectors[index] if index < len(vectors) else None,
+                embedding_model=str((self.embedding_cfg or {}).get("model") or ""),
             )
             if row:
                 entries.append(row)

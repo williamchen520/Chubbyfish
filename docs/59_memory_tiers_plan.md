@@ -60,7 +60,7 @@ summary invalidation is missing
 | 5 | Tier recall quota | per-tier caps applied before prompt | done |
 | 6 | Summary invalidation + conflict supersede | stale summaries; newer corrections supersede old facts | done |
 | 7 | SQLite/FTS index | JSONL kept as audit, SQLite for query | later |
-| 8 | Evaluation | baseline tier suite; 30–50 dialogue set later | 30/30 dialogue retrieval done |
+| 8 | Evaluation | baseline tier suite; 30–50 dialogue set later | 30/30 retrieval + 20/20 daily simulation done |
 
 ## Promotion criteria
 

@@ -920,8 +920,9 @@ class PersonalityMemory:
                 rng=rng, now=now, mood_dev=mood_dev, embedding_cfg=embedding_cfg,
                 person_id=person_id, context=context,
             )
+        candidate_pool = max(12, int(k) * 3, quota_total * 3)
         candidates = activated.recall(
-            self, session_id, query, current_turn, max(k, quota_total),
+            self, session_id, query, current_turn, candidate_pool,
             cfg, rng, now, mood_dev, embedding_cfg, person_id=person_id,
             context=context,
         )

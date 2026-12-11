@@ -709,6 +709,7 @@ class ChubbyService:
         if not block.get("enabled", False):
             return None
         tiers = dict(cfg.memory_cfg.get("tiers") or {})
+        embedding_cfg = dict(cfg.memory_cfg.get("embedding") or {})
         return StructMem(
             self.memory,
             extractor=heuristic_extract,
@@ -721,6 +722,7 @@ class ChubbyService:
             max_summary_chars=int(block.get("max_summary_chars", 320)),
             default_tier=(str(tiers.get("default", "stm")) if tiers.get("enabled", False) else None),
             stm_ttl_seconds=float(tiers.get("stm_ttl_seconds", 259200)),
+            embedding_cfg=embedding_cfg,
         )
 
     def _structmem_record(self, session_id: str, turn: int, text: str,
