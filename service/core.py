@@ -741,7 +741,10 @@ class ChubbyService:
         )
         tiers = dict(cfg.memory_cfg.get("tiers") or {})
         if tiers.get("enabled", False):
-            self.memory.tier_maintenance(session_id, tiers)
+            tier_result = self.memory.tier_maintenance(session_id, tiers)
+            archived = tier_result.get("archived_event_ids") or []
+            if archived:
+                struct.invalidate_summaries(session_id, archived, "stm_expired")
         return result
 
     def _maybe_structmem_summarize(self, session_id: str, cfg: Config,
@@ -1057,7 +1060,12 @@ class ChubbyService:
         tiers = dict(self.config(personality).memory_cfg.get("tiers") or {})
         if tiers.get("enabled", False):
             try:
-                self.memory.tier_maintenance(session_id, tiers)
+                tier_result = self.memory.tier_maintenance(session_id, tiers)
+                archived = tier_result.get("archived_event_ids") or []
+                if archived:
+                    struct = self._structmem(self.config(personality))
+                    if struct is not None:
+                        struct.invalidate_summaries(session_id, archived, "stm_expired")
             except Exception:
                 pass
         record = {

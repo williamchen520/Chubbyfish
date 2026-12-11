@@ -136,6 +136,8 @@ class SummaryStore:
     def covered_event_ids(self, session_id: str) -> set[str]:
         covered: set[str] = set()
         for row in self.list(session_id):
+            if str(row.get("status") or "fresh") == "stale":
+                continue
             for event_id in row.get("covered_event_ids") or []:
                 covered.add(str(event_id))
         return covered
@@ -146,6 +148,8 @@ class SummaryStore:
             return []
         scored = []
         for row in self.list(session_id):
+            if str(row.get("status") or "fresh") == "stale":
+                continue
             tokens = set(_tokens(str(row.get("text", ""))))
             overlap = len(q & tokens)
             if not overlap:
@@ -155,6 +159,32 @@ class SummaryStore:
         scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
         return [row for _, _, row in scored[:max(1, int(limit))]]
 
+
+    def invalidate(self, session_id: str, event_ids: Sequence[str], reason: str = "source_changed") -> int:
+        """Mark summaries that cover changed events as stale."""
+        wanted = {str(event_id) for event_id in event_ids if event_id}
+        if not wanted:
+            return 0
+        with self._lock:
+            rows = self._load()
+            changed = 0
+            for row in rows:
+                if str(row.get("session_id")) != str(session_id):
+                    continue
+                if str(row.get("status") or "fresh") == "stale":
+                    continue
+                covered = {str(item) for item in row.get("covered_event_ids") or []}
+                if covered & wanted:
+                    row["status"] = "stale"
+                    row["invalidated_at"] = _utc_iso()
+                    row["stale_reason"] = str(reason)
+                    changed += 1
+            if changed:
+                self.path.write_text(
+                    "\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "\n",
+                    encoding="utf-8",
+                )
+            return changed
 
 @dataclass
 class StructMem:
@@ -181,6 +211,10 @@ class StructMem:
     def __post_init__(self) -> None:
         path = self.summaries_path or self.memory.path.with_name("memory_summaries.jsonl")
         self.summary_store = SummaryStore(path)
+
+    def invalidate_summaries(self, session_id: str, event_ids: Sequence[str],
+                             reason: str = "source_changed") -> int:
+        return self.summary_store.invalidate(session_id, event_ids, reason)
 
     # -- write ---------------------------------------------------------
 

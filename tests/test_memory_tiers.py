@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from chubbyfish.memory import PersonalityMemory
+from chubbyfish.memory import PersonalityMemory, StructMem
 
 TIERS = {
     "enabled": True,
@@ -79,6 +79,34 @@ class MemoryTierTest(unittest.TestCase):
             texts = [row["text"] for row in recalled]
             self.assertIn("资料在桌面", texts)
             self.assertNotIn("资料放在邮箱", texts)
+
+    def test_summary_is_invalidated_when_source_event_archives(self):
+        with tempfile.TemporaryDirectory() as td:
+            memory = PersonalityMemory(Path(td) / "memory.jsonl")
+            struct = StructMem(
+                memory,
+                extractor=lambda text: {"factual": [text], "relational": []},
+                summary_window_seconds=3600,
+                min_events=1,
+                default_tier="stm",
+                stm_ttl_seconds=3600,
+            )
+            event = struct.record("s1", 0, "临时事件")
+            self.assertEqual(struct.consolidate("s1")["created"], 1)
+            old = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat(timespec="seconds")
+            with memory._lock:
+                memory._ensure_loaded()
+                for row in memory._cache["s1"]:
+                    if row.get("event_id") == event["event_id"]:
+                        row["expires_at"] = old
+            result = memory.tier_maintenance("s1", TIERS)
+            self.assertEqual(result["archived"], 1)
+            self.assertIn(event["event_id"], result["archived_event_ids"])
+            struct.invalidate_summaries("s1", result["archived_event_ids"], "stm_expired")
+            summaries = struct.summary_store.list("s1")
+            self.assertEqual(summaries[0]["status"], "stale")
+            self.assertEqual(struct.summary_store.covered_event_ids("s1"), set())
+            self.assertEqual(struct.summary_store.search("s1", "临时事件"), [])
 
 
 if __name__ == "__main__":

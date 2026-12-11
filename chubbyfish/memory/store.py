@@ -300,6 +300,7 @@ class PersonalityMemory:
         key = _integrity_key(create=True)
         promoted = 0
         archived = 0
+        archived_event_ids: List[str] = []
         with self._lock:
             self._ensure_loaded()
             for sid, rows in (self._cache or {}).items():
@@ -324,6 +325,8 @@ class PersonalityMemory:
                         row["status"] = "archived"
                         row["archived_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
                         row["archive_reason"] = "stm_expired"
+                        if row.get("event_id"):
+                            archived_event_ids.append(str(row["event_id"]))
                         self._resign_row(row, key)
                         archived += 1
                         continue
@@ -346,6 +349,7 @@ class PersonalityMemory:
             "enabled": True,
             "promoted": promoted,
             "archived": archived,
+            "archived_event_ids": archived_event_ids,
             "min_importance": min_importance,
             "min_accesses": min_accesses,
         }

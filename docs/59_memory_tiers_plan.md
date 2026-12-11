@@ -1,6 +1,6 @@
 # 59. Memory tiers: working / short-term / long-term
 
-Status: plan; Phase 1–4 implemented. Working-memory quota and summary invalidation remain.
+Status: plan; Phase 1–4 and 6 implemented. Working-memory quota and SQLite index remain.
 
 ## Goal
 
@@ -58,7 +58,7 @@ summary invalidation is missing
 | 3 | STM promotion | deterministic criteria promote eligible rows | done |
 | 4 | TTL/archive maintenance | expired STM archived, not deleted | done |
 | 5 | Working-memory quota | 3 working + 5 STM + 5 LTM budget | TODO |
-| 6 | Summary invalidation | source change marks summary stale | TODO |
+| 6 | Summary invalidation | source change marks summary stale | done |
 | 7 | SQLite/FTS index | JSONL kept as audit, SQLite for query | later |
 | 8 | Evaluation | 30–50 Chinese memory dialogues | later |
 
