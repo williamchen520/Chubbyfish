@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import random
+import re
 import time
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Sequence
@@ -12,6 +13,12 @@ from .. import activation
 from .. import embedding as embedding_module
 from .tokens import _tokens, is_synthetic_prompt
 from . import context as context_module
+
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+
+
+def _cjk_chars(text: str) -> set[str]:
+    return {char for char in str(text or "") if _CJK_RE.match(char)}
 
 
 def _access_times(row: Dict, now: float) -> List[float]:
@@ -92,6 +99,17 @@ def recall(memory, session_id: str, query: str, current_turn: int,
         overlap = len(q & t)
         union = len(q | t) or 1
         relevance = overlap / union
+        # Chinese bigrams miss short cue words such as "茶" or "猫".
+        # Fall back to CJK character overlap only when the bigram signal is
+        # absent; this is a recall aid, not a replacement for semantics.
+        if relevance <= 0:
+            q_chars = _cjk_chars(query)
+            if q_chars:
+                char_overlap = len(q_chars & _cjk_chars(row.get("text", "")))
+                if char_overlap:
+                    char_relevance = char_overlap / len(q_chars)
+                    if char_relevance >= 0.34:
+                        relevance = round(char_relevance * 0.6, 4)
         embedding_similarity = 0.0
         if query_embedding and row.get("embedding"):
             embedding_similarity = embedding_module.cosine(query_embedding, row.get("embedding"))
