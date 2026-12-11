@@ -1,6 +1,6 @@
 # 69. Code version parsing: R / Python / Shell
 
-Status: Phase 1–7 implemented (parsers, SQLite, fixtures, planner, GitHub/Zenodo curator).
+Status: Phase 1–8 implemented (parsers, SQLite, fixtures, planner, curator, retry/cursor).
 
 ## Scope
 

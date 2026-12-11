@@ -128,6 +128,11 @@ class CodeCurator:
         planned = plan(query, planner=self.planner, language=str(topic.get("language") or ""))
         ingested = 0
         errors: List[str] = []
+        topic_key = name or query
+        github_cursor = self.index.cursor_get("github", topic_key)
+        zenodo_cursor = self.index.cursor_get("zenodo", topic_key)
+        github_max = github_cursor or ""
+        zenodo_max = zenodo_cursor or ""
         for call in planned.get("calls") or []:
             tool = call.get("tool")
             args = call.get("args") or {}
@@ -139,9 +144,14 @@ class CodeCurator:
                         token=self.token,
                     )
                     for item in results[:int(self.config.get("max_results", 3))]:
+                        pushed = str(item.get("pushed_at") or "")
+                        if github_cursor and pushed and pushed <= github_cursor:
+                            continue
                         result = self._github_repo(item)
                         if result and not result.get("duplicate"):
                             ingested += 1
+                        if pushed > github_max:
+                            github_max = pushed
                 elif tool == "zenodo_search":
                     # Zenodo's search syntax does not understand GitHub
                     # language qualifiers; strip them for this source.
@@ -153,16 +163,25 @@ class CodeCurator:
                         limit=int(args.get("max_results", self.config.get("max_results", 3))),
                     )
                     for item in results[:int(self.config.get("max_results", 3))]:
+                        published = str(item.get("published") or "")
+                        if zenodo_cursor and published and published <= zenodo_cursor:
+                            continue
                         result = self._zenodo_record(item)
                         if result and not result.get("duplicate"):
                             ingested += 1
+                        if published > zenodo_max:
+                            zenodo_max = published
             except Exception as exc:
                 errors.append(f"{tool}: {str(exc)[:200]}")
                 self.index.record_failure(
                     str(tool or "unknown"), str(topic.get("name") or query),
                     "", str(exc),
                 )
-        self.index.cursor_set("curator", name or query, _now())
+        if github_max:
+            self.index.cursor_set("github", topic_key, github_max)
+        if zenodo_max:
+            self.index.cursor_set("zenodo", topic_key, zenodo_max)
+        self.index.cursor_set("curator", topic_key, _now())
         return {
             "topic": name or query,
             "planner": planned.get("source"),
