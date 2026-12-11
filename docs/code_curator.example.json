@@ -1,0 +1,19 @@
+{
+  "topics": [
+    {
+      "name": "bioinformatics-python",
+      "query": "bioinformatics language:python",
+      "language": "python"
+    },
+    {
+      "name": "bioconductor-r",
+      "query": "bioconductor language:r",
+      "language": "r"
+    }
+  ],
+  "max_results": 1,
+  "max_repo_mb": 10,
+  "max_artifact_mb": 12,
+  "db": "out/code_index.db",
+  "work_dir": "out/code_work"
+}

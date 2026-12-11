@@ -1,6 +1,6 @@
 # 69. Code version parsing: R / Python / Shell
 
-Status: Phase 1–6 implemented (parsers, SQLite ingest, real fixtures, small-model tool planner).
+Status: Phase 1–7 implemented (parsers, SQLite, fixtures, planner, GitHub/Zenodo curator).
 
 ## Scope
 
@@ -174,5 +174,5 @@ to deterministic discovery when the model output is invalid.  See
 ## Next
 
 ```text
-Phase 7  GitHub / Zenodo fetch and execution
+Phase 7  GitHub / Zenodo fetch and execution       完成（真实 GitHub 冒烟）
 ```
