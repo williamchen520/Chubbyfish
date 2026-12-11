@@ -11,7 +11,7 @@ from datetime import datetime
 from typing import Any, Dict, Iterable, List, Optional
 
 OBSERVATION_SCHEMA = "chubbyfish.observation.v1"
-MODALITIES = {"screen", "camera", "face", "audio", "voice", "fusion", "text", "other"}
+MODALITIES = {"screen", "camera", "face", "audio", "voice", "fusion", "text", "network", "other"}
 CONSENT_MODES = {"explicit", "ptt", "ambient"}
 RETENTION_MODES = {"ephemeral", "session", "persistent"}
 STIMULUS_CLASSES = {"user_direct", "user_ambient", "third_party", "self_output", "tool_result", "screen_content", "system_event", "unknown"}

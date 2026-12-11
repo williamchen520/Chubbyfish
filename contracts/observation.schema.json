@@ -10,7 +10,7 @@
     "observation_id": {"type": ["string", "null"], "maxLength": 80},
     "source": {"type": "string", "minLength": 1, "maxLength": 80},
     "modality": {
-      "enum": ["screen", "camera", "face", "audio", "voice", "fusion", "text", "other"]
+      "enum": ["screen", "camera", "face", "audio", "voice", "fusion", "text", "network", "other"]
     },
     "started_at": {"type": "string", "format": "date-time"},
     "ended_at": {"type": "string", "format": "date-time"},
