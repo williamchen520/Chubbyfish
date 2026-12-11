@@ -1,6 +1,6 @@
 # 69. Code version parsing: R / Python / Shell
 
-Status: Phase 1–2 implemented (file recognition + manifest/lockfile version extraction).
+Status: Phase 1–3 implemented (file recognition + version facts + imports/symbols).
 
 ## Scope
 
@@ -106,10 +106,22 @@ Dockerfile
 unknown file
 ```
 
+## Structure pass
+
+`chubbyfish/code_structure.py`:
+
+```text
+Python -> stdlib ast
+R      -> conservative library/source/function parser
+Shell  -> source/commands/function parser
+```
+
+Output is deterministic and does not execute code.  Tree-sitter can replace the
+R/shell parsers later without changing the contract.
+
 ## Next
 
 ```text
-Phase 3  tree-sitter imports / symbols
 Phase 4  version_facts DB ingest
 Phase 5  fixtures across real repositories
 Phase 6  small-model tool selection + deterministic fallback
