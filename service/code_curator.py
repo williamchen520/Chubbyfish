@@ -47,7 +47,14 @@ class CodeCurator:
         self.work_dir.mkdir(parents=True, exist_ok=True)
         self.max_artifact = int(self.config.get("max_artifact_mb", 50)) * 1024 * 1024
         self.max_repo_kb = int(self.config.get("max_repo_mb", 20)) * 1024
-        self.token = os.environ.get(str(self.config.get("github_token_env") or "GITHUB_TOKEN"), "")
+        token_file = self.config.get("github_token_file") or os.environ.get("GITHUB_TOKEN_FILE", "")
+        token = os.environ.get(str(self.config.get("github_token_env") or "GITHUB_TOKEN"), "")
+        if not token and token_file:
+            try:
+                token = Path(token_file).expanduser().read_text(encoding="utf-8").strip()
+            except OSError:
+                token = ""
+        self.token = token
         self.planner = OllamaPlanner(timeout_s=60) if use_model else None
 
     def close(self) -> None:

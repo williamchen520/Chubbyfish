@@ -207,6 +207,22 @@ class CodeCuratorTest(unittest.TestCase):
                 curator.close()
 
 
+    def test_github_token_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            token_file = root / "github.token"
+            token_file.write_text("secret-token\n", encoding="utf-8")
+            curator = CodeCurator({
+                "db": str(root / "code.db"),
+                "work_dir": str(root / "work"),
+                "github_token_file": str(token_file),
+            })
+            try:
+                self.assertEqual(curator.token, "secret-token")
+            finally:
+                curator.close()
+
+
 
 if __name__ == "__main__":
     unittest.main()

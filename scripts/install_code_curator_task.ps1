@@ -19,9 +19,13 @@ $ErrorActionPreference = 'Stop'
 if (-not (Test-Path $Python)) { throw "missing python: $Python" }
 if (-not (Test-Path $Config)) { throw "missing config: $Config" }
 
+$wrapper = Join-Path $Root 'scripts\run_code_curator.ps1'
+if (-not (Test-Path $wrapper)) { throw "missing wrapper: $wrapper" }
+
+$powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $action = New-ScheduledTaskAction `
-  -Execute $Python `
-  -Argument "-m service.code_curator --config `"$Config`" --once" `
+  -Execute $powershell `
+  -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$wrapper`" -Python `"$Python`" -Config `"$Config`" -Root `"$Root`"" `
   -WorkingDirectory $Root
 
 $trigger = New-ScheduledTaskTrigger -Daily -At $At -DaysInterval 3
@@ -46,4 +50,4 @@ Register-ScheduledTask `
 
 Write-Host "registered: $TaskName"
 Write-Host "schedule: every 3 days at $At"
-Write-Host "command:  $Python -m service.code_curator --config `"$Config`" --once"
+Write-Host "command:  $wrapper"
