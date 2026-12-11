@@ -46,6 +46,9 @@ class CodeIndexTest(unittest.TestCase):
                 self.assertEqual(stats["code_repositories"], 1)
                 self.assertEqual(stats["code_parse_runs"], 1)
                 self.assertEqual(stats["code_files"], 2)
+                quality = index.quality_report()
+                self.assertEqual(quality["repos_with_facts"], 1)
+                self.assertIn("pypi", quality["facts_by_ecosystem"])
                 second = index.ingest_repository(
                     source="github", identifier="owner/pkg", commit_sha="abc123",
                     files=self._files(),

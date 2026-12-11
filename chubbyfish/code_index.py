@@ -311,6 +311,36 @@ class CodeIndex:
                 (source, key, str(value), _now()),
             )
 
+    def quality_report(self) -> Dict[str, Any]:
+        with self._lock:
+            stats = self.stats()
+            facts_by_ecosystem = {
+                str(row["ecosystem"]): int(row["count"])
+                for row in self.conn.execute(
+                    "SELECT ecosystem, COUNT(*) AS count FROM code_version_facts GROUP BY ecosystem"
+                )
+            }
+            files_by_language = {
+                str(row["language"]): int(row["count"])
+                for row in self.conn.execute(
+                    "SELECT language, COUNT(*) AS count FROM code_files GROUP BY language"
+                )
+            }
+            files_with_errors = int(self.conn.execute(
+                "SELECT COUNT(*) FROM code_files WHERE errors_json != '[]'"
+            ).fetchone()[0])
+            repos_with_facts = int(self.conn.execute(
+                "SELECT COUNT(DISTINCT r.repository_id) FROM code_parse_runs r "
+                "JOIN code_version_facts f ON f.run_id=r.id"
+            ).fetchone()[0])
+            return {
+                **stats,
+                "facts_by_ecosystem": facts_by_ecosystem,
+                "files_by_language": files_by_language,
+                "files_with_errors": files_with_errors,
+                "repos_with_facts": repos_with_facts,
+            }
+
     def stats(self) -> Dict[str, int]:
         with self._lock:
             tables = (
