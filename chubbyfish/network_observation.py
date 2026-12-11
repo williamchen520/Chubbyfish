@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 SCHEMA = "chubbyfish.observation.v1"
-KINDS = ("weather", "calendar", "message", "news", "web", "device")
+KINDS = ("weather", "calendar", "message", "news", "web", "device", "search")
 _RAW_KEYS = {"image", "pixels", "frame", "audio", "waveform", "raw", "bytes", "base64"}
 
 
@@ -85,6 +85,21 @@ def _text(kind: str, payload: Dict[str, Any]) -> str:
         name = _clip(payload.get("name"), 80)
         status = _clip(payload.get("status"), 100)
         return "设备状态：" + "；".join(x for x in (name, status) if x)
+    if kind == "search":
+        query = _clip(payload.get("query"), 160)
+        results = payload.get("results") if isinstance(payload.get("results"), list) else []
+        titles = []
+        snippets = []
+        for item in results[:3]:
+            if not isinstance(item, dict):
+                continue
+            if item.get("title"):
+                titles.append(_clip(item["title"], 100))
+            if item.get("snippet") and len(snippets) < 1:
+                snippets.append(_clip(item["snippet"], 140))
+        return "网络搜索：" + "；".join(
+            x for x in (query, " / ".join(titles), " / ".join(snippets)) if x
+        )
     return ""
 
 

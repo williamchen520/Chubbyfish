@@ -30,7 +30,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               522 个 Python 测试 + 19 个 Node 测试
+tests/               525 个 Python 测试 + 19 个 Node 测试
 ```
 
 ## 快速开始
@@ -113,6 +113,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [Token 与任务包装](76_token_and_task_wrapper.md)：token 文件、计划任务包装器。
 - [Live 巡览验证](77_live_curator_validation.md)：带 token 的 GitHub/Zenodo 实跑结果。
 - [计划任务已注册](78_scheduled_curator_registered.md)：三天任务、手动运行与索引结果。
+- [网页搜索 worker](79_web_search.md)：搜索 API、network.search 与不可信边界。
 - [临床结构模拟评测](64_clinical_simulation_eval.md)：30/30 结构往返检查。
 - [临床结构进入 prompt](65_clinical_prompt_integration.md)：紧凑假设段、风险抑制与本地保留。
 - [临床上下文相关性](66_clinical_context_relevance.md)：预算、时效与话题筛选。
