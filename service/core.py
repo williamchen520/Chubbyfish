@@ -425,6 +425,18 @@ class ChubbyService:
             observations, observation_percepts = self.plugin_host.ingest(raw_observations)
         except plugin_api_module.ObservationError as exc:
             raise ServiceError(str(exc), 400) from exc
+        sensory_rows = []
+        for raw in raw_observations:
+            if not isinstance(raw, dict):
+                continue
+            source = str(raw.get("source") or "")
+            if source.startswith("sensory") or str(raw.get("modality") or "") in ("face", "voice", "fusion"):
+                try:
+                    sensory_rows.extend(observations_from_sensory(raw))
+                except (TypeError, ValueError):
+                    continue
+        multimodal_view = multimodal_module.fuse(sensory_rows)
+        multimodal_view["sensory_observations"] = len(sensory_rows)
         body = body_state_module.normalize(
             self.store.get_body_state(personality, session_id), personality
         )
@@ -694,6 +706,7 @@ class ChubbyService:
             "body_state": body,
             "user_stance": user_model.get("emotional_stance"),
             "safety": safety.assess(str(payload.get("text") or "")),
+            "multimodal": multimodal_view,
         })
         result["behavior_label"] = cfg.raw["behaviors"]["definitions"][out.behavior].get("label", out.behavior)
         result["directive"] = render_directive(
@@ -708,6 +721,10 @@ class ChubbyService:
             clinical = self._clinical_context(
                 personality, session_id, str(payload.get("text") or ""),
             )
+        multimodal_summary = str(multimodal_view.get("summary") or "")
+        if multimodal_summary and not safety_view.get("requires_human"):
+            result["directive"] = result["directive"].rstrip() + "\n\n" + multimodal_summary
+            result["chat_directive"] = result["chat_directive"].rstrip() + "\n\n" + multimodal_summary
         if clinical.get("text"):
             result["directive"] = result["directive"].rstrip() + "\n\n" + clinical["text"]
             result["chat_directive"] = result["chat_directive"].rstrip() + "\n\n" + clinical["text"]

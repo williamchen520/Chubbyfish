@@ -26,6 +26,7 @@ pressure without a sensor.
 | E | Fusion + appraisal | comfort / overload / engagement / fatigue | done |
 | F | Simulation harness | warm room vs noisy focus vs cold self-report | done |
 | G | Sensory face/voice adapter | expression/prosody -> multimodal rows | done |
+| G2 | `/v1/decide` consumes sensory observations | summary appended to directive; safety suppresses it | done |
 | H | Real thermal/tactile hardware | later |
 | H | Hardware adapters | real thermal / touch / humidity sensors | later |
 

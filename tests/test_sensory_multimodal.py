@@ -11,8 +11,12 @@ SENSORY = {
     "schema": "chubbyfish.observation.v1",
     "source": "sensory.fusion",
     "modality": "fusion",
+    "started_at": "2026-12-11T19:59:50+08:00",
     "ended_at": "2026-12-11T20:00:00+08:00",
     "confidence": 0.62,
+    "consent": "explicit",
+    "retention": "ephemeral",
+    "untrusted": True,
     "person_claim": {"person_id": "p_1", "confidence": 0.9, "unknown": False},
     "content": {
         "expression": {
@@ -59,6 +63,27 @@ class SensoryMultimodalTest(unittest.TestCase):
         self.assertIn("comfort", result["appraisal"])
         self.assertIn("vocal_arousal", result["appraisal"])
         self.assertNotIn("temperature_c", result["self_report"])
+
+
+    def test_decide_consumes_sensory_observations(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            service = ChubbyService(
+                db_path=root / "sessions.db",
+                audit_path=root / "audit.jsonl",
+                memory_path=root / "memory.jsonl",
+                auth_token="",
+            )
+            result = service.decide({
+                "session_id": "s1",
+                "personality": "mao",
+                "text": "今天有点累",
+                "observations": [SENSORY],
+            })
+            self.assertGreater(result["multimodal"].get("sensory_observations", 0), 0)
+            self.assertIn("appraisal", result["multimodal"])
+            self.assertIn("【感知摘要】", result.get("chat_directive", ""))
+            service.store.close()
 
     def test_service_round_trip(self):
         with tempfile.TemporaryDirectory() as td:
