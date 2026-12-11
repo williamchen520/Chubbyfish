@@ -135,7 +135,7 @@ def _shell(path: str, text: str) -> Dict[str, Any]:
                 "name": match.group(1), "line": index,
             })
         match = _SHELL_COMMAND.match(line)
-        if match:
+        if match and "=" not in stripped:
             command = match.group(1)
             if command not in {"set", "if", "then", "else", "fi", "for", "do", "done", "case", "esac"}:
                 result["commands"].append({"name": command, "line": index})

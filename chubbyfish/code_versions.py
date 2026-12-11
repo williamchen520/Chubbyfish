@@ -384,9 +384,10 @@ def _r_description(text: str, path: str) -> Dict[str, Any]:
                     _line_of(text, field), f"R ({constraint})", 0.85,
                 ))
             else:
+                raw = name if not constraint else f"{name} ({constraint})"
                 result["dependencies"].append(_fact(
                     name, constraint, None, "DESCRIPTION",
-                    _line_of(text, field), f"{name} ({constraint})",
+                    _line_of(text, field), raw,
                     0.85, "cran",
                 ))
     return result

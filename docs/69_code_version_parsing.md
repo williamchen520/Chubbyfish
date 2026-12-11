@@ -1,6 +1,6 @@
 # 69. Code version parsing: R / Python / Shell
 
-Status: Phase 1–4 implemented (version facts + imports/symbols + SQLite ingest).
+Status: Phase 1–5 implemented (version facts + imports/symbols + SQLite ingest + real fixtures).
 
 ## Scope
 
@@ -144,9 +144,29 @@ source + identifier + commit_sha + parser_version
 
 Same key returns `duplicate=true` and does not duplicate facts.
 
+## Real-fixture pass
+
+`harness/code_fixture_eval.py` parses and ingests:
+
+```text
+ggplot2 DESCRIPTION + R file
+ohmyzsh install.sh
+local Chubbyfish Python modules
+```
+
+Result:
+
+```text
+6 files
+42 version facts
+30 imports
+51 symbols
+143 shell commands
+0 parse errors
+```
+
 ## Next
 
 ```text
-Phase 5  fixtures across real repositories
 Phase 6  small-model tool selection + deterministic fallback
 ```
