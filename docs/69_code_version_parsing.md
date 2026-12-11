@@ -1,6 +1,6 @@
 # 69. Code version parsing: R / Python / Shell
 
-Status: Phase 1–3 implemented (file recognition + version facts + imports/symbols).
+Status: Phase 1–4 implemented (version facts + imports/symbols + SQLite ingest).
 
 ## Scope
 
@@ -119,10 +119,34 @@ Shell  -> source/commands/function parser
 Output is deterministic and does not execute code.  Tree-sitter can replace the
 R/shell parsers later without changing the contract.
 
+## SQLite ingest
+
+`chubbyfish/code_index.py` stores:
+
+```text
+code_repositories
+code_parse_runs
+code_files
+code_version_facts
+code_imports
+code_symbols
+code_sources
+code_commands
+code_cursors
+code_ingest_failures
+```
+
+Dedupe key:
+
+```text
+source + identifier + commit_sha + parser_version
+```
+
+Same key returns `duplicate=true` and does not duplicate facts.
+
 ## Next
 
 ```text
-Phase 4  version_facts DB ingest
 Phase 5  fixtures across real repositories
 Phase 6  small-model tool selection + deterministic fallback
 ```
