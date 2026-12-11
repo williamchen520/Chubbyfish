@@ -52,3 +52,4 @@ out/plugin_daemon*.json
 
 # local service logs / pid files
 out/stack/
+out/*.local.json
