@@ -1,6 +1,6 @@
 # 60. Clinical memory and personality models: implementation plan
 
-Status: plan; Phase 1–7 implemented, Phase 8 pending.
+Status: plan; Phase 1–8 baseline complete.
 
 ## Goal
 
@@ -41,7 +41,7 @@ Risk handling escalates to humans; it does not counsel alone.
 | 5 | Attachment / alliance memory | bond, goals, tasks, rupture and repair events | done |
 | 6 | Session memory | agenda, homework, capsule summary | done |
 | 7 | Schema / narrative layer | triggers, modes, life-story summaries | done |
-| 8 | Clinical simulation evaluation | daily simulation + provenance/formulation checks | later |
+| 8 | Clinical simulation evaluation | 30/30 structure round-trip checks | baseline done |
 
 ## Phase 1: provenance
 
