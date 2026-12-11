@@ -1,6 +1,6 @@
 # 59. Memory tiers: working / short-term / long-term
 
-Status: plan; Phase 1–6 implemented. SQLite index and evaluation remain.
+Status: plan; Phase 1–6 and baseline 8 done. SQLite index and full dialogue evaluation remain.
 
 ## Goal
 
@@ -60,7 +60,7 @@ summary invalidation is missing
 | 5 | Tier recall quota | per-tier caps applied before prompt | done |
 | 6 | Summary invalidation | source change marks summary stale | done |
 | 7 | SQLite/FTS index | JSONL kept as audit, SQLite for query | later |
-| 8 | Evaluation | 30–50 Chinese memory dialogues | later |
+| 8 | Evaluation | baseline tier suite; 30–50 dialogue set later | baseline done |
 
 ## Promotion criteria
 
