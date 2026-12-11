@@ -75,6 +75,9 @@ POST /v1/decide              observations 自动融合并注入【感知摘要�
 
 Observation Host 8767 支持自动 drain：
 service.app --observation-host http://127.0.0.1:8767
+
+独立采集 worker 在 Sensory 仓库：
+sensory.capture_worker → latest.jpg/latest.wav → adapter --watch-dir
 ```
 
 模拟：4/4 场景通过。文档：[多模态感知计划](docs/67_multimodal_perception_plan.md)。
