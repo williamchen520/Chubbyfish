@@ -1,6 +1,6 @@
 # 60. Clinical memory and personality models: implementation plan
 
-Status: plan; Phase 1–8 baseline and Phase 9 prompt integration complete.
+Status: plan; Phase 1–8 baseline, Phase 9 prompt integration and Phase 10 relevance gating complete.
 
 ## Goal
 
@@ -43,6 +43,7 @@ Risk handling escalates to humans; it does not counsel alone.
 | 7 | Schema / narrative layer | triggers, modes, life-story summaries | done |
 | 8 | Clinical simulation evaluation | 30/30 structure round-trip checks | baseline done |
 | 9 | Inject clinical hypotheses into prompt | one compact section; high risk suppresses it | done |
+| 10 | Clinical context budget / relevance / freshness | old or irrelevant structures dropped | done |
 
 ## Phase 1: provenance
 
