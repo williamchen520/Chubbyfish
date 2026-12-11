@@ -240,6 +240,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.intention_update(payload))
             elif self.path == "/v1/self":
                 self._send(200, self.service.self_update(payload))
+            elif self.path == "/v1/formulation":
+                self._send(200, self.service.formulation_update(payload))
             elif self.path == "/v1/decide":
                 self._send(200, self.service.decide(payload))
             elif self.path == "/v1/explain":
