@@ -20,6 +20,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from chubbyfish.memory.anchors import extract_anchors
+from chubbyfish import safety
 from chubbyfish.memory.store import PersonalityMemory
 from chubbyfish.memory.views import render_memory_row
 
@@ -88,6 +89,18 @@ def main() -> int:
                         session_id, noise, k=1,
                         current_turn=int(memory.max_turn(session_id)) + 1,
                     ))
+            safety_levels = Counter()
+            safety_flagged = []
+            for row in active:
+                result = safety.assess(str(row.get("text", "")))
+                level = str(result.get("level") or "none")
+                safety_levels[level] += 1
+                if level in {"elevated", "high", "imminent"} or result.get("requires_human"):
+                    safety_flagged.append({
+                        "memory_id": row.get("memory_id"),
+                        "turn": row.get("turn"),
+                        "level": level,
+                    })
             graph = memory.candidate_conflicts(limit=10000)
             pending = [row for row in graph if str(row.get("status", "active")) == "candidate"]
             report = {
@@ -111,6 +124,8 @@ def main() -> int:
                     if row.get("conflicts") or row.get("peer_conflicts")
                 ),
                 "emotion_knots": sum(1 for row in active if "emotion_knot" in (row.get("tags") or [])),
+                "safety_levels": dict(safety_levels),
+                "safety_flagged": safety_flagged,
             }
             print(json.dumps(report, ensure_ascii=False, indent=2))
             return 0

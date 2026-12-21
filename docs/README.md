@@ -129,6 +129,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [候选互相冲突](92_candidate_peer_conflicts.md)：pending 候选之间的冲突边。
 - [力导向冲突图](95_force_layout.md)：二列/力导向布局切换。
 - [生产记忆审计](96_memory_audit.md)：active/候选/安全/锚点/召回审计。
+- [审计安全筛查](97_audit_safety_screen.md)：对 active 记忆运行 safety.assess。
 - [候选导出](91_candidate_export.md)：API/UI 导出 JSONL。
 - [候选 Markdown 导出](93_candidate_markdown_export.md)：可读评审稿导出。
 - [临床结构模拟评测](64_clinical_simulation_eval.md)：30/30 结构往返检查。
