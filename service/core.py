@@ -1797,6 +1797,29 @@ class ChubbyService:
             "evidence": decision["evidence"],
         }
 
+    def memory_flag(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "")
+        if not session_id:
+            raise ServiceError("memory flag requires session_id")
+        memory_id = str(payload.get("memory_id") or "") or None
+        memory_key = str(payload.get("memory_key") or "") or None
+        if not memory_id and not memory_key:
+            raise ServiceError("memory flag requires memory_id or memory_key")
+        self._check_rate(session_id)
+        guard = bool(payload.get("safety_guard", True))
+        row = self.memory.set_safety_guard(
+            session_id, memory_id=memory_id, memory_key=memory_key, guard=guard,
+        )
+        if row is None:
+            raise ServiceError("memory not found", 404)
+        self._emit_sync("flag", row)
+        return {
+            "decision": "FLAGGED",
+            "memory_id": row.get("memory_id"),
+            "memory_key": row.get("memory_key"),
+            "safety_guard": bool(row.get("safety_guard")),
+        }
+
     def memory_delete(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         session_id = str(payload.get("session_id") or "")
         if not session_id:

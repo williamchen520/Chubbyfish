@@ -83,6 +83,32 @@ class MemoryAnchorsTest(unittest.TestCase):
         self.assertLess(len(l1), len(l2))
         self.assertIn("[安全约束]", l0)
         self.assertIn("这是一段很长的记忆。", l2)
+        long_row = {
+            "turn": 3, "behavior": "deliberate",
+            "text": "这是一段很长的记忆。" * 30 + " 入口 https://example.test/plugin",
+        }
+        l1_long = render_memory_row(long_row, depth="L1", max_chars=40)
+        self.assertIn("https://example.test/plugin", l1_long)
+
+    def test_backfill_legacy_anchor_hashes(self):
+        row = self.memory.add("s", 1, "入口 https://example.test/plugin", "deliberate")
+        row.pop("anchor_hashes", None)
+        result = self.memory.backfill_anchors()
+        self.assertEqual(result["changed"], 1)
+        self.assertTrue(self.memory._cache["s"][0].get("anchor_hashes"))
+        self.assertEqual(self.memory.verify()["ok"], True)
+
+    def test_set_safety_guard_re_signs(self):
+        row = self.memory.add("s", 1, "高风险记忆", "deliberate")
+        flagged = self.memory.set_safety_guard("s", memory_key=row.get("memory_key"))
+        self.assertIsNone(flagged)  # no memory_key was set on this row
+        flagged = self.memory.set_safety_guard("s", memory_id=row["memory_id"], guard=True)
+        self.assertTrue(flagged["safety_guard"])
+        self.assertEqual(self.memory.verify()["ok"], True)
+        cleared = self.memory.set_safety_guard("s", memory_id=row["memory_id"], guard=False)
+        self.assertFalse(cleared.get("safety_guard"))
+        self.assertEqual(self.memory.verify()["ok"], True)
+
 
 
 if __name__ == "__main__":

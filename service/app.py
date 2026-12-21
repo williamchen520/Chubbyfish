@@ -312,6 +312,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.memory_delete(payload))
             elif self.path == "/v1/memory/correct":
                 self._send(200, self.service.memory_correct(payload))
+            elif self.path == "/v1/memory/flag":
+                self._send(200, self.service.memory_flag(payload))
             elif self.path == "/v1/affect":
                 self._send(200, self.service.affect_tick(payload))
             elif self.path == "/v1/reset":

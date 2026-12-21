@@ -1028,6 +1028,79 @@ class PersonalityMemory:
             pass
         return selected
 
+    def set_safety_guard(self, session_id: str,
+                         memory_id: Optional[str] = None,
+                         memory_key: Optional[str] = None,
+                         guard: bool = True) -> Optional[Dict]:
+        """Mark or clear an existing memory as a safety constraint.
+
+        Safety flags are persisted and re-signed so they participate in the
+        integrity check.  Callers decide which memories are safety-critical;
+        this method does not infer that from content.
+        """
+        key = _integrity_key(create=True)
+        with self._lock:
+            self._ensure_loaded()
+            rows = self._cache.get(session_id, [])
+            for row in rows:
+                if memory_id and str(row.get("memory_id")) == str(memory_id):
+                    break
+                if memory_key and str(row.get("memory_key")) == str(memory_key):
+                    break
+            else:
+                return None
+            if guard:
+                row["safety_guard"] = True
+            else:
+                row.pop("safety_guard", None)
+            self._resign_row(row, key)
+            self._flush()
+            try:
+                self._audit.append("safety_flag", row)
+            except Exception:
+                pass
+            return row
+
+    def backfill_anchors(self, session_id: Optional[str] = None,
+                         dry_run: bool = False,
+                         include_inactive: bool = False) -> Dict:
+        """Add anchor hashes to legacy rows and re-sign their HMACs."""
+        key = _integrity_key(create=True)
+        changed = 0
+        scanned = 0
+        with self._lock:
+            self._ensure_loaded()
+            for sid, rows in (self._cache or {}).items():
+                if session_id is not None and sid != session_id:
+                    continue
+                for row in rows:
+                    if not include_inactive and str(row.get("status", "active")) != "active":
+                        continue
+                    scanned += 1
+                    if row.get("anchor_hashes"):
+                        continue
+                    anchors = hash_anchors(extract_anchors(str(row.get("text", ""))))
+                    if not anchors:
+                        continue
+                    changed += 1
+                    if dry_run:
+                        continue
+                    row["anchor_hashes"] = anchors
+                    self._resign_row(row, key)
+                    try:
+                        self._audit.append("backfill_anchors", row)
+                    except Exception:
+                        pass
+            if changed and not dry_run:
+                self._flush()
+            return {
+                "scanned": scanned,
+                "changed": changed,
+                "dry_run": bool(dry_run),
+                "include_inactive": bool(include_inactive),
+                "session_id": session_id,
+            }
+
     def resolve_conflicts(self, session_id: str, cfg: Optional[Dict] = None,
                            new_ids: Optional[List[str]] = None) -> Dict:
         """Mark older memories superseded by explicit newer corrections.
