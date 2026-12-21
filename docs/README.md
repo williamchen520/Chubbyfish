@@ -127,6 +127,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [候选冲突图](89_candidate_conflict_graph.md)：UI 中候选与 active 记忆的冲突边。
 - [交互式冲突图](90_interactive_graph.md)：点击节点定位候选/查看 active。
 - [候选互相冲突](92_candidate_peer_conflicts.md)：pending 候选之间的冲突边。
+- [力导向冲突图](95_force_layout.md)：二列/力导向布局切换。
 - [候选导出](91_candidate_export.md)：API/UI 导出 JSONL。
 - [候选 Markdown 导出](93_candidate_markdown_export.md)：可读评审稿导出。
 - [临床结构模拟评测](64_clinical_simulation_eval.md)：30/30 结构往返检查。

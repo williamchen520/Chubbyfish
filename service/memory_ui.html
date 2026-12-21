@@ -44,6 +44,10 @@
     <button id="bulk-dismiss">Dismiss selected</button>
     <button id="export">Export JSONL</button>
     <button id="export-md">Export Markdown</button>
+    <select id="layout" title="graph layout">
+      <option value="two">Two-column</option>
+      <option value="force">Force</option>
+    </select>
   </div>
 </header>
 <main>
@@ -84,6 +88,43 @@ function trim(text, n) {
 
 let graphState = { nodes: [] };
 
+function forceLayout(nodes, edges, W, H) {
+  if (!nodes.length) return;
+  const index = new Map(nodes.map((node, i) => [node.key, i]));
+  const area = W * H;
+  const k = Math.sqrt(area / Math.max(1, nodes.length)) * 0.85;
+  for (let iter = 0; iter < 90; iter++) {
+    const fx = new Array(nodes.length).fill(0);
+    const fy = new Array(nodes.length).fill(0);
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        let dx = nodes[i].x - nodes[j].x;
+        let dy = nodes[i].y - nodes[j].y;
+        let dist = Math.max(28, Math.hypot(dx, dy));
+        if (!dx && !dy) { dx = 1; dy = 1; }
+        const f = (k * k) / dist;
+        fx[i] += (dx / dist) * f; fy[i] += (dy / dist) * f;
+        fx[j] -= (dx / dist) * f; fy[j] -= (dy / dist) * f;
+      }
+    }
+    for (const edge of edges) {
+      const a = index.get(edge.from), b = index.get(edge.to);
+      if (a === undefined || b === undefined) continue;
+      const dx = nodes[a].x - nodes[b].x, dy = nodes[a].y - nodes[b].y;
+      const dist = Math.max(1, Math.hypot(dx, dy));
+      const f = (dist - 150) * 0.03;
+      fx[a] -= (dx / dist) * f; fy[a] -= (dy / dist) * f;
+      fx[b] += (dx / dist) * f; fy[b] += (dy / dist) * f;
+    }
+    for (let i = 0; i < nodes.length; i++) {
+      fx[i] += (W / 2 - nodes[i].x) * 0.002;
+      fy[i] += (H / 2 - nodes[i].y) * 0.002;
+      nodes[i].x = Math.max(90, Math.min(W - 90, nodes[i].x + Math.max(-12, Math.min(12, fx[i]))));
+      nodes[i].y = Math.max(48, Math.min(H - 20, nodes[i].y + Math.max(-12, Math.min(12, fy[i]))));
+    }
+  }
+}
+
 function drawGraph(rows) {
   const canvas = $('graph');
   const ctx = canvas.getContext('2d');
@@ -96,78 +137,68 @@ function drawGraph(rows) {
     || (Array.isArray(row.peer_conflicts) && row.peer_conflicts.length));
   const active = new Map();
   for (const row of linked) {
-    for (const item of row.conflicts) {
+    for (const item of row.conflicts || []) {
       if (!active.has(item.memory_id)) active.set(item.memory_id, item);
     }
   }
   if (!linked.length) {
     ctx.fillText('没有冲突边。', 16, 52);
+    graphState = { nodes: [] };
     return;
   }
-  const leftX = 170, rightX = W - 170;
-  const top = 54, gap = Math.min(54, (H - top - 18) / Math.max(1, linked.length - 1));
-  const rightTop = 54, rightGap = Math.min(54, (H - rightTop - 18) / Math.max(1, active.size - 1));
-  const pos = new Map();
-  linked.forEach((row, i) => pos.set('c:' + row.memory_id, { x: leftX, y: top + i * gap, row }));
-  let j = 0;
-  for (const [id, item] of active) {
-    pos.set('a:' + id, { x: rightX, y: rightTop + j * rightGap, id, item });
-    j++;
-  }
-  graphState = { nodes: [] };
-  for (const [key, p] of pos) {
-    if (key.startsWith('c:')) {
-      graphState.nodes.push({ x: p.x, y: p.y, kind: 'candidate', id: key.slice(2), row: p.row });
-    } else {
-      graphState.nodes.push({ x: p.x, y: p.y, kind: 'active', id: key.slice(2), item: p.item });
-    }
-  }
+  const nodes = [];
+  const byKey = new Map();
+  const addNode = (key, kind, id, payload) => {
+    if (byKey.has(key)) return byKey.get(key);
+    const node = { key, kind, id, x: 0, y: 0, ...payload };
+    byKey.set(key, node); nodes.push(node); return node;
+  };
+  linked.forEach((row) => addNode('c:' + row.memory_id, 'candidate', row.memory_id, { row }));
+  for (const [id, item] of active) addNode('a:' + id, 'active', id, { item });
+  const edges = [];
+  const seen = new Set();
   for (const row of linked) {
-    const from = pos.get('c:' + row.memory_id);
-    for (const item of row.conflicts) {
-      const to = pos.get('a:' + item.memory_id);
-      if (!from || !to) continue;
-      ctx.strokeStyle = item.kind === 'possible_conflict' ? '#c98a3a' : '#5b7cfa';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(from.x, from.y);
-      ctx.lineTo(to.x, to.y);
-      ctx.stroke();
-      ctx.fillStyle = '#ffd9a6';
-      ctx.font = '11px system-ui, sans-serif';
-      ctx.fillText(String(item.overlap), (from.x + to.x) / 2 - 8, (from.y + to.y) / 2 - 4);
-      ctx.font = '12px system-ui, "Microsoft YaHei", sans-serif';
+    for (const item of row.conflicts || []) {
+      const from = 'c:' + row.memory_id, to = 'a:' + item.memory_id;
+      const key = from + '|' + to;
+      if (seen.has(key)) continue; seen.add(key);
+      edges.push({ from, to, kind: item.kind, overlap: item.overlap, dashed: false });
     }
-  }
-  const seenPeers = new Set();
-  for (const row of linked) {
-    const from = pos.get('c:' + row.memory_id);
     for (const item of row.peer_conflicts || []) {
-      const key = [row.memory_id, item.memory_id].sort().join('|');
-      if (seenPeers.has(key)) continue;
-      seenPeers.add(key);
-      const to = pos.get('c:' + item.memory_id);
-      if (!from || !to) continue;
-      ctx.setLineDash([5, 4]);
-      ctx.strokeStyle = item.kind === 'possible_conflict' ? '#c98a3a' : '#9b7bff';
-      ctx.beginPath();
-      ctx.moveTo(from.x, from.y);
-      ctx.lineTo(to.x, to.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      const pair = [row.memory_id, item.memory_id].sort();
+      const key = 'p:' + pair.join('|');
+      if (seen.has(key)) continue; seen.add(key);
+      edges.push({ from: 'c:' + row.memory_id, to: 'c:' + item.memory_id,
+        kind: item.kind, overlap: item.overlap, dashed: true });
     }
   }
-  ctx.textAlign = 'right';
-  for (const row of linked) {
-    const p = pos.get('c:' + row.memory_id);
-    ctx.fillStyle = '#dbe7f7';
-    ctx.fillText(trim(row.text, 26), p.x - 10, p.y + 4);
+  let ci = 0, ai = 0;
+  for (const node of nodes) {
+    if (node.kind === 'candidate') {
+      node.x = 170; node.y = 54 + ci * Math.min(54, (H - 72) / Math.max(1, linked.length - 1)); ci++;
+    } else {
+      node.x = W - 170; node.y = 54 + ai * Math.min(54, (H - 72) / Math.max(1, active.size - 1)); ai++;
+    }
   }
-  ctx.textAlign = 'left';
-  for (const [id, item] of active) {
-    const p = pos.get('a:' + id);
+  if (($('layout')?.value || 'two') === 'force') forceLayout(nodes, edges, W, H);
+  graphState = { nodes };
+  for (const edge of edges) {
+    const from = byKey.get(edge.from), to = byKey.get(edge.to);
+    if (!from || !to) continue;
+    ctx.strokeStyle = edge.kind === 'possible_conflict' ? '#c98a3a' : (edge.dashed ? '#9b7bff' : '#5b7cfa');
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash(edge.dashed ? [5, 4] : []);
+    ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ffd9a6'; ctx.font = '11px system-ui, sans-serif';
+    ctx.fillText(String(edge.overlap), (from.x + to.x) / 2 - 8, (from.y + to.y) / 2 - 4);
+    ctx.font = '12px system-ui, "Microsoft YaHei", sans-serif';
+  }
+  for (const node of nodes) {
+    ctx.textAlign = node.kind === 'candidate' ? 'right' : 'left';
     ctx.fillStyle = '#dbe7f7';
-    ctx.fillText(trim(item.other_text || id, 26), p.x + 10, p.y + 4);
+    const label = node.kind === 'candidate' ? trim(node.row.text, 26) : trim(node.item.other_text || node.id, 26);
+    ctx.fillText(label, node.x + (node.kind === 'candidate' ? -10 : 10), node.y + 4);
   }
   ctx.textAlign = 'left';
 }
