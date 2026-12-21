@@ -42,6 +42,7 @@
     <button id="load" class="primary">读取候选</button>
     <button id="bulk-promote">Promote selected</button>
     <button id="bulk-dismiss">Dismiss selected</button>
+    <button id="export">Export JSONL</button>
   </div>
 </header>
 <main>
@@ -276,6 +277,21 @@ $('graph').addEventListener('click', (event) => {
 $('load').onclick = load;
 $('bulk-promote').onclick = () => bulk('promote');
 $('bulk-dismiss').onclick = () => bulk('dismiss');
+$('export').onclick = async () => {
+  try {
+    status('Exporting...');
+    const data = await post('/v1/memory/candidates/export', { session_id: session() });
+    const blob = new Blob([data.content || ''], { type: 'application/x-ndjson' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `chubbyfish-candidates-${session() || 'all'}.jsonl`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    status(`Exported ${data.count ?? 0} candidate(s)`);
+  } catch (e) { status('Export failed: ' + e.message); }
+};
 $('session').value = localStorage.getItem('chubbyfish_session') || 'mao';
 try { $('token').value = sessionStorage.getItem('chubbyfish_sidecar_token') || ''; } catch {}
 document.addEventListener('change', () => {

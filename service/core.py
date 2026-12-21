@@ -1804,6 +1804,17 @@ class ChubbyService:
         rows = self.memory.candidate_conflicts(session_id=session_id, limit=limit)
         return {"session_id": session_id, "count": len(rows), "candidates": rows}
 
+    def memory_candidates_export(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "") or None
+        rows = self.memory.candidate_conflicts(session_id=session_id, limit=10000)
+        lines = [json.dumps(row, ensure_ascii=False) for row in rows]
+        return {
+            "format": "jsonl",
+            "session_id": session_id,
+            "count": len(rows),
+            "content": "\n".join(lines) + ("\n" if lines else ""),
+        }
+
     def memory_candidate_add(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         session_id = str(payload.get("session_id") or "")
         text = str(payload.get("text") or "")
