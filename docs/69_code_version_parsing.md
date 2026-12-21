@@ -1,6 +1,6 @@
 # 69. Code version parsing: R / Python / Shell
 
-Status: Phase 1–25 implemented (parsers, SQLite, curator, source budgets, search routing, memory retrieval hardening, probe/L1, backfill/flag, candidate inbox, auto-candidate consolidation, conflict pre-screen, candidate UI, candidate edit/bulk, conflict graph).
+Status: Phase 1–26 implemented (parsers, SQLite, curator, source budgets, search routing, memory retrieval hardening, probe/L1, backfill/flag, candidate inbox, auto-candidate consolidation, conflict pre-screen, candidate UI, candidate edit/bulk, conflict graph, interactive graph).
 
 ## Scope
 

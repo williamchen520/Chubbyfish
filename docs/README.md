@@ -124,6 +124,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [候选记忆 UI](87_candidate_ui.md)：本地候选 inbox 页面。
 - [候选编辑与批处理](88_candidate_edit.md)：编辑后再 promote、批量操作。
 - [候选冲突图](89_candidate_conflict_graph.md)：UI 中候选与 active 记忆的冲突边。
+- [交互式冲突图](90_interactive_graph.md)：点击节点定位候选/查看 active。
 - [临床结构模拟评测](64_clinical_simulation_eval.md)：30/30 结构往返检查。
 - [临床结构进入 prompt](65_clinical_prompt_integration.md)：紧凑假设段、风险抑制与本地保留。
 - [临床上下文相关性](66_clinical_context_relevance.md)：预算、时效与话题筛选。

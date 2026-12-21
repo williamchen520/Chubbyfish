@@ -26,6 +26,7 @@
   .text { white-space:pre-wrap; word-break:break-word; }
   .conflict { margin-top:10px; border-left:3px solid #c98a3a; padding-left:10px; color:#ffd9a6; }
   .actions { display:flex; gap:8px; margin-top:12px; }
+  .card.highlight { border-color:var(--accent); box-shadow:0 0 0 2px rgba(110,168,254,.25); }
   .empty { color:var(--muted); padding:20px 0; }
   label { color:var(--muted); }
 </style>
@@ -79,6 +80,8 @@ function trim(text, n) {
   return value.length > n ? value.slice(0, n - 1) + '…' : value;
 }
 
+let graphState = { nodes: [] };
+
 function drawGraph(rows) {
   const canvas = $('graph');
   const ctx = canvas.getContext('2d');
@@ -107,6 +110,14 @@ function drawGraph(rows) {
   for (const [id, item] of active) {
     pos.set('a:' + id, { x: rightX, y: rightTop + j * rightGap, id, item });
     j++;
+  }
+  graphState = { nodes: [] };
+  for (const [key, p] of pos) {
+    if (key.startsWith('c:')) {
+      graphState.nodes.push({ x: p.x, y: p.y, kind: 'candidate', id: key.slice(2), row: p.row });
+    } else {
+      graphState.nodes.push({ x: p.x, y: p.y, kind: 'active', id: key.slice(2), item: p.item });
+    }
   }
   for (const row of linked) {
     const from = pos.get('c:' + row.memory_id);
@@ -151,6 +162,7 @@ function render(rows) {
   }
   for (const row of rows) {
     const card = node('div', 'card');
+    card.dataset.candidateId = row.memory_id || '';
     const check = node('input', '');
     check.type = 'checkbox';
     check.title = 'select';
@@ -239,6 +251,27 @@ async function bulk(action) {
     await load();
   } catch (e) { status('Bulk failed: ' + e.message); }
 }
+
+$('graph').addEventListener('click', (event) => {
+  const canvas = $('graph');
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const x = (event.clientX - rect.left) * canvas.width / rect.width;
+  const y = (event.clientY - rect.top) * canvas.height / rect.height;
+  const hit = graphState.nodes.find((n) => Math.hypot(n.x - x, n.y - y) < 24);
+  if (!hit) return;
+  if (hit.kind === 'active') {
+    status('Active 记忆：' + trim(hit.item.other_text || hit.id, 220));
+    return;
+  }
+  status('候选：' + trim(hit.row.text, 160));
+  const card = document.querySelector(`[data-candidate-id="${String(hit.id).replace(/"/g, '')}"]`);
+  if (card) {
+    card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    card.classList.add('highlight');
+    setTimeout(() => card.classList.remove('highlight'), 1600);
+  }
+});
 
 $('load').onclick = load;
 $('bulk-promote').onclick = () => bulk('promote');
