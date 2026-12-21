@@ -336,6 +336,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.memory_candidates(payload))
             elif self.path == "/v1/memory/candidate":
                 self._send(200, self.service.memory_candidate_add(payload))
+            elif self.path == "/v1/memory/candidate/edit":
+                self._send(200, self.service.memory_candidate_edit(payload))
             elif self.path == "/v1/memory/candidate/promote":
                 self._send(200, self.service.memory_candidate_promote(payload))
             elif self.path == "/v1/memory/candidate/dismiss":

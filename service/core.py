@@ -1833,6 +1833,22 @@ class ChubbyService:
         )
         return {"decision": "CANDIDATE", "candidate": enriched}
 
+    def memory_candidate_edit(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "")
+        memory_id = str(payload.get("memory_id") or "")
+        text = str(payload.get("text") or "")
+        if not session_id or not memory_id or not text:
+            raise ServiceError("candidate edit requires session_id, memory_id and text")
+        self._check_rate(session_id)
+        row = self.memory.update_candidate(
+            session_id, memory_id, text,
+            behavior=str(payload.get("behavior") or "") or None,
+            importance=payload.get("importance"),
+        )
+        if row is None:
+            raise ServiceError("candidate not found", 404)
+        return {"decision": "EDITED", "candidate": row}
+
     def memory_candidate_promote(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         session_id = str(payload.get("session_id") or "")
         memory_id = str(payload.get("memory_id") or "")

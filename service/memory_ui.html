@@ -13,6 +13,7 @@
   .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   input, button { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:7px; padding:8px 10px; font:inherit; }
   input { min-width:220px; }
+  textarea { width:100%; min-height:90px; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:7px; padding:8px; font:inherit; }
   button { cursor:pointer; }
   button:hover { border-color:var(--accent); }
   button.primary { border-color:var(--accent); color:#dbeafe; }
@@ -37,6 +38,8 @@
     <label for="session">Session</label>
     <input id="session" placeholder="mao">
     <button id="load" class="primary">读取候选</button>
+    <button id="bulk-promote">Promote selected</button>
+    <button id="bulk-dismiss">Dismiss selected</button>
   </div>
 </header>
 <main>
@@ -67,17 +70,32 @@ function node(tag, cls, text) {
   return el;
 }
 
+const selected = new Set();
+
 function render(rows) {
   const list = $('list');
   list.replaceChildren();
+  selected.clear();
   if (!rows.length) {
     list.append(node('div', 'empty', '没有待处理的候选记忆。'));
     return;
   }
   for (const row of rows) {
     const card = node('div', 'card');
+    const check = node('input', '');
+    check.type = 'checkbox';
+    check.title = 'select';
+    check.onchange = () => {
+      if (check.checked) selected.add(row.memory_id);
+      else selected.delete(row.memory_id);
+    };
+    card.append(check);
     card.append(node('div', 'meta', `第 ${row.turn ?? '?'} 轮 · ${row.behavior || ''} · ${row.memory_id || ''}`));
     card.append(node('div', 'text', row.text || ''));
+    const editor = node('textarea', '');
+    editor.value = row.text || '';
+    editor.style.display = 'none';
+    card.append(editor);
     const conflicts = Array.isArray(row.conflicts) ? row.conflicts : [];
     if (conflicts.length) {
       const box = node('div', 'conflict');
@@ -88,6 +106,22 @@ function render(rows) {
       card.append(box);
     }
     const actions = node('div', 'actions');
+    const edit = node('button', '', 'Edit');
+    const save = node('button', 'primary', 'Save');
+    save.style.display = 'none';
+    edit.onclick = () => {
+      editor.style.display = 'block';
+      save.style.display = 'inline-block';
+    };
+    save.onclick = async () => {
+      try {
+        status('Editing...');
+        await post('/v1/memory/candidate/edit', {
+          session_id: session(), memory_id: row.memory_id, text: editor.value,
+        });
+        await load();
+      } catch (e) { status('Edit failed: ' + e.message); }
+    };
     const promote = node('button', 'primary', 'Promote');
     promote.onclick = async () => {
       try {
@@ -104,7 +138,7 @@ function render(rows) {
         await load();
       } catch (e) { status('Dismiss failed: ' + e.message); }
     };
-    actions.append(promote, dismiss);
+    actions.append(edit, save, promote, dismiss);
     card.append(actions);
     list.append(card);
   }
@@ -122,7 +156,24 @@ async function load() {
   }
 }
 
+async function bulk(action) {
+  const ids = Array.from(selected);
+  if (!ids.length) { status('No candidates selected'); return; }
+  try {
+    status(`${action} ${ids.length} candidate(s)...`);
+    for (const memory_id of ids) {
+      await post(`/v1/memory/candidate/${action}`, {
+        session_id: session(), memory_id,
+        ...(action === 'dismiss' ? { reason: 'ui-bulk' } : {}),
+      });
+    }
+    await load();
+  } catch (e) { status('Bulk failed: ' + e.message); }
+}
+
 $('load').onclick = load;
+$('bulk-promote').onclick = () => bulk('promote');
+$('bulk-dismiss').onclick = () => bulk('dismiss');
 $('session').value = localStorage.getItem('chubbyfish_session') || 'mao';
 try { $('token').value = sessionStorage.getItem('chubbyfish_sidecar_token') || ''; } catch {}
 document.addEventListener('change', () => {

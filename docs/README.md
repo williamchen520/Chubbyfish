@@ -30,7 +30,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               537 个 Python 测试 + 19 个 Node 测试
+tests/               538 个 Python 测试 + 19 个 Node 测试
 ```
 
 ## 快速开始
@@ -122,6 +122,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [自动候选 consolidation](85_auto_candidates.md)：自动汇总先进入候选队列。
 - [候选冲突预筛](86_candidate_conflicts.md)：候选与 active 记忆的重复/冲突提示。
 - [候选记忆 UI](87_candidate_ui.md)：本地候选 inbox 页面。
+- [候选编辑与批处理](88_candidate_edit.md)：编辑后再 promote、批量操作。
 - [临床结构模拟评测](64_clinical_simulation_eval.md)：30/30 结构往返检查。
 - [临床结构进入 prompt](65_clinical_prompt_integration.md)：紧凑假设段、风险抑制与本地保留。
 - [临床上下文相关性](66_clinical_context_relevance.md)：预算、时效与话题筛选。

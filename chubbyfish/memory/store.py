@@ -1095,6 +1095,41 @@ class PersonalityMemory:
             candidates.sort(key=lambda row: (int(row.get("turn", 0)), str(row.get("created_at", ""))), reverse=True)
             return candidates[:max(1, int(limit))]
 
+    def update_candidate(self, session_id: str, memory_id: str, text: str,
+                         behavior: Optional[str] = None,
+                         importance: Optional[float] = None) -> Optional[Dict]:
+        """Edit a pending candidate without promoting it."""
+        text = redact_text(str(text or "").strip())
+        if not text:
+            return None
+        key = _integrity_key(create=True)
+        with self._lock:
+            self._ensure_loaded()
+            for row in self._cache.get(session_id, []):
+                if str(row.get("memory_id")) != str(memory_id):
+                    continue
+                if str(row.get("status", "active")) != "candidate":
+                    return None
+                row["text"] = text
+                row["text_hash"] = _text_hash(text)
+                anchor_hashes = hash_anchors(extract_anchors(text))
+                if anchor_hashes:
+                    row["anchor_hashes"] = anchor_hashes
+                else:
+                    row.pop("anchor_hashes", None)
+                if behavior:
+                    row["behavior"] = str(behavior)
+                if importance is not None:
+                    row["importance"] = round(max(0.0, min(10.0, float(importance))), 2)
+                self._resign_row(row, key)
+                self._flush()
+                try:
+                    self._audit.append("edit_candidate", row)
+                except Exception:
+                    pass
+                return row
+        return None
+
     def promote_candidate(self, session_id: str, memory_id: str) -> Optional[Dict]:
         key = _integrity_key(create=True)
         with self._lock:

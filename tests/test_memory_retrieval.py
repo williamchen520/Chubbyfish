@@ -162,6 +162,24 @@ class MemoryAnchorsTest(unittest.TestCase):
         self.assertEqual(rows[0]["memory_id"], candidate["memory_id"])
 
 
+    def test_edit_candidate_before_promote(self):
+        row = self.memory.add(
+            "s", 1, "候选：入口 https://old.example.test/a", "deliberate",
+            status="candidate",
+        )
+        edited = self.memory.update_candidate(
+            "s", row["memory_id"], "候选：入口 https://new.example.test/b",
+            behavior="gentle",
+        )
+        self.assertIn("https://new.example.test/b", edited["text"])
+        self.assertEqual(edited["behavior"], "gentle")
+        self.assertTrue(edited.get("anchor_hashes"))
+        self.assertEqual(self.memory.verify()["ok"], True)
+        self.assertEqual(self.memory.recall("s", "new.example.test", k=3), [])
+        self.memory.promote_candidate("s", row["memory_id"])
+        self.assertTrue(self.memory.recall("s", "new.example.test", k=3))
+
+
 
 if __name__ == "__main__":
     unittest.main()
