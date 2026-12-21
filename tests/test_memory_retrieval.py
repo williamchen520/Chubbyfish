@@ -231,6 +231,18 @@ class MemoryAnchorsTest(unittest.TestCase):
         self.assertEqual([row["memory_id"] for row in rows], [active["memory_id"]])
 
 
+    def test_fts_prefilter_in_activation(self):
+        self.memory.add("s", 1, "项目入口 https://example.test/prefilter", "deliberate")
+        self.memory.add("s", 2, "完全无关的内容项目", "deliberate")
+        rows = self.memory.recall_activated(
+            "s", "https://example.test/prefilter", current_turn=3, k=1,
+            activation_cfg={"enabled": True, "fts": {"prefilter": True}},
+            embedding_cfg={}, rng=random.Random(1),
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertIn("prefilter", rows[0]["text"])
+
+
 
 if __name__ == "__main__":
     unittest.main()

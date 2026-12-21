@@ -65,6 +65,15 @@ def recall(memory, session_id: str, query: str, current_turn: int,
         )
     if not rows:
         return []
+    fts_cfg = dict(cfg.get("fts") or {})
+    if fts_cfg.get("prefilter") and not embedding_module.enabled(embedding_cfg or {}):
+        try:
+            fts_ids = set(memory.search(session_id, query, k=max(16, int(k) * 8)))
+            if fts_ids:
+                rows = [row for row in rows if str(row.get("memory_id")) in fts_ids]
+        except Exception:
+            # A search-index failure must never disable recall.
+            pass
     q = set(_tokens(query))
     query_anchors = hash_anchors(extract_anchors(query))
     rng = rng or random.Random()
