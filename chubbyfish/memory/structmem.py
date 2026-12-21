@@ -211,6 +211,7 @@ class StructMem:
     source_kind: str = "inferred"
     confidence: float = 0.65
     autobio_level: str = "specific"
+    candidate_mode: bool = False
     _lock: threading.RLock = field(default_factory=threading.RLock, init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -290,6 +291,7 @@ class StructMem:
                 autobio_level=self.autobio_level,
                 embedding=vectors[index] if index < len(vectors) else None,
                 embedding_model=str((self.embedding_cfg or {}).get("model") or ""),
+                status=("candidate" if self.candidate_mode else None),
             )
             if row:
                 entries.append(row)

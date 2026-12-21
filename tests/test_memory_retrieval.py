@@ -129,6 +129,27 @@ class MemoryAnchorsTest(unittest.TestCase):
         self.assertEqual(self.memory.candidates("s"), [])
 
 
+    def test_consolidation_candidate_mode_does_not_go_active(self):
+        self.memory.add("s", 1, "project alpha needs careful review", "deliberate")
+        self.memory.add("s", 2, "project alpha has a second note", "deliberate")
+        result = self.memory.consolidate(
+            "s", 3, cfg={
+                "enabled": True, "candidate_mode": True,
+                "min_group": 2, "min_access": 2,
+            },
+        )
+        self.assertGreaterEqual(result["created"], 1)
+        candidates = self.memory.candidates("s")
+        self.assertTrue(candidates)
+        candidate_id = candidates[0]["memory_id"]
+        before_ids = {row.get("memory_id") for row in self.memory.recall("s", "project alpha", k=5)}
+        self.assertNotIn(candidate_id, before_ids)
+        promoted = self.memory.promote_candidate("s", candidate_id)
+        self.assertEqual(promoted["status"], "active")
+        after_ids = {row.get("memory_id") for row in self.memory.recall("s", "project alpha", k=5)}
+        self.assertIn(candidate_id, after_ids)
+
+
 
 if __name__ == "__main__":
     unittest.main()

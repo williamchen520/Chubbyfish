@@ -15,6 +15,7 @@ def plan(rows: List[Dict], cfg: Optional[Dict] = None) -> List[Dict]:
     source_rows = [
         row for row in rows
         if not row.get("consolidated_into")
+        and not row.get("candidate_into")
         and row.get("kind") != "consolidated"
         and str(row.get("status", "active")) == "active"
         and not str(row.get("text", "")).startswith("【你脑子里的记忆】")
@@ -59,6 +60,7 @@ def plan(rows: List[Dict], cfg: Optional[Dict] = None) -> List[Dict]:
 def apply(rows: List[Dict], session_id: str, current_turn: int,
           cfg: Optional[Dict] = None, summarizer=None) -> Dict:
     cfg = dict(cfg or {})
+    candidate_mode = bool(cfg.get("candidate_mode", False))
     groups = plan(rows, cfg)
     if not groups:
         return {"created": 0, "groups": []}
@@ -97,6 +99,7 @@ def apply(rows: List[Dict], session_id: str, current_turn: int,
                 "a": round(sum(w * float(row["affect_tag"].get("a", 0.0)) for w, row in zip(weights, tagged)) / total, 6),
             }
         source_turns = [int(r.get("turn", 0)) for r in group["rows"]]
+        source_memory_ids = [str(r.get("memory_id")) for r in group["rows"] if r.get("memory_id")]
         new_row = {
             "session_id": session_id,
             "turn": next_turn,
@@ -106,6 +109,7 @@ def apply(rows: List[Dict], session_id: str, current_turn: int,
             "importance": importance,
             "access_turns": [next_turn],
             "source_turns": source_turns,
+            "source_memory_ids": source_memory_ids,
             "kind": "consolidated",
             "gist": {
                 "version": 1,
@@ -116,10 +120,15 @@ def apply(rows: List[Dict], session_id: str, current_turn: int,
             },
             "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
+        if candidate_mode:
+            new_row["status"] = "candidate"
         if affect_tag_value:
             new_row["affect_tag"] = affect_tag_value
         for row in group["rows"]:
-            row["consolidated_into"] = next_turn
+            if candidate_mode:
+                row["candidate_into"] = next_turn
+            else:
+                row["consolidated_into"] = next_turn
         rows.append(new_row)
         created.append({"turn": next_turn, "entity": group["entity"], "sources": new_row["source_turns"]})
         next_turn += 1

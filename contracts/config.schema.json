@@ -1202,6 +1202,7 @@
           "additionalProperties": false,
           "properties": {
             "enabled": {"type": "boolean"},
+            "candidate_mode": {"type": "boolean"},
             "summary_window_seconds": {"type": "number", "minimum": 60, "maximum": 604800},
             "summary_gap_seconds": {"type": "number", "minimum": 60, "maximum": 604800},
             "max_events_per_window": {"type": "integer", "minimum": 1, "maximum": 100},
@@ -1383,7 +1384,8 @@
               "type": "number",
               "minimum": 0,
               "maximum": 2592000
-            }
+            },
+            "candidate_mode": {"type": "boolean"}
           }
         },
         "ftt": {

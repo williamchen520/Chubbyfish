@@ -199,6 +199,15 @@
       "conflicts": {
         "enabled": true,
         "min_overlap": 0.15
+      },
+      "consolidation": {
+        "enabled": true,
+        "candidate_mode": true,
+        "gap_seconds": 21600,
+        "min_group": 2,
+        "min_access": 2,
+        "max_groups": 3,
+        "max_summary_chars": 240
       }
     }
   },

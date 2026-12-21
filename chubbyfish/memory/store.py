@@ -1059,6 +1059,13 @@ class PersonalityMemory:
                 row["status"] = "active"
                 row["promoted_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
                 row["promoted_from"] = "candidate"
+                # A consolidated candidate owns the source rows until
+                # promotion; move them to the normal consolidated marker.
+                for source in self._cache.get(session_id, []):
+                    if str(source.get("candidate_into")) == str(row.get("turn")):
+                        source.pop("candidate_into", None)
+                        source["consolidated_into"] = row.get("turn")
+                        self._resign_row(source, key)
                 self._resign_row(row, key)
                 self._flush()
                 try:
@@ -1082,6 +1089,11 @@ class PersonalityMemory:
                 row["dismissed_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
                 if reason:
                     row["dismiss_reason"] = str(reason)[:200]
+                # Dismissal releases the source rows back to normal recall.
+                for source in self._cache.get(session_id, []):
+                    if str(source.get("candidate_into")) == str(row.get("turn")):
+                        source.pop("candidate_into", None)
+                        self._resign_row(source, key)
                 self._resign_row(row, key)
                 self._flush()
                 try:

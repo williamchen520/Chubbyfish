@@ -30,7 +30,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               535 个 Python 测试 + 19 个 Node 测试
+tests/               536 个 Python 测试 + 19 个 Node 测试
 ```
 
 ## 快速开始
@@ -119,6 +119,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [记忆 probe 与 L1](82_memory_probe.md)：生产记忆评测、锚点保留、Mao 切换到 L1。
 - [记忆锚点回填与安全标记](83_memory_backfill_flag.md)：旧记忆回填、手工 flag API。
 - [候选记忆 inbox](84_memory_candidates.md)：候选不直接入长期记忆，人工 promote/dismiss。
+- [自动候选 consolidation](85_auto_candidates.md)：自动汇总先进入候选队列。
 - [临床结构模拟评测](64_clinical_simulation_eval.md)：30/30 结构往返检查。
 - [临床结构进入 prompt](65_clinical_prompt_integration.md)：紧凑假设段、风险抑制与本地保留。
 - [临床上下文相关性](66_clinical_context_relevance.md)：预算、时效与话题筛选。

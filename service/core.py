@@ -791,6 +791,7 @@ class ChubbyService:
             default_tier=(str(tiers.get("default", "stm")) if tiers.get("enabled", False) else None),
             stm_ttl_seconds=float(tiers.get("stm_ttl_seconds", 259200)),
             embedding_cfg=embedding_cfg,
+            candidate_mode=bool(block.get("candidate_mode", False)),
         )
 
     def _structmem_record(self, session_id: str, turn: int, text: str,
