@@ -1801,7 +1801,7 @@ class ChubbyService:
     def memory_candidates(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         session_id = str(payload.get("session_id") or "") or None
         limit = max(1, min(200, int(payload.get("limit", 100))))
-        rows = self.memory.candidates(session_id=session_id, limit=limit)
+        rows = self.memory.candidate_conflicts(session_id=session_id, limit=limit)
         return {"session_id": session_id, "count": len(rows), "candidates": rows}
 
     def memory_candidate_add(self, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -1826,7 +1826,12 @@ class ChubbyService:
             confidence=float(payload.get("confidence", 0.5) or 0.5),
             status="candidate",
         )
-        return {"decision": "CANDIDATE", "candidate": row}
+        conflicts = self.memory.candidate_conflicts(session_id=session_id, limit=200)
+        enriched = next(
+            (item for item in conflicts if item.get("memory_id") == row.get("memory_id")),
+            {**dict(row), "conflicts": []},
+        )
+        return {"decision": "CANDIDATE", "candidate": enriched}
 
     def memory_candidate_promote(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         session_id = str(payload.get("session_id") or "")

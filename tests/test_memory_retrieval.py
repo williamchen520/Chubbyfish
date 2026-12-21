@@ -150,6 +150,18 @@ class MemoryAnchorsTest(unittest.TestCase):
         self.assertIn(candidate_id, after_ids)
 
 
+    def test_candidate_conflict_pre_screen(self):
+        self.memory.add("s", 1, "用户喜欢短回复", "deliberate")
+        candidate = self.memory.add(
+            "s", 2, "用户不喜欢短回复", "deliberate", status="candidate",
+        )
+        rows = self.memory.candidate_conflicts("s")
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0]["conflicts"])
+        self.assertEqual(rows[0]["conflicts"][0]["kind"], "possible_conflict")
+        self.assertEqual(rows[0]["memory_id"], candidate["memory_id"])
+
+
 
 if __name__ == "__main__":
     unittest.main()

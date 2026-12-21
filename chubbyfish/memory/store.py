@@ -1047,6 +1047,54 @@ class PersonalityMemory:
             rows.sort(key=lambda row: (int(row.get("turn", 0)), str(row.get("created_at", ""))), reverse=True)
             return rows[:max(1, int(limit))]
 
+    def candidate_conflicts(self, session_id: Optional[str] = None,
+                            limit: int = 100, threshold: float = 0.25) -> List[Dict]:
+        """Return candidates with possible duplicate/conflict active memories.
+
+        This is a deterministic lexical pre-screen, not an NLI verdict.  It is
+        intentionally conservative: callers should review, never auto-merge.
+        """
+        cues = ("不是", "没有", "不再", "不喜欢", "改成", "改为", "其实",
+                "但是", "却", "错了", "别", "取消")
+        with self._lock:
+            self._ensure_loaded()
+            candidates = []
+            for sid, rows in (self._cache or {}).items():
+                if session_id is not None and sid != session_id:
+                    continue
+                active = [
+                    row for row in rows
+                    if str(row.get("status", "active")) == "active"
+                ]
+                for row in rows:
+                    if str(row.get("status", "active")) != "candidate":
+                        continue
+                    cand_tokens = set(_tokens(str(row.get("text", ""))))
+                    conflicts = []
+                    for other in active:
+                        if not cand_tokens:
+                            break
+                        other_tokens = set(_tokens(str(other.get("text", ""))))
+                        union = len(cand_tokens | other_tokens) or 1
+                        overlap = len(cand_tokens & other_tokens) / union
+                        if overlap < float(threshold):
+                            continue
+                        cand_text = str(row.get("text", ""))
+                        other_text = str(other.get("text", ""))
+                        kind = "possible_duplicate"
+                        if any(cue in cand_text or cue in other_text for cue in cues):
+                            kind = "possible_conflict"
+                        conflicts.append({
+                            "memory_id": other.get("memory_id"),
+                            "turn": other.get("turn"),
+                            "overlap": round(overlap, 4),
+                            "kind": kind,
+                        })
+                    conflicts.sort(key=lambda item: float(item["overlap"]), reverse=True)
+                    candidates.append({**dict(row), "conflicts": conflicts[:5]})
+            candidates.sort(key=lambda row: (int(row.get("turn", 0)), str(row.get("created_at", ""))), reverse=True)
+            return candidates[:max(1, int(limit))]
+
     def promote_candidate(self, session_id: str, memory_id: str) -> Optional[Dict]:
         key = _integrity_key(create=True)
         with self._lock:
