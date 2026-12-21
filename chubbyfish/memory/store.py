@@ -1089,6 +1089,7 @@ class PersonalityMemory:
                             "turn": other.get("turn"),
                             "overlap": round(overlap, 4),
                             "kind": kind,
+                            "other_text": str(other.get("text", ""))[:120],
                         })
                     conflicts.sort(key=lambda item: float(item["overlap"]), reverse=True)
                     candidates.append({**dict(row), "conflicts": conflicts[:5]})

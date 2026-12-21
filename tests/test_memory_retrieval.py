@@ -159,6 +159,7 @@ class MemoryAnchorsTest(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertTrue(rows[0]["conflicts"])
         self.assertEqual(rows[0]["conflicts"][0]["kind"], "possible_conflict")
+        self.assertIn("短回复", rows[0]["conflicts"][0]["other_text"])
         self.assertEqual(rows[0]["memory_id"], candidate["memory_id"])
 
 

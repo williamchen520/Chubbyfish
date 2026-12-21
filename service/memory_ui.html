@@ -21,6 +21,7 @@
   main { padding:18px 20px; max-width:1100px; margin:0 auto; }
   .status { color:var(--muted); min-height:22px; margin:8px 0 14px; }
   .card { border:1px solid var(--line); background:var(--panel); border-radius:10px; padding:14px; margin:0 0 12px; }
+  #graph { width:100%; height:auto; background:#111a2c; border:1px solid var(--line); border-radius:10px; margin:0 0 14px; display:block; }
   .meta { color:var(--muted); font-size:12px; margin-bottom:8px; }
   .text { white-space:pre-wrap; word-break:break-word; }
   .conflict { margin-top:10px; border-left:3px solid #c98a3a; padding-left:10px; color:#ffd9a6; }
@@ -44,6 +45,7 @@
 </header>
 <main>
   <div id="status" class="status"></div>
+  <canvas id="graph" width="1000" height="320"></canvas>
   <div id="list"></div>
 </main>
 <script>
@@ -72,9 +74,76 @@ function node(tag, cls, text) {
 
 const selected = new Set();
 
+function trim(text, n) {
+  const value = String(text || '').replace(/\s+/g, ' ');
+  return value.length > n ? value.slice(0, n - 1) + '…' : value;
+}
+
+function drawGraph(rows) {
+  const canvas = $('graph');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = '12px system-ui, "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = '#8fa3bf';
+  ctx.fillText('候选 ↔ active 记忆冲突图', 16, 24);
+  const linked = rows.filter((row) => Array.isArray(row.conflicts) && row.conflicts.length);
+  const active = new Map();
+  for (const row of linked) {
+    for (const item of row.conflicts) {
+      if (!active.has(item.memory_id)) active.set(item.memory_id, item);
+    }
+  }
+  if (!linked.length) {
+    ctx.fillText('没有冲突边。', 16, 52);
+    return;
+  }
+  const leftX = 170, rightX = W - 170;
+  const top = 54, gap = Math.min(54, (H - top - 18) / Math.max(1, linked.length - 1));
+  const rightTop = 54, rightGap = Math.min(54, (H - rightTop - 18) / Math.max(1, active.size - 1));
+  const pos = new Map();
+  linked.forEach((row, i) => pos.set('c:' + row.memory_id, { x: leftX, y: top + i * gap, row }));
+  let j = 0;
+  for (const [id, item] of active) {
+    pos.set('a:' + id, { x: rightX, y: rightTop + j * rightGap, id, item });
+    j++;
+  }
+  for (const row of linked) {
+    const from = pos.get('c:' + row.memory_id);
+    for (const item of row.conflicts) {
+      const to = pos.get('a:' + item.memory_id);
+      if (!from || !to) continue;
+      ctx.strokeStyle = item.kind === 'possible_conflict' ? '#c98a3a' : '#5b7cfa';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+      ctx.fillStyle = '#ffd9a6';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText(String(item.overlap), (from.x + to.x) / 2 - 8, (from.y + to.y) / 2 - 4);
+      ctx.font = '12px system-ui, "Microsoft YaHei", sans-serif';
+    }
+  }
+  ctx.textAlign = 'right';
+  for (const row of linked) {
+    const p = pos.get('c:' + row.memory_id);
+    ctx.fillStyle = '#dbe7f7';
+    ctx.fillText(trim(row.text, 26), p.x - 10, p.y + 4);
+  }
+  ctx.textAlign = 'left';
+  for (const [id, item] of active) {
+    const p = pos.get('a:' + id);
+    ctx.fillStyle = '#dbe7f7';
+    ctx.fillText(trim(item.other_text || id, 26), p.x + 10, p.y + 4);
+  }
+  ctx.textAlign = 'left';
+}
+
 function render(rows) {
   const list = $('list');
   list.replaceChildren();
+  drawGraph(rows);
   selected.clear();
   if (!rows.length) {
     list.append(node('div', 'empty', '没有待处理的候选记忆。'));
