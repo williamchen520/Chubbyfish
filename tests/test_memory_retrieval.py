@@ -11,6 +11,7 @@ from chubbyfish.memory.anchors import (
 )
 from chubbyfish.memory.store import PersonalityMemory
 from chubbyfish.memory.views import render_memory_row
+from chubbyfish.memory.export import render_candidates_markdown
 
 
 class MemoryAnchorsTest(unittest.TestCase):
@@ -194,6 +195,23 @@ class MemoryAnchorsTest(unittest.TestCase):
         self.assertTrue(first_row["peer_conflicts"])
         self.assertEqual(first_row["peer_conflicts"][0]["memory_id"], second["memory_id"])
         self.assertEqual(first_row["peer_conflicts"][0]["kind"], "possible_conflict")
+
+
+    def test_markdown_candidate_export(self):
+        rows = [{
+            "memory_id": "ep_1", "turn": 2, "behavior": "deliberate",
+            "importance": 6.0, "text": "候选正文",
+            "conflicts": [{
+                "kind": "possible_conflict", "memory_id": "ep_0",
+                "overlap": 0.5, "other_text": "原记忆",
+            }],
+            "peer_conflicts": [],
+        }]
+        text = render_candidates_markdown(rows, "mao")
+        self.assertIn("# Chubbyfish Candidate Memories", text)
+        self.assertIn("候选正文", text)
+        self.assertIn("possible_conflict", text)
+        self.assertIn("原记忆", text)
 
 
 

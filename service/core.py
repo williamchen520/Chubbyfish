@@ -42,6 +42,7 @@ from chubbyfish.memory import (
     memory_importance,
 )
 from chubbyfish.memory.sync import append as append_memory_event
+from chubbyfish.memory.export import render_candidates_markdown
 from chubbyfish import intention as intention_module
 from chubbyfish import self_model as self_model_module
 from chubbyfish import user_model as user_model_module
@@ -1807,12 +1808,19 @@ class ChubbyService:
     def memory_candidates_export(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         session_id = str(payload.get("session_id") or "") or None
         rows = self.memory.candidate_conflicts(session_id=session_id, limit=10000)
-        lines = [json.dumps(row, ensure_ascii=False) for row in rows]
+        fmt = str(payload.get("format") or "jsonl").lower()
+        if fmt == "markdown":
+            content = render_candidates_markdown(rows, session_id or "all")
+        elif fmt == "jsonl":
+            lines = [json.dumps(row, ensure_ascii=False) for row in rows]
+            content = "\n".join(lines) + ("\n" if lines else "")
+        else:
+            raise ServiceError("candidate export format must be jsonl or markdown")
         return {
-            "format": "jsonl",
+            "format": fmt,
             "session_id": session_id,
             "count": len(rows),
-            "content": "\n".join(lines) + ("\n" if lines else ""),
+            "content": content,
         }
 
     def memory_candidate_add(self, payload: Dict[str, Any]) -> Dict[str, Any]:
