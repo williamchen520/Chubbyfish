@@ -239,7 +239,7 @@ def main(argv: Optional[list] = None) -> int:
     parser.add_argument("--use-model", action="store_true")
     parser.add_argument("--interval", type=float, default=259200.0)
     args = parser.parse_args(argv)
-    config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    config = json.loads(Path(args.config).read_text(encoding="utf-8-sig"))
     curator = CodeCurator(config, use_model=args.use_model)
     try:
         while True:
