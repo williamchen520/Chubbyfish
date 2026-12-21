@@ -91,7 +91,8 @@ function drawGraph(rows) {
   ctx.font = '12px system-ui, "Microsoft YaHei", sans-serif';
   ctx.fillStyle = '#8fa3bf';
   ctx.fillText('候选 ↔ active 记忆冲突图', 16, 24);
-  const linked = rows.filter((row) => Array.isArray(row.conflicts) && row.conflicts.length);
+  const linked = rows.filter((row) => (Array.isArray(row.conflicts) && row.conflicts.length)
+    || (Array.isArray(row.peer_conflicts) && row.peer_conflicts.length));
   const active = new Map();
   for (const row of linked) {
     for (const item of row.conflicts) {
@@ -135,6 +136,24 @@ function drawGraph(rows) {
       ctx.font = '11px system-ui, sans-serif';
       ctx.fillText(String(item.overlap), (from.x + to.x) / 2 - 8, (from.y + to.y) / 2 - 4);
       ctx.font = '12px system-ui, "Microsoft YaHei", sans-serif';
+    }
+  }
+  const seenPeers = new Set();
+  for (const row of linked) {
+    const from = pos.get('c:' + row.memory_id);
+    for (const item of row.peer_conflicts || []) {
+      const key = [row.memory_id, item.memory_id].sort().join('|');
+      if (seenPeers.has(key)) continue;
+      seenPeers.add(key);
+      const to = pos.get('c:' + item.memory_id);
+      if (!from || !to) continue;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = item.kind === 'possible_conflict' ? '#c98a3a' : '#9b7bff';
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
   }
   ctx.textAlign = 'right';

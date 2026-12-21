@@ -181,6 +181,21 @@ class MemoryAnchorsTest(unittest.TestCase):
         self.assertTrue(self.memory.recall("s", "new.example.test", k=3))
 
 
+    def test_candidate_peer_conflicts(self):
+        first = self.memory.add(
+            "s", 1, "候选：用户喜欢短回复", "deliberate", status="candidate",
+        )
+        second = self.memory.add(
+            "s", 2, "候选：用户不喜欢短回复", "deliberate", status="candidate",
+        )
+        rows = self.memory.candidate_conflicts("s")
+        self.assertEqual(len(rows), 2)
+        first_row = next(row for row in rows if row["memory_id"] == first["memory_id"])
+        self.assertTrue(first_row["peer_conflicts"])
+        self.assertEqual(first_row["peer_conflicts"][0]["memory_id"], second["memory_id"])
+        self.assertEqual(first_row["peer_conflicts"][0]["kind"], "possible_conflict")
+
+
 
 if __name__ == "__main__":
     unittest.main()

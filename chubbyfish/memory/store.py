@@ -1092,7 +1092,43 @@ class PersonalityMemory:
                             "other_text": str(other.get("text", ""))[:120],
                         })
                     conflicts.sort(key=lambda item: float(item["overlap"]), reverse=True)
-                    candidates.append({**dict(row), "conflicts": conflicts[:5]})
+                    candidates.append({
+                        **dict(row),
+                        "conflicts": conflicts[:5],
+                        "peer_conflicts": [],
+                    })
+            # Compare pending candidates with each other too.  This keeps the
+            # inbox from presenting two contradictory proposals as independent.
+            for index, row in enumerate(candidates):
+                tokens = set(_tokens(str(row.get("text", ""))))
+                peers = []
+                for other in candidates[index + 1:]:
+                    if str(other.get("session_id")) != str(row.get("session_id")):
+                        continue
+                    other_tokens = set(_tokens(str(other.get("text", ""))))
+                    union = len(tokens | other_tokens) or 1
+                    overlap = len(tokens & other_tokens) / union
+                    if overlap < float(threshold):
+                        continue
+                    kind = "possible_duplicate"
+                    if any(cue in str(row.get("text", "")) or cue in str(other.get("text", "")) for cue in cues):
+                        kind = "possible_conflict"
+                    edge = {
+                        "memory_id": other.get("memory_id"),
+                        "turn": other.get("turn"),
+                        "overlap": round(overlap, 4),
+                        "kind": kind,
+                        "other_text": str(other.get("text", ""))[:120],
+                    }
+                    peers.append(edge)
+                    other.setdefault("peer_conflicts", []).append({
+                        "memory_id": row.get("memory_id"),
+                        "turn": row.get("turn"),
+                        "overlap": round(overlap, 4),
+                        "kind": kind,
+                        "other_text": str(row.get("text", ""))[:120],
+                    })
+                row["peer_conflicts"] = sorted(peers, key=lambda item: float(item["overlap"]), reverse=True)[:5]
             candidates.sort(key=lambda row: (int(row.get("turn", 0)), str(row.get("created_at", ""))), reverse=True)
             return candidates[:max(1, int(limit))]
 
