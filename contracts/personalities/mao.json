@@ -170,6 +170,7 @@
       }
     },
     "memory": {
+      "view_depth": "L1",
       "activation": {
         "mood_weight": 0.1
       },

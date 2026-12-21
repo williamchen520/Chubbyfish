@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Dict, Iterable, List
 
+from .anchors import extract_anchors
+
 
 def _clip(text: str, limit: int) -> str:
     value = " ".join(str(text or "").split())
@@ -25,9 +27,17 @@ def render_memory_row(row: Dict, depth: str = "L1", max_chars: int = 180,
     if depth == "L0":
         memory_id = str(row.get("memory_id") or row.get("memory_key") or f"turn-{turn}")
         return f"- 第{turn}轮：#{memory_id[:16]} {behavior}{guard}".rstrip()
-    text = str(row.get("text", ""))
+    full_text = str(row.get("text", ""))
+    text = full_text
     if depth == "L1":
         text = _clip(text, max(1, int(max_chars)))
+        # Keep hard facts even when the prose snippet is truncated.
+        missing_anchors = [
+            anchor for anchor in extract_anchors(full_text)
+            if anchor not in text.lower()
+        ]
+        if missing_anchors:
+            text += " [锚点: " + " ".join(missing_anchors[:4]) + "]"
     line = f"- 第{turn}轮：{text}"
     if behavior and include_behavior:
         line += f" → {behavior}"

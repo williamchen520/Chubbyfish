@@ -116,6 +116,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [网页搜索 worker](79_web_search.md)：搜索 API、network.search 与不可信边界。
 - [搜索意图路由](80_search_intent_routing.md)：“搜一下” → web search → observation → Mao。
 - [记忆硬锚点与安全约束](81_memory_anchors.md)：精确锚点、安全红线、L0/L1/L2 视图。
+- [记忆 probe 与 L1](82_memory_probe.md)：生产记忆评测、锚点保留、Mao 切换到 L1。
 - [临床结构模拟评测](64_clinical_simulation_eval.md)：30/30 结构往返检查。
 - [临床结构进入 prompt](65_clinical_prompt_integration.md)：紧凑假设段、风险抑制与本地保留。
 - [临床上下文相关性](66_clinical_context_relevance.md)：预算、时效与话题筛选。
