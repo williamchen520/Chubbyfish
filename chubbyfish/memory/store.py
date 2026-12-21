@@ -1134,7 +1134,8 @@ class PersonalityMemory:
 
     def update_candidate(self, session_id: str, memory_id: str, text: str,
                          behavior: Optional[str] = None,
-                         importance: Optional[float] = None) -> Optional[Dict]:
+                         importance: Optional[float] = None,
+                         safety_guard: Optional[bool] = None) -> Optional[Dict]:
         """Edit a pending candidate without promoting it."""
         text = redact_text(str(text or "").strip())
         if not text:
@@ -1158,6 +1159,11 @@ class PersonalityMemory:
                     row["behavior"] = str(behavior)
                 if importance is not None:
                     row["importance"] = round(max(0.0, min(10.0, float(importance))), 2)
+                if safety_guard is not None:
+                    if safety_guard:
+                        row["safety_guard"] = True
+                    else:
+                        row.pop("safety_guard", None)
                 self._resign_row(row, key)
                 self._flush()
                 try:

@@ -123,6 +123,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [候选冲突预筛](86_candidate_conflicts.md)：候选与 active 记忆的重复/冲突提示。
 - [候选记忆 UI](87_candidate_ui.md)：本地候选 inbox 页面。
 - [候选编辑与批处理](88_candidate_edit.md)：编辑后再 promote、批量操作。
+- [候选安全标记编辑](94_candidate_safety_flag.md)：编辑候选时设置/清除 safety_guard。
 - [候选冲突图](89_candidate_conflict_graph.md)：UI 中候选与 active 记忆的冲突边。
 - [交互式冲突图](90_interactive_graph.md)：点击节点定位候选/查看 active。
 - [候选互相冲突](92_candidate_peer_conflicts.md)：pending 候选之间的冲突边。

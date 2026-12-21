@@ -178,6 +178,12 @@ class MemoryAnchorsTest(unittest.TestCase):
         self.assertTrue(edited.get("anchor_hashes"))
         self.assertEqual(self.memory.verify()["ok"], True)
         self.assertEqual(self.memory.recall("s", "new.example.test", k=3), [])
+        flagged = self.memory.update_candidate(
+            "s", row["memory_id"], "候选：入口 https://new.example.test/b",
+            safety_guard=True,
+        )
+        self.assertTrue(flagged["safety_guard"])
+        self.assertEqual(self.memory.verify()["ok"], True)
         self.memory.promote_candidate("s", row["memory_id"])
         self.assertTrue(self.memory.recall("s", "new.example.test", k=3))
 

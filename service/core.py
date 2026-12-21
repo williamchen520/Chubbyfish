@@ -1863,6 +1863,8 @@ class ChubbyService:
             session_id, memory_id, text,
             behavior=str(payload.get("behavior") or "") or None,
             importance=payload.get("importance"),
+            safety_guard=(bool(payload.get("safety_guard"))
+                          if "safety_guard" in payload else None),
         )
         if row is None:
             raise ServiceError("candidate not found", 404)

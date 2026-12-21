@@ -194,6 +194,12 @@ function render(rows) {
     card.append(check);
     card.append(node('div', 'meta', `第 ${row.turn ?? '?'} 轮 · ${row.behavior || ''} · ${row.memory_id || ''}`));
     card.append(node('div', 'text', row.text || ''));
+    const guard = node('input', '');
+    guard.type = 'checkbox';
+    guard.checked = Boolean(row.safety_guard);
+    const guardLabel = node('label', '');
+    guardLabel.append(guard, document.createTextNode(' safety_guard'));
+    card.append(guardLabel);
     const editor = node('textarea', '');
     editor.value = row.text || '';
     editor.style.display = 'none';
@@ -220,6 +226,7 @@ function render(rows) {
         status('Editing...');
         await post('/v1/memory/candidate/edit', {
           session_id: session(), memory_id: row.memory_id, text: editor.value,
+          safety_guard: guard.checked,
         });
         await load();
       } catch (e) { status('Edit failed: ' + e.message); }
