@@ -97,6 +97,7 @@ from .core import (
 )
 
 MAX_BODY_BYTES = 64 * 1024
+MEMORY_UI_PATH = Path(__file__).with_name("memory_ui.html")
 
 class Handler(BaseHTTPRequestHandler):
     service: ChubbyService
@@ -106,6 +107,16 @@ class Handler(BaseHTTPRequestHandler):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_html(self, status: int, html: str) -> None:
+        body = html.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -131,6 +142,13 @@ class Handler(BaseHTTPRequestHandler):
         return self.service.authorized(token)
 
     def do_GET(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        if parsed.path == "/memory/ui":
+            try:
+                self._send_html(200, MEMORY_UI_PATH.read_text(encoding="utf-8"))
+            except OSError:
+                self._send(404, {"error": "memory ui not found"})
+            return
         if not self._authorized():
             self._send(401, {"error": "unauthorized"})
             return

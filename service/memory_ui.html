@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chubbyfish 候选记忆</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f172a; --panel:#172033; --line:#2b3a55; --text:#dbe7f7; --muted:#8fa3bf; --accent:#6ea8fe; --danger:#ff7b7b; --ok:#61d69a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.55 system-ui, "Microsoft YaHei", sans-serif; }
+  header { padding:16px 20px; border-bottom:1px solid var(--line); background:#111a2c; }
+  h1 { margin:0 0 10px; font-size:18px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input, button { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:7px; padding:8px 10px; font:inherit; }
+  input { min-width:220px; }
+  button { cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.primary { border-color:var(--accent); color:#dbeafe; }
+  button.danger { border-color:#7f3b3b; color:#ffd5d5; }
+  main { padding:18px 20px; max-width:1100px; margin:0 auto; }
+  .status { color:var(--muted); min-height:22px; margin:8px 0 14px; }
+  .card { border:1px solid var(--line); background:var(--panel); border-radius:10px; padding:14px; margin:0 0 12px; }
+  .meta { color:var(--muted); font-size:12px; margin-bottom:8px; }
+  .text { white-space:pre-wrap; word-break:break-word; }
+  .conflict { margin-top:10px; border-left:3px solid #c98a3a; padding-left:10px; color:#ffd9a6; }
+  .actions { display:flex; gap:8px; margin-top:12px; }
+  .empty { color:var(--muted); padding:20px 0; }
+  label { color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Chubbyfish 候选记忆</h1>
+  <div class="row">
+    <label for="token">Token</label>
+    <input id="token" type="password" autocomplete="off" placeholder="sidecar token">
+    <label for="session">Session</label>
+    <input id="session" placeholder="mao">
+    <button id="load" class="primary">读取候选</button>
+  </div>
+</header>
+<main>
+  <div id="status" class="status"></div>
+  <div id="list"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const status = (text) => { $('status').textContent = text || ''; };
+const token = () => $('token').value.trim();
+const session = () => $('session').value.trim();
+
+async function post(path, body) {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token() },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+
+function node(tag, cls, text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function render(rows) {
+  const list = $('list');
+  list.replaceChildren();
+  if (!rows.length) {
+    list.append(node('div', 'empty', '没有待处理的候选记忆。'));
+    return;
+  }
+  for (const row of rows) {
+    const card = node('div', 'card');
+    card.append(node('div', 'meta', `第 ${row.turn ?? '?'} 轮 · ${row.behavior || ''} · ${row.memory_id || ''}`));
+    card.append(node('div', 'text', row.text || ''));
+    const conflicts = Array.isArray(row.conflicts) ? row.conflicts : [];
+    if (conflicts.length) {
+      const box = node('div', 'conflict');
+      box.append(node('div', '', '可能冲突 / 重复：'));
+      for (const item of conflicts) {
+        box.append(node('div', '', `${item.kind || 'related'} · 第 ${item.turn ?? '?'} 轮 · overlap ${item.overlap}`));
+      }
+      card.append(box);
+    }
+    const actions = node('div', 'actions');
+    const promote = node('button', 'primary', 'Promote');
+    promote.onclick = async () => {
+      try {
+        status('Promoting...');
+        await post('/v1/memory/candidate/promote', { session_id: session(), memory_id: row.memory_id });
+        await load();
+      } catch (e) { status('Promote failed: ' + e.message); }
+    };
+    const dismiss = node('button', 'danger', 'Dismiss');
+    dismiss.onclick = async () => {
+      try {
+        status('Dismissing...');
+        await post('/v1/memory/candidate/dismiss', { session_id: session(), memory_id: row.memory_id, reason: 'ui' });
+        await load();
+      } catch (e) { status('Dismiss failed: ' + e.message); }
+    };
+    actions.append(promote, dismiss);
+    card.append(actions);
+    list.append(card);
+  }
+}
+
+async function load() {
+  try {
+    status('Loading...');
+    const data = await post('/v1/memory/candidates', { session_id: session(), limit: 200 });
+    render(data.candidates || []);
+    status(`已加载 ${data.count ?? 0} 条候选`);
+  } catch (e) {
+    $('list').replaceChildren();
+    status('Load failed: ' + e.message);
+  }
+}
+
+$('load').onclick = load;
+$('session').value = localStorage.getItem('chubbyfish_session') || 'mao';
+try { $('token').value = sessionStorage.getItem('chubbyfish_sidecar_token') || ''; } catch {}
+document.addEventListener('change', () => {
+  localStorage.setItem('chubbyfish_session', session());
+  try { sessionStorage.setItem('chubbyfish_sidecar_token', token()); } catch {}
+});
+</script>
+</body>
+</html>
