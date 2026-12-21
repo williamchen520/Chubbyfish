@@ -20,6 +20,7 @@ from ..redact import redact_text
 from . import activated, consolidation, context as context_module, ftt
 from .anchors import anchor_hits, extract_anchors, hash_anchors, row_anchor_hashes
 from .audit import MemoryAuditLedger
+from .search import MemorySearchIndex
 from .efficacy import MemoryEfficacyLedger
 from .tokens import RECALL_WEIGHTS, RECENCY_DECAY, _tokens, is_synthetic_prompt, memory_importance
 
@@ -111,6 +112,8 @@ class PersonalityMemory:
         self._lock = threading.Lock()
         self._cache: Optional[Dict[str, List[Dict]]] = None
         self._stamp = None
+        self._fts_index: Optional[MemorySearchIndex] = None
+        self._fts_signature = None
 
     def _current_stamp(self):
         try:
@@ -894,6 +897,35 @@ class PersonalityMemory:
             if score > 0:
                 repeats += 1
         return round(best, 4), repeats
+
+    def search(self, session_id: str, query: str, k: int = 20) -> List[Dict]:
+        """FTS5 candidate search over active memories.
+
+        The index is in-memory and contains term hashes only.  It does not
+        replace ACT-R recall; it is an explicit search API for larger memory
+        sets and tooling.
+        """
+        if not session_id or not query:
+            return []
+        with self._lock:
+            self._ensure_loaded()
+            signature = (self._stamp, sum(len(rows) for rows in (self._cache or {}).values()))
+            if self._fts_index is None or self._fts_signature != signature:
+                index = MemorySearchIndex()
+                active = [
+                    row for rows in (self._cache or {}).values()
+                    for row in rows if str(row.get("status", "active")) == "active"
+                ]
+                index.build(active)
+                self._fts_index = index
+                self._fts_signature = signature
+            ids = self._fts_index.search(session_id, query, k)
+            by_id = {
+                str(row.get("memory_id")): row
+                for row in self._cache.get(session_id, [])
+                if str(row.get("status", "active")) == "active"
+            }
+            return [dict(by_id[memory_id]) for memory_id in ids if memory_id in by_id]
 
     def recall(self, session_id: str, query: str, k: int = 3,
                current_turn: Optional[int] = None,

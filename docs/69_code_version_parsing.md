@@ -1,6 +1,6 @@
 # 69. Code version parsing: R / Python / Shell
 
-Status: Phase 1–33 implemented (…, candidate safety edit, force layout, memory audit, safety screen).
+Status: Phase 1–34 implemented (…, memory audit, safety screen, internal FTS search).
 
 ## Scope
 

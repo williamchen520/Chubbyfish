@@ -30,7 +30,7 @@ contracts/           行为池、场景、人格、配置 schema（唯一事实�
 integrations/        桌宠桥（chatting-pet / dafeiyu）
 dsh-plugin/          DSH Host 插件（工具模式）
 harness/ research/   仿真、LLM A/B、标定脚本
-tests/               540 个 Python 测试 + 19 个 Node 测试
+tests/               541 个 Python 测试 + 19 个 Node 测试
 ```
 
 ## 快速开始
@@ -130,6 +130,7 @@ python scripts/check.py      # compile + Python + Node + patch check
 - [力导向冲突图](95_force_layout.md)：二列/力导向布局切换。
 - [生产记忆审计](96_memory_audit.md)：active/候选/安全/锚点/召回审计。
 - [审计安全筛查](97_audit_safety_screen.md)：对 active 记忆运行 safety.assess。
+- [内部 FTS5 搜索](98_internal_fts_search.md)：token/锚点哈希索引搜索 API。
 - [候选导出](91_candidate_export.md)：API/UI 导出 JSONL。
 - [候选 Markdown 导出](93_candidate_markdown_export.md)：可读评审稿导出。
 - [临床结构模拟评测](64_clinical_simulation_eval.md)：30/30 结构往返检查。

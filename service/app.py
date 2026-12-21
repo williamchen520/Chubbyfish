@@ -324,6 +324,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.explain(payload))
             elif self.path == "/v1/memory/recall":
                 self._send(200, self.service.memory_recall(payload))
+            elif self.path == "/v1/memory/search":
+                self._send(200, self.service.memory_search(payload))
             elif self.path == "/v1/memory/admit":
                 self._send(200, self.service.memory_admit(payload))
             elif self.path == "/v1/memory/delete":

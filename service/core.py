@@ -1649,6 +1649,22 @@ class ChubbyService:
             pass
         return row
 
+    def memory_search(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "")
+        text = str(payload.get("text") or payload.get("query") or "")
+        if not session_id or not text:
+            raise ServiceError("memory search requires session_id and text")
+        self._check_rate(session_id)
+        limit = max(1, min(100, int(payload.get("k", 20))))
+        rows = self.memory.search(session_id, text, k=limit)
+        return {
+            "session_id": session_id,
+            "query": text,
+            "count": len(rows),
+            "memories": rows,
+            "method": "fts5_token_hashes",
+        }
+
     def memory_recall(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         session_id = str(payload.get("session_id") or "")
         text = str(payload.get("text") or "")

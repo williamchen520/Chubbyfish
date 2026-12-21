@@ -220,6 +220,17 @@ class MemoryAnchorsTest(unittest.TestCase):
         self.assertIn("原记忆", text)
 
 
+    def test_fts_search_is_active_only_and_anchor_capable(self):
+        active = self.memory.add(
+            "s", 1, "项目入口 https://example.test/search", "deliberate",
+        )
+        self.memory.add("s", 2, "项目候选", "deliberate", status="candidate")
+        rows = self.memory.search("s", "https://example.test/search", k=5)
+        self.assertEqual([row["memory_id"] for row in rows], [active["memory_id"]])
+        rows = self.memory.search("s", "项目入口", k=5)
+        self.assertEqual([row["memory_id"] for row in rows], [active["memory_id"]])
+
+
 
 if __name__ == "__main__":
     unittest.main()
