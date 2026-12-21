@@ -1,6 +1,6 @@
 # 69. Code version parsing: R / Python / Shell
 
-Status: Phase 1–16 implemented (parsers, SQLite, curator, source budgets, scheduled task, web search, intent routing).
+Status: Phase 1–17 implemented (parsers, SQLite, curator, source budgets, search routing, memory retrieval hardening).
 
 ## Scope
 

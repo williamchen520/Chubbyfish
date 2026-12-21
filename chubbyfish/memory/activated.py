@@ -13,6 +13,7 @@ from .. import activation
 from .. import embedding as embedding_module
 from .tokens import _tokens, is_synthetic_prompt
 from . import context as context_module
+from .anchors import anchor_hits, extract_anchors, hash_anchors, row_anchor_hashes as stored_anchor_hashes
 
 _CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 
@@ -65,6 +66,7 @@ def recall(memory, session_id: str, query: str, current_turn: int,
     if not rows:
         return []
     q = set(_tokens(query))
+    query_anchors = hash_anchors(extract_anchors(query))
     rng = rng or random.Random()
     query_embedding = None
     if embedding_module.enabled(embedding_cfg or {}):
@@ -115,6 +117,11 @@ def recall(memory, session_id: str, query: str, current_turn: int,
             embedding_similarity = embedding_module.cosine(query_embedding, row.get("embedding"))
             if embedding_similarity >= float((embedding_cfg or {}).get("min_similarity", 0.35)):
                 relevance = max(relevance, embedding_similarity)
+        row_anchor_hashes = stored_anchor_hashes(row)
+        anchor_match = anchor_hits(query, row_anchor_hashes)
+        if anchor_match:
+            # Exact technical anchors are stronger than lexical overlap alone.
+            relevance = max(relevance, min(0.95, 0.55 + 0.10 * anchor_match))
         access_turns = row.get("access_turns") or [row.get("turn", 0)]
         access_times = _access_times(row, now)
         row["access_times"] = access_times
@@ -136,6 +143,8 @@ def recall(memory, session_id: str, query: str, current_turn: int,
         tier_boost = float(tier_boosts.get(row_tier, 0.0))
         if tier_boost:
             info = activation.offset(info, tier_boost, cfg)
+        if anchor_match:
+            info = activation.offset(info, float(cfg.get("anchor_boost", 0.25)), cfg)
         if row.get("consolidated_into"):
             info = activation.offset(
                 info,
@@ -147,13 +156,17 @@ def recall(memory, session_id: str, query: str, current_turn: int,
         candidates.append({
             "row": row, "tokens": tokens, "info": info,
             "relevance": relevance, "embedding_similarity": embedding_similarity,
+            "anchor_hits": anchor_match,
+            "safety_guard": bool(row.get("safety_guard")),
         })
 
-    selected = [
-        {**item, "spread_from": None}
-        for item in candidates
-        if item["relevance"] > 0 and rng.random() < float(item["info"]["probability"])
-    ]
+    selected = []
+    for item in candidates:
+        if item["relevance"] <= 0:
+            continue
+        # Safety constraints are never silently suppressed by activation noise.
+        if item.get("safety_guard") or rng.random() < float(item["info"]["probability"]):
+            selected.append({**item, "spread_from": None})
     seeds = list(selected)
     spread_cfg = cfg.get("spread", {})
     if spread_cfg.get("enabled", False) and seeds:
@@ -236,7 +249,10 @@ def recall(memory, session_id: str, query: str, current_turn: int,
         boosted_items.sort(key=lambda item: float(item["info"]["activation"]), reverse=True)
         selected.extend(boosted_items[: int(spread_cfg.get("max_neighbors", 5))])
 
-    selected.sort(key=lambda item: float(item["info"]["activation"]), reverse=True)
+    selected.sort(
+        key=lambda item: (bool(item.get("safety_guard")), float(item["info"]["activation"])),
+        reverse=True,
+    )
     selected = selected[:k]
     if not selected:
         return []
@@ -264,6 +280,8 @@ def recall(memory, session_id: str, query: str, current_turn: int,
             "spread_from": item.get("spread_from"),
             "spread_hops": item.get("spread_hops", 0),
             "spread_path": item.get("spread_path", []),
+            "anchor_hits": item.get("anchor_hits", 0),
+            "safety_guard": bool(item.get("safety_guard")),
         }
         for item in selected
     ]

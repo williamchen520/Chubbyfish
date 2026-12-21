@@ -18,6 +18,7 @@ from typing import Dict, List, Optional
 from ..crypto import decrypt_text, encrypt_text, load_key
 from ..redact import redact_text
 from . import activated, consolidation, context as context_module, ftt
+from .anchors import anchor_hits, extract_anchors, hash_anchors, row_anchor_hashes
 from .audit import MemoryAuditLedger
 from .efficacy import MemoryEfficacyLedger
 from .tokens import RECALL_WEIGHTS, RECENCY_DECAY, _tokens, is_synthetic_prompt, memory_importance
@@ -70,7 +71,9 @@ def _payload_mac(memory_id: str, turn: int, ts: str, text_hash: str,
                  occurred_at: str = "", source_message_id: str = "",
                  tier: str = "", expires_at: str = "",
                  source_kind: str = "", confidence: str = "",
-                 validated: str = "", autobio_level: str = "") -> str:
+                 validated: str = "", autobio_level: str = "",
+                 anchor_hashes: Optional[List[str]] = None,
+                 safety_guard: str = "") -> str:
     message = f"{memory_id}|{int(turn)}|{ts}|{text_hash}"
     # Each optional group is appended only when present, so rows written by an
     # older release keep their original HMAC preimage.
@@ -83,6 +86,10 @@ def _payload_mac(memory_id: str, turn: int, ts: str, text_hash: str,
         message += "|" + "|".join(tier_extras)
     if any(provenance):
         message += "|" + "|".join(provenance)
+    if anchor_hashes:
+        message += "|anchors:" + ",".join(str(value) for value in anchor_hashes)
+    if safety_guard:
+        message += "|safety:" + safety_guard
     return hmac.new(key or b"", message.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
@@ -293,6 +300,8 @@ class PersonalityMemory:
             confidence=str(row.get("confidence") or ""),
             validated=str(row.get("validated") or ""),
             autobio_level=str(row.get("autobio_level") or ""),
+                    anchor_hashes=row.get("anchor_hashes") if isinstance(row.get("anchor_hashes"), list) else None,
+                    safety_guard=str(row.get("safety_guard") or ""),
         )
 
     def tier_maintenance(self, session_id: Optional[str] = None,
@@ -435,7 +444,9 @@ class PersonalityMemory:
             source_kind: Optional[str] = None,
             confidence: Optional[float] = None,
             validated: Optional[bool] = None,
-            autobio_level: Optional[str] = None) -> Optional[Dict]:
+            autobio_level: Optional[str] = None,
+            anchors: Optional[List[str]] = None,
+            safety_guard: Optional[bool] = None) -> Optional[Dict]:
         if not text or is_synthetic_prompt(text):
             return None
         text = redact_text(text)
@@ -485,6 +496,12 @@ class PersonalityMemory:
         if autobio_level:
             value = str(autobio_level)
             row["autobio_level"] = value if value in {"working", "lifetime", "general", "specific"} else "unknown"
+        anchor_values = extract_anchors(text) + list(anchors or [])
+        anchor_hashes = hash_anchors(anchor_values)
+        if anchor_hashes:
+            row["anchor_hashes"] = anchor_hashes
+        if safety_guard:
+            row["safety_guard"] = True
         row["text_hash"] = _text_hash(text)
         row["payload_mac"] = _payload_mac(
             str(row["memory_id"]), int(turn), stamp, row["text_hash"],
@@ -499,6 +516,8 @@ class PersonalityMemory:
             confidence=str(row.get("confidence") or ""),
             validated=str(row.get("validated") or ""),
             autobio_level=str(row.get("autobio_level") or ""),
+                    anchor_hashes=row.get("anchor_hashes") if isinstance(row.get("anchor_hashes"), list) else None,
+                    safety_guard=str(row.get("safety_guard") or ""),
         )
         if person_id:
             row["person_id"] = str(person_id)
@@ -594,6 +613,8 @@ class PersonalityMemory:
                 confidence=str(row.get("confidence") or ""),
                 validated=str(row.get("validated") or ""),
                 autobio_level=str(row.get("autobio_level") or ""),
+                    anchor_hashes=row.get("anchor_hashes") if isinstance(row.get("anchor_hashes"), list) else None,
+                    safety_guard=str(row.get("safety_guard") or ""),
             )
 
     def backfill_integrity(self, session_id: Optional[str] = None) -> Dict:
@@ -631,6 +652,8 @@ class PersonalityMemory:
                         confidence=str(row.get("confidence") or ""),
                         validated=str(row.get("validated") or ""),
                         autobio_level=str(row.get("autobio_level") or ""),
+                    anchor_hashes=row.get("anchor_hashes") if isinstance(row.get("anchor_hashes"), list) else None,
+                    safety_guard=str(row.get("safety_guard") or ""),
                     )
                     row["legacy"] = True
                     filled += 1
@@ -688,6 +711,8 @@ class PersonalityMemory:
                     confidence=str(row.get("confidence") or ""),
                     validated=str(row.get("validated") or ""),
                     autobio_level=str(row.get("autobio_level") or ""),
+                    anchor_hashes=row.get("anchor_hashes") if isinstance(row.get("anchor_hashes"), list) else None,
+                    safety_guard=str(row.get("safety_guard") or ""),
                 )
                 if not hmac.compare_digest(str(row.get("payload_mac", "")), expected):
                     mac_invalid += 1
@@ -888,6 +913,9 @@ class PersonalityMemory:
             overlap = len(q & t)
             union = len(q | t) or 1
             relevance = overlap / union
+            anchor_match = anchor_hits(query, row_anchor_hashes(row))
+            if anchor_match:
+                relevance = max(relevance, min(0.95, 0.55 + 0.10 * anchor_match))
             if relevance <= 0:
                 continue
             importance = float(row.get("importance", memory_importance(row.get("text", "")))) / 10.0
@@ -902,6 +930,8 @@ class PersonalityMemory:
                 + RECALL_WEIGHTS["importance"] * importance
                 + RECALL_WEIGHTS["recency"] * recency
             )
+            if anchor_match:
+                score += 0.15
             if getattr(self, "context_enabled", False):
                 score += context_module.boost(context, row.get("context"),
                                                getattr(self, "context_weight", 0.2))
@@ -911,6 +941,8 @@ class PersonalityMemory:
             scored.append((score, row.get("turn", 0), row))
         scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
         result = [row for _, _, row in scored[:k]]
+        for row, (_score, _turn, _row) in zip(result, scored[:k]):
+            row["anchor_hits"] = anchor_hits(query, row_anchor_hashes(row))
         self._mark_rif(session_id, result, current_turn)
         try:
             self._efficacy.record_recall(session_id, current_turn or 0, query, result)

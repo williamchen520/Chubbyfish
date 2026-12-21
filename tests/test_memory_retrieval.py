@@ -1,0 +1,89 @@
+import random
+import tempfile
+import unittest
+from pathlib import Path
+
+from chubbyfish.memory.anchors import (
+    anchor_hits,
+    extract_anchors,
+    hash_anchors,
+    row_anchor_hashes,
+)
+from chubbyfish.memory.store import PersonalityMemory
+from chubbyfish.memory.views import render_memory_row
+
+
+class MemoryAnchorsTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.memory = PersonalityMemory(
+            root / "memory.jsonl",
+            audit_path=root / "audit.jsonl",
+            efficacy_path=root / "efficacy.jsonl",
+        )
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_extract_and_hash_anchors(self):
+        text = "配置在 `C:/Users/x/app.json`，错误 ERR_CODE_1，服务 https://example.test/plugin"
+        anchors = extract_anchors(text)
+        self.assertIn("c:/users/x/app.json", anchors)
+        self.assertIn("err_code_1", anchors)
+        self.assertIn("https://example.test/plugin", anchors)
+        self.assertIn("8766", extract_anchors("端口 8766 必须保留"))
+        self.assertEqual(len(hash_anchors(anchors)), len(set(hash_anchors(anchors))))
+
+    def test_add_stores_anchor_hashes_and_mac_verifies(self):
+        row = self.memory.add(
+            "s", 1, "配置在 out/plugin_sessions.db，错误 ERR_CODE_1",
+            "deliberate", anchors=["plugin_sessions.db"],
+        )
+        self.assertTrue(row["anchor_hashes"])
+        self.assertEqual(self.memory.verify()["ok"], True)
+        self.assertGreaterEqual(anchor_hits("out/plugin_sessions.db", row["anchor_hashes"]), 1)
+        self.assertEqual(row_anchor_hashes(row), row["anchor_hashes"])
+
+    def test_exact_anchor_recalls_without_lexical_overlap(self):
+        self.memory.add(
+            "s", 1, "项目入口在 https://example.test/plugin", "deliberate",
+        )
+        rows = self.memory.recall(
+            "s", "https://example.test/plugin", k=1, current_turn=2,
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertGreaterEqual(rows[0]["anchor_hits"], 1)
+
+    def test_safety_guard_is_forced_through_activation(self):
+        self.memory.add(
+            "s", 1, "自伤风险出现时必须联系人工", "gentle",
+            safety_guard=True,
+        )
+        rows = self.memory.recall_activated(
+            "s", "自伤风险", current_turn=2, k=1,
+            activation_cfg={"enabled": True},
+            rng=random.Random(1),
+        )
+        self.assertTrue(rows)
+        self.assertTrue(rows[0]["safety_guard"])
+        self.assertEqual(rows[0]["text"], "自伤风险出现时必须联系人工")
+
+    def test_views_are_progressive(self):
+        row = {
+            "turn": 2, "behavior": "soothe", "memory_id": "abcdef1234567890",
+            "text": "这是一段很长的记忆。" * 30,
+            "safety_guard": True,
+        }
+        l0 = render_memory_row(row, depth="L0")
+        l1 = render_memory_row(row, depth="L1", max_chars=40)
+        l2 = render_memory_row(row, depth="L2")
+        self.assertIn("#abcdef123456", l0)
+        self.assertNotIn("这是一段很长的记忆。" * 10, l0)
+        self.assertLess(len(l1), len(l2))
+        self.assertIn("[安全约束]", l0)
+        self.assertIn("这是一段很长的记忆。", l2)
+
+
+if __name__ == "__main__":
+    unittest.main()

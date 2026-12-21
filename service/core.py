@@ -711,11 +711,14 @@ class ChubbyService:
             "multimodal": multimodal_view,
         })
         result["behavior_label"] = cfg.raw["behaviors"]["definitions"][out.behavior].get("label", out.behavior)
+        view_depth = str(cfg.memory_cfg.get("view_depth") or "L2")
         result["directive"] = render_directive(
-            out, cfg, str(payload.get("context_summary", "")), out.memories
+            out, cfg, str(payload.get("context_summary", "")), out.memories,
+            memory_depth=view_depth,
         )
         result["chat_directive"] = render_chat_anchor(
-            out, cfg, str(payload.get("context_summary", "")), out.memories
+            out, cfg, str(payload.get("context_summary", "")), out.memories,
+            memory_depth=view_depth,
         )
         safety_view = result.get("safety") or {}
         clinical = {"text": "", "injected": False, "sources": []}
@@ -1781,6 +1784,8 @@ class ChubbyService:
             confidence=float(payload.get("confidence", 1.0)),
             validated=bool(payload.get("validated", True)),
             autobio_level=str(payload.get("autobio_level") or "specific"),
+            anchors=payload.get("anchors") if isinstance(payload.get("anchors"), list) else None,
+            safety_guard=bool(payload.get("safety_guard", False)),
         )
         return {
             "decision": "STORE",

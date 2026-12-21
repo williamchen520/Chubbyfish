@@ -1196,6 +1196,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "view_depth": {"type": "string", "enum": ["L0", "L1", "L2"]},
         "structmem": {
           "type": "object",
           "additionalProperties": false,

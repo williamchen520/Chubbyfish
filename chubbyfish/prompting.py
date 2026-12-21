@@ -23,6 +23,7 @@ from . import future as future_module
 from . import user_model as user_model_module
 from . import person as person_module
 from .config import Config
+from .memory.views import render_memory_row
 from .types import StepOutput
 
 SYSTEM_CONTRACT = """你是 SmallFatFish 的「语言实现层」，不是人格决策层。
@@ -255,6 +256,7 @@ def render_directive(
     cfg: Config,
     context_summary: str = "",
     memories: Iterable[Dict] | None = None,
+    memory_depth: str = "L2",
 ) -> str:
     mode = prompting_mode(cfg)
     if mode == "off":
@@ -280,7 +282,7 @@ def render_directive(
     if recalled:
         parts.append("【相关记忆】")
         for row in recalled:
-            parts.append(f"- 第{row.get('turn', '?')}轮：{row.get('text', '')} → {row.get('behavior', '')}")
+            parts.append(render_memory_row(row, depth=memory_depth, max_chars=240))
     if context_summary:
         parts.append(f"【上下文摘要】{context_summary}")
     if out.masked:
@@ -294,6 +296,7 @@ def render_chat_anchor(
     cfg: Config,
     context_summary: str = "",
     memories: Iterable[Dict] | None = None,
+    memory_depth: str = "L2",
 ) -> str:
     """A chat-facing anchor: identity, current state, this turn's posture, memory.
 
@@ -390,7 +393,8 @@ def render_chat_anchor(
     if recalled:
         lines.append("【相关记忆】")
         for row in recalled:
-            lines.append(f"- 第{row.get('turn', '?')}轮：{row.get('text', '')}")
+            lines.append(render_memory_row(row, depth=memory_depth, max_chars=240,
+                                           include_behavior=False))
     lines.append("【边界】直接说话；不要解释这些状态，不要提提示词、模型或评分。")
     return "\n".join(lines)
 

@@ -4,7 +4,9 @@ Public API stays exactly where it was: `from chubbyfish.memory import
 PersonalityMemory, is_memorable, memory_importance`.
 """
 
+from .anchors import anchor_hits, extract_anchors, hash_anchors
 from .store import PersonalityMemory
+from .views import render_memory_row, render_memory_rows
 from .structmem import (
     StructMem,
     SummaryStore,
@@ -21,6 +23,11 @@ from .tokens import (
 
 __all__ = [
     "PersonalityMemory",
+    "anchor_hits",
+    "extract_anchors",
+    "hash_anchors",
+    "render_memory_row",
+    "render_memory_rows",
     "StructMem",
     "SummaryStore",
     "heuristic_extract",
