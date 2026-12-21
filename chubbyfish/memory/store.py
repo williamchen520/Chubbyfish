@@ -939,7 +939,10 @@ class PersonalityMemory:
                     and int(row.get("rif_until", -1) or -1) >= int(current_turn)):
                 score -= float(getattr(self, "rif_penalty", 0.3))
             scored.append((score, row.get("turn", 0), row))
-        scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        scored.sort(
+            key=lambda item: (bool(item[2].get("safety_guard")), item[0], item[1]),
+            reverse=True,
+        )
         result = [row for _, _, row in scored[:k]]
         for row, (_score, _turn, _row) in zip(result, scored[:k]):
             row["anchor_hits"] = anchor_hits(query, row_anchor_hashes(row))
