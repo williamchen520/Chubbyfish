@@ -314,6 +314,14 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, self.service.memory_correct(payload))
             elif self.path == "/v1/memory/flag":
                 self._send(200, self.service.memory_flag(payload))
+            elif self.path == "/v1/memory/candidates":
+                self._send(200, self.service.memory_candidates(payload))
+            elif self.path == "/v1/memory/candidate":
+                self._send(200, self.service.memory_candidate_add(payload))
+            elif self.path == "/v1/memory/candidate/promote":
+                self._send(200, self.service.memory_candidate_promote(payload))
+            elif self.path == "/v1/memory/candidate/dismiss":
+                self._send(200, self.service.memory_candidate_dismiss(payload))
             elif self.path == "/v1/affect":
                 self._send(200, self.service.affect_tick(payload))
             elif self.path == "/v1/reset":

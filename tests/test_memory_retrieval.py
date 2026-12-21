@@ -110,6 +110,25 @@ class MemoryAnchorsTest(unittest.TestCase):
         self.assertEqual(self.memory.verify()["ok"], True)
 
 
+    def test_candidate_inbox_promote_and_dismiss(self):
+        row = self.memory.add(
+            "s", 1, "候选记忆：用户偏好简短回复", "deliberate",
+            status="candidate",
+        )
+        self.assertEqual(self.memory.recall("s", "偏好简短回复", k=3), [])
+        self.assertEqual(len(self.memory.candidates("s")), 1)
+        promoted = self.memory.promote_candidate("s", row["memory_id"])
+        self.assertEqual(promoted["status"], "active")
+        self.assertTrue(self.memory.recall("s", "偏好简短回复", k=3))
+        second = self.memory.add(
+            "s", 2, "候选记忆：待忽略", "deliberate",
+            status="candidate",
+        )
+        dismissed = self.memory.dismiss_candidate("s", second["memory_id"], "not useful")
+        self.assertEqual(dismissed["status"], "dismissed")
+        self.assertEqual(self.memory.candidates("s"), [])
+
+
 
 if __name__ == "__main__":
     unittest.main()

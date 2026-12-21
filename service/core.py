@@ -1797,6 +1797,61 @@ class ChubbyService:
             "evidence": decision["evidence"],
         }
 
+    def memory_candidates(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "") or None
+        limit = max(1, min(200, int(payload.get("limit", 100))))
+        rows = self.memory.candidates(session_id=session_id, limit=limit)
+        return {"session_id": session_id, "count": len(rows), "candidates": rows}
+
+    def memory_candidate_add(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "")
+        text = str(payload.get("text") or "")
+        if not session_id or not text:
+            raise ServiceError("memory candidate requires session_id and text")
+        self._check_rate(session_id)
+        existing = self.store.get(session_id)
+        personality = (existing["personality"] if existing else payload.get("personality")) or DEFAULT_PERSONALITY
+        cfg = self.config(personality)
+        turn = int(payload.get("turn", self.memory.max_turn(session_id) + 1))
+        row = self.memory.add(
+            session_id, turn, text,
+            str(payload.get("behavior") or "deliberate"),
+            tags=list(payload.get("tags") or []) or ["candidate"],
+            importance=float(payload.get("importance", 5.0) or 5.0),
+            memory_key=str(payload.get("memory_key") or "") or None,
+            anchors=payload.get("anchors") if isinstance(payload.get("anchors"), list) else None,
+            safety_guard=bool(payload.get("safety_guard", False)),
+            source_kind=str(payload.get("source_kind") or "inferred"),
+            confidence=float(payload.get("confidence", 0.5) or 0.5),
+            status="candidate",
+        )
+        return {"decision": "CANDIDATE", "candidate": row}
+
+    def memory_candidate_promote(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "")
+        memory_id = str(payload.get("memory_id") or "")
+        if not session_id or not memory_id:
+            raise ServiceError("candidate promote requires session_id and memory_id")
+        self._check_rate(session_id)
+        row = self.memory.promote_candidate(session_id, memory_id)
+        if row is None:
+            raise ServiceError("candidate not found", 404)
+        self._emit_sync("promote_candidate", row)
+        return {"decision": "PROMOTED", "memory_id": memory_id, "memory": row}
+
+    def memory_candidate_dismiss(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        session_id = str(payload.get("session_id") or "")
+        memory_id = str(payload.get("memory_id") or "")
+        if not session_id or not memory_id:
+            raise ServiceError("candidate dismiss requires session_id and memory_id")
+        self._check_rate(session_id)
+        row = self.memory.dismiss_candidate(
+            session_id, memory_id, reason=str(payload.get("reason") or ""),
+        )
+        if row is None:
+            raise ServiceError("candidate not found", 404)
+        return {"decision": "DISMISSED", "memory_id": memory_id, "reason": row.get("dismiss_reason")}
+
     def memory_flag(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         session_id = str(payload.get("session_id") or "")
         if not session_id:

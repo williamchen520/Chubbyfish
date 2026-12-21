@@ -446,10 +446,14 @@ class PersonalityMemory:
             validated: Optional[bool] = None,
             autobio_level: Optional[str] = None,
             anchors: Optional[List[str]] = None,
-            safety_guard: Optional[bool] = None) -> Optional[Dict]:
+            safety_guard: Optional[bool] = None,
+            status: Optional[str] = None) -> Optional[Dict]:
         if not text or is_synthetic_prompt(text):
             return None
         text = redact_text(text)
+        row_status = str(status or "active")
+        if row_status not in {"active", "candidate"}:
+            raise ValueError(f"unsupported memory status: {row_status!r}")
         now = time.time()
         stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
         row = {"session_id": session_id, "turn": turn, "text": text,
@@ -459,7 +463,7 @@ class PersonalityMemory:
                "access_times": [round(now, 6)],
                "created_at": round(now, 6),
                "memory_id": memory_id or _content_address(session_id, turn, text),
-               "status": "active",
+               "status": row_status,
                "ts": stamp}
         if (getattr(self, "zeigarnik_enabled", False)
                 and isinstance(admission, dict)
@@ -1027,6 +1031,65 @@ class PersonalityMemory:
         except Exception:
             pass
         return selected
+
+    def candidates(self, session_id: Optional[str] = None,
+                   limit: int = 100) -> List[Dict]:
+        """List candidate memories without promoting them."""
+        with self._lock:
+            self._ensure_loaded()
+            rows = []
+            for sid, items in (self._cache or {}).items():
+                if session_id is not None and sid != session_id:
+                    continue
+                for row in items:
+                    if str(row.get("status", "active")) == "candidate":
+                        rows.append(row)
+            rows.sort(key=lambda row: (int(row.get("turn", 0)), str(row.get("created_at", ""))), reverse=True)
+            return rows[:max(1, int(limit))]
+
+    def promote_candidate(self, session_id: str, memory_id: str) -> Optional[Dict]:
+        key = _integrity_key(create=True)
+        with self._lock:
+            self._ensure_loaded()
+            for row in self._cache.get(session_id, []):
+                if str(row.get("memory_id")) != str(memory_id):
+                    continue
+                if str(row.get("status", "active")) != "candidate":
+                    return None
+                row["status"] = "active"
+                row["promoted_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                row["promoted_from"] = "candidate"
+                self._resign_row(row, key)
+                self._flush()
+                try:
+                    self._audit.append("promote_candidate", row)
+                except Exception:
+                    pass
+                return row
+        return None
+
+    def dismiss_candidate(self, session_id: str, memory_id: str,
+                          reason: str = "") -> Optional[Dict]:
+        key = _integrity_key(create=True)
+        with self._lock:
+            self._ensure_loaded()
+            for row in self._cache.get(session_id, []):
+                if str(row.get("memory_id")) != str(memory_id):
+                    continue
+                if str(row.get("status", "active")) != "candidate":
+                    return None
+                row["status"] = "dismissed"
+                row["dismissed_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                if reason:
+                    row["dismiss_reason"] = str(reason)[:200]
+                self._resign_row(row, key)
+                self._flush()
+                try:
+                    self._audit.append("dismiss_candidate", row)
+                except Exception:
+                    pass
+                return row
+        return None
 
     def set_safety_guard(self, session_id: str,
                          memory_id: Optional[str] = None,
